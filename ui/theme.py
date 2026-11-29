@@ -245,6 +245,38 @@ def get_application_stylesheet() -> str:
         letter-spacing: 0.5px;
     }}
 
+    /* Tab Widgets & Tab Bar */
+    QTabWidget::pane {{
+        border: 1px solid {c['border_subtle']};
+        background-color: {c['bg_main']};
+        border-radius: 6px;
+    }}
+
+    QTabBar::tab {{
+        background-color: {c['bg_card']};
+        color: {c['text_secondary']};
+        padding: 8px 16px;
+        border: 1px solid {c['border_subtle']};
+        border-bottom: none;
+        border-top-left-radius: 4px;
+        border-top-right-radius: 4px;
+        font-weight: 600;
+        font-size: 11px;
+        min-width: 90px;
+    }}
+
+    QTabBar::tab:selected {{
+        background-color: {c['bg_main']};
+        color: {c['accent_primary']};
+        border-color: {c['border_medium']};
+        border-bottom: 2px solid {c['accent_primary']};
+    }}
+
+    QTabBar::tab:hover:!selected {{
+        background-color: {c['bg_card_hover']};
+        color: {c['text_primary']};
+    }}
+
     /* Scrollbars */
     QScrollBar:vertical {{
         border: none;

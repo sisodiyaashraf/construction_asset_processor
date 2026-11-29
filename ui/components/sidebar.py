@@ -11,7 +11,7 @@ from PySide6.QtWidgets import (
     QScrollArea, QVBoxLayout, QWidget
 )
 
-from app.config import APP_NAME, APP_VERSION, NAVIGATION_ITEMS, THEME_COLORS
+from app.config import ADVANCED_ITEMS, APP_NAME, APP_VERSION, NAVIGATION_ITEMS, THEME_COLORS
 
 
 class NavButton(QPushButton):
@@ -167,21 +167,73 @@ class Sidebar(QWidget):
         nav_container = QWidget()
         self.nav_layout = QVBoxLayout(nav_container)
         self.nav_layout.setContentsMargins(0, 6, 0, 6)
-        self.nav_layout.setSpacing(2)
+        self.nav_layout.setSpacing(3)
 
+        # 1. Primary 6-Step Linear Filter Navigation
         for idx, item in enumerate(NAVIGATION_ITEMS):
             btn = NavButton(item["id"], item["title"], item["icon"], item["badge"], nav_container)
             btn.clicked.connect(lambda checked=False, i=idx, pid=item["id"]: self._on_button_clicked(pid, i))
             self.buttons.append(btn)
             self.nav_layout.addWidget(btn)
 
+        # 2. Divider & Collapsible Advanced Section (Hidden by default)
+        self.adv_divider = QFrame()
+        self.adv_divider.setFrameShape(QFrame.HLine)
+        self.adv_divider.setStyleSheet(f"border: none; border-top: 1px solid {THEME_COLORS['border_subtle']}; margin: 8px 4px 4px 4px;")
+        self.nav_layout.addWidget(self.adv_divider)
+
+        self.btn_adv_toggle = QPushButton("⚙️ Advanced Tools ▾")
+        self.btn_adv_toggle.setCursor(Qt.PointingHandCursor)
+        self.btn_adv_toggle.setStyleSheet(f"""
+            QPushButton {{
+                background: transparent;
+                color: {THEME_COLORS['text_muted']};
+                font-size: 11px;
+                font-weight: 600;
+                text-align: left;
+                padding: 4px 10px;
+                border: none;
+                border-radius: 4px;
+            }}
+            QPushButton:hover {{
+                color: {THEME_COLORS['accent_primary']};
+                background: {THEME_COLORS['bg_card_hover']};
+            }}
+        """)
+        self.btn_adv_toggle.clicked.connect(self._toggle_advanced_section)
+        self.nav_layout.addWidget(self.btn_adv_toggle)
+
+        # Advanced Items Container (Hidden by default)
+        self._adv_expanded = False
+        self.adv_container = QWidget()
+        self.adv_layout = QVBoxLayout(self.adv_container)
+        self.adv_layout.setContentsMargins(0, 0, 0, 0)
+        self.adv_layout.setSpacing(2)
+        self.adv_container.setVisible(False)
+
+        start_adv_idx = len(NAVIGATION_ITEMS)
+        for a_idx, item in enumerate(ADVANCED_ITEMS):
+            idx = start_adv_idx + a_idx
+            btn = NavButton(item["id"], item["title"], item["icon"], item["badge"], self.adv_container)
+            btn.clicked.connect(lambda checked=False, i=idx, pid=item["id"]: self._on_button_clicked(pid, i))
+            self.buttons.append(btn)
+            self.adv_layout.addWidget(btn)
+
+        self.nav_layout.addWidget(self.adv_container)
         self.nav_layout.addStretch()
         scroll_area.setWidget(nav_container)
         main_layout.addWidget(scroll_area, stretch=1)
 
-        # Set first button active by default (Dashboard)
+        # Set first button active by default (Step 1: Import)
         if self.buttons:
             self.buttons[0].set_active(True)
+
+    def _toggle_advanced_section(self):
+        """Expand or collapse optional advanced tools."""
+        self._adv_expanded = not self._adv_expanded
+        self.adv_container.setVisible(self._adv_expanded)
+        arrow = "▴" if self._adv_expanded else "▾"
+        self.btn_adv_toggle.setText(f"⚙️ Advanced Tools {arrow}")
 
     def toggle_compact_mode(self):
         """Toggle between expanded (210px) and compact icon-only (58px) modes."""
@@ -193,6 +245,9 @@ class Sidebar(QWidget):
         if compact:
             self.setFixedWidth(self.COMPACT_WIDTH)
             self.btn_toggle_collapse.setText("▶")
+            if hasattr(self, "btn_adv_toggle"):
+                self.btn_adv_toggle.setText("⚙️")
+                self.btn_adv_toggle.setToolTip("Advanced Tools")
             # Hide brand title text, show only collapse button
             for i in range(self.brand_box.count()):
                 w = self.brand_box.itemAt(i).widget()
@@ -201,6 +256,10 @@ class Sidebar(QWidget):
         else:
             self.setFixedWidth(self.EXPANDED_WIDTH)
             self.btn_toggle_collapse.setText("◀")
+            if hasattr(self, "btn_adv_toggle"):
+                arrow = "▴" if self._adv_expanded else "▾"
+                self.btn_adv_toggle.setText(f"⚙️ Advanced Tools {arrow}")
+                self.btn_adv_toggle.setToolTip("")
             for i in range(self.brand_box.count()):
                 w = self.brand_box.itemAt(i).widget()
                 if w:

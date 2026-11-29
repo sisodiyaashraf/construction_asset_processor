@@ -17,7 +17,7 @@ from PySide6.QtWidgets import (
 )
 
 from app.config import (
-    APP_NAME, APP_VERSION, NAVIGATION_ITEMS,
+    ADVANCED_ITEMS, APP_NAME, APP_VERSION, NAVIGATION_ITEMS,
     OUTPUT_DIR, THEME_COLORS
 )
 from core.database import db
@@ -26,21 +26,19 @@ from ui.components.sidebar import Sidebar
 from ui.components.status_bar import StatusBar
 from ui.components.toolbar import TopToolbar
 from ui.theme import get_application_stylesheet
-from ui.views.workflow_view import AssetWorkflowView
-from ui.views.dashboard import DashboardView
+
+# Primary Two-Mode Views
 from ui.views.import_view import AssetImportView
+from ui.views.auto_check_view import AutoCheckView
+from ui.views.tools_view import ToolsView
 from ui.views.gallery_view import GalleryView
-from ui.views.classification_view import ClassificationView
-from ui.views.renaming_view import RenamingView
-from ui.views.background_removal_view import BackgroundRemovalView
-from ui.views.text_detection_view import TextDetectionView
-from ui.views.watermark_review_view import WatermarkReviewView
-from ui.views.collection_splitter_view import CollectionSplitterView
+from ui.views.export_view import ExportView
+from ui.components.pipeline_settings_dialog import PipelineSettingsDialog
+
+# Optional Advanced Tools (Hidden by default under collapsible menu)
 from ui.views.sprite_sheet_editor_view import SpriteSheetEditorView
-from ui.views.asset_optimization_view import AssetOptimizationView
-from ui.views.game_integration_view import GameIntegrationView
 from ui.views.stage13_sprite_prep_view import Stage13SpritePrepView
-from ui.views.placeholder import StagePlaceholderView
+from ui.views.asset_optimization_view import AssetOptimizationView
 
 
 class MainWindow(QMainWindow):
@@ -51,6 +49,13 @@ class MainWindow(QMainWindow):
         self.setWindowTitle(f"{APP_NAME} — {APP_VERSION}")
         self.resize(1400, 880)
         self.setMinimumSize(1100, 700)
+
+        # Set Window Icon
+        icon_path = Path(__file__).resolve().parent.parent / "app" / "assets" / "app_icon.ico"
+        if not icon_path.exists():
+            icon_path = Path(__file__).resolve().parent.parent / "app_icon.ico"
+        if icon_path.exists():
+            self.setWindowIcon(QIcon(str(icon_path)))
 
         # Apply global theme stylesheet
         self.setStyleSheet(get_application_stylesheet())
@@ -82,64 +87,46 @@ class MainWindow(QMainWindow):
 
         self.workspace_stack = QStackedWidget()
 
-        # View 0: Asset Workflow (Stage 13.2 Central Pipeline & Global Dashboard)
-        self.workflow_view = AssetWorkflowView(self)
-        self.workspace_stack.addWidget(self.workflow_view)
-        # DashboardView backward-compatibility alias
-        self.dashboard_view = self.workflow_view
-
-        # View 1: Asset Import
+        # Step 1: Import (Index 0)
         self.import_view = AssetImportView(self)
         self.workspace_stack.addWidget(self.import_view)
 
-        # View 2: Asset Gallery (Stage 2)
+        # Step 2: Auto Pipeline (Index 1) - Mode A
+        self.auto_check_view = AutoCheckView(self)
+        self.workspace_stack.addWidget(self.auto_check_view)
+
+        # Step 3: Separate Tools (Index 2) - Mode B
+        self.tools_view = ToolsView(self)
+        self.workspace_stack.addWidget(self.tools_view)
+
+        # Step 4: Review Queue (Index 3)
         self.gallery_view = GalleryView(self)
         self.workspace_stack.addWidget(self.gallery_view)
+        self.review_view = self.gallery_view
 
-        # View 3: AI Classification (Stage 3)
-        self.classification_view = ClassificationView(self)
-        self.workspace_stack.addWidget(self.classification_view)
+        # Step 5: Export (Index 4) - Non-destructive Game Ready Export
+        self.export_view = ExportView(self)
+        self.workspace_stack.addWidget(self.export_view)
 
-        # View 4: Smart Renaming (Stage 4)
-        self.renaming_view = RenamingView(self)
-        self.workspace_stack.addWidget(self.renaming_view)
-
-        # View 5: Background Removal (Stage 5)
-        self.bg_removal_view = BackgroundRemovalView(self)
-        self.workspace_stack.addWidget(self.bg_removal_view)
-
-        # View 6: Text & Label Detection (Stage 6)
-        self.text_detection_view = TextDetectionView(self)
-        self.workspace_stack.addWidget(self.text_detection_view)
-
-        # View 7: Watermark Review (Stage 7)
-        self.watermark_review_view = WatermarkReviewView(self)
-        self.workspace_stack.addWidget(self.watermark_review_view)
-
-        # View 8: Collection Splitter (Stage 8)
-        self.collection_splitter_view = CollectionSplitterView(self)
-        self.workspace_stack.addWidget(self.collection_splitter_view)
-
-        # View 9: Sprite Sheet Editor (Stage 9)
+        # --- Optional Advanced Tools (Indices 5, 6, 7) ---
+        # Advanced Tool 1: Sprite Sheet Editor
         self.sprite_sheet_editor_view = SpriteSheetEditorView(self)
         self.workspace_stack.addWidget(self.sprite_sheet_editor_view)
 
-        # View 10: Asset Optimization, Validation & Flutter Export Pipeline (Stage 10)
-        self.asset_optimization_view = AssetOptimizationView(self)
-        self.workspace_stack.addWidget(self.asset_optimization_view)
-
-        # View 11: Game Integration & Runtime Verification (Stage 11)
-        self.game_integration_view = GameIntegrationView(self)
-        self.workspace_stack.addWidget(self.game_integration_view)
-
-        # View 12: Excavator Asset Extraction, Background Cleanup & Sprite Preparation (Stage 13)
+        # Advanced Tool 2: Excavator Studio (Stage 13)
         self.stage13_sprite_prep_view = Stage13SpritePrepView(self)
         self.workspace_stack.addWidget(self.stage13_sprite_prep_view)
 
-        # Views 13+: Placeholders for subsequent stages
-        for item in NAVIGATION_ITEMS[13:]:
-            view = StagePlaceholderView(item["id"], self)
-            self.workspace_stack.addWidget(view)
+        # Advanced Tool 3: Image Optimization
+        self.asset_optimization_view = AssetOptimizationView(self)
+        self.workspace_stack.addWidget(self.asset_optimization_view)
+
+        # Aliases for sub-tabs for backward compatibility
+        self.classification_view = self.auto_check_view.classification_view
+        self.text_detection_view = self.auto_check_view.text_detection_view
+        self.watermark_review_view = self.auto_check_view.watermark_review_view
+        self.workflow_view = self.auto_check_view
+        self.dashboard_view = self.auto_check_view
 
         self.workspace_splitter.addWidget(self.workspace_stack)
 
@@ -179,126 +166,102 @@ class MainWindow(QMainWindow):
         self.toolbar.import_clicked.connect(self._nav_to_import)
         self.toolbar.refresh_clicked.connect(self._refresh_all)
         self.toolbar.open_output_clicked.connect(self._open_output_dir)
+        self.toolbar.settings_clicked.connect(self._open_pipeline_settings)
         self.toolbar.toggle_inspector_clicked.connect(self._toggle_inspector)
 
         # Inspector Actions
         self.inspector.close_requested.connect(lambda: self.inspector.setVisible(False))
         self.inspector.asset_status_updated.connect(self._on_asset_status_updated)
 
-        # Workflow View Signals (View 0)
-        self.workflow_view.navigate_to_specialized_view.connect(self._switch_to_view_index)
-        self.workflow_view.asset_selected.connect(self._inspect_asset)
-
-        # Import View Signals
+        # Step 1: Import Signals
         self.import_view.asset_selected.connect(self._inspect_asset)
         self.import_view.import_completed.connect(self._on_import_completed)
+        self.import_view.navigate_to_step.connect(self.sidebar.select_index)
 
-        # Gallery View Signals
+        # Step 2: Auto Pipeline Signals
+        self.auto_check_view.status_updated.connect(self._refresh_all)
+
+        # Step 3: Separate Tools Signals
+        self.tools_view.asset_updated.connect(lambda aid: self._refresh_all())
+
+        # Step 4: Review Queue Signals
         self.gallery_view.asset_selected.connect(self._inspect_asset)
         self.gallery_view.status_updated.connect(self._refresh_all)
 
-        # Classification View Signals
-        self.classification_view.status_updated.connect(self._refresh_all)
+        # Step 5: Export Signals
+        self.export_view.status_updated.connect(self._refresh_all)
 
-        # Smart Renaming Signals (Stage 4)
-        self.renaming_view.status_updated.connect(self._refresh_all)
-
-        # Background Removal Signals (Stage 5)
-        self.bg_removal_view.status_updated.connect(self._refresh_all)
-
-        # Text & Label Detection Signals (Stage 6)
-        self.text_detection_view.status_updated.connect(self._refresh_all)
-
-        # Watermark Review Signals (Stage 7)
-        self.watermark_review_view.status_updated.connect(self._refresh_all)
-
-        # Collection Splitter Signals (Stage 8)
-        self.collection_splitter_view.status_updated.connect(self._refresh_all)
-
-        # Sprite Sheet Editor Signals (Stage 9)
+        # Advanced Tools Signals
         self.sprite_sheet_editor_view.status_updated.connect(self._refresh_all)
-
-        # Asset Optimization & Flutter Export Signals (Stage 10)
         self.asset_optimization_view.status_updated.connect(self._refresh_all)
 
-        # Game Integration & Runtime Verification Signals (Stage 11)
-        self.game_integration_view.status_updated.connect(self._refresh_all)
-
     def _on_navigation_changed(self, page_id: str, index: int):
-        """Handle screen switching."""
+        """Handle screen switching across the 6 steps and optional advanced tools."""
         self.workspace_stack.setCurrentIndex(index)
-        title = NAVIGATION_ITEMS[index]["title"]
+        if index < len(NAVIGATION_ITEMS):
+            title = NAVIGATION_ITEMS[index]["title"]
+        elif index < len(NAVIGATION_ITEMS) + len(ADVANCED_ITEMS):
+            title = ADVANCED_ITEMS[index - len(NAVIGATION_ITEMS)]["title"]
+        else:
+            title = "View"
         self.toolbar.set_breadcrumb(title)
 
-        # Auto-hide generic inspector on views with dedicated right inspectors to prevent horizontal squishing
-        if index in (5, 12):
+        # Auto-hide generic inspector on views with dedicated right inspectors (e.g. Sprite Prep Studio)
+        if index == 7:  # Excavator Studio
             self.inspector.setVisible(False)
+        else:
+            self.inspector.setVisible(True)
 
         if index == 0:
-            # Refresh workflow pipeline telemetry when switching to it
-            self.workflow_view.reload_data()
-            self._refresh_system_metrics()
+            pass  # Step 1: Import
+        elif index == 1:
+            self.auto_check_view.refresh()  # Step 2: Auto Pipeline
         elif index == 2:
-            # Refresh gallery when switching to it
-            self.gallery_view.reload_gallery()
+            self.tools_view.refresh_assets()  # Step 3: Separate Tools
         elif index == 3:
-            # Refresh AI classification view
-            self.classification_view.reload_view()
+            self.gallery_view.reload_gallery()  # Step 4: Review Queue
         elif index == 4:
-            # Refresh Smart Renaming view
-            self.renaming_view.refresh()
+            self.export_view.refresh_preview()  # Step 5: Export
         elif index == 5:
-            # Refresh Background Removal view
-            self.bg_removal_view.refresh()
+            self.sprite_sheet_editor_view.refresh()  # Advanced: Sprite Sheet Editor
         elif index == 6:
-            # Refresh Text & Label Detection view
-            self.text_detection_view.refresh()
+            self.stage13_sprite_prep_view.refresh_data()  # Advanced: Excavator Studio
         elif index == 7:
-            # Refresh Watermark Review view
-            self.watermark_review_view.refresh()
-        elif index == 8:
-            # Refresh Collection Splitter view
-            self.collection_splitter_view.refresh()
-        elif index == 9:
-            # Refresh Sprite Sheet Editor view
-            self.sprite_sheet_editor_view.refresh()
-        elif index == 10:
-            # Refresh Asset Optimization view
-            self.asset_optimization_view.refresh_all()
-        elif index == 11:
-            # Refresh Game Integration view (Stage 11)
-            self.game_integration_view.refresh_all()
-        elif index == 12:
-            # Refresh Sprite Preparation view (Stage 13)
-            self.stage13_sprite_prep_view.refresh_data()
+            self.asset_optimization_view.refresh_all()  # Advanced: Image Optimization
+        self._refresh_system_metrics()
+
+    def _open_pipeline_settings(self):
+        """Open modal settings dialog for Auto Pipeline."""
+        dlg = PipelineSettingsDialog(self)
+        dlg.exec()
 
     def _switch_to_view_index(self, index: int):
         """Programmatically switch sidebar and workspace to given view index."""
-        if 0 <= index < len(NAVIGATION_ITEMS):
-            page_id = NAVIGATION_ITEMS[index]["id"]
+        total_items = len(NAVIGATION_ITEMS) + len(ADVANCED_ITEMS)
+        if 0 <= index < total_items:
+            page_id = NAVIGATION_ITEMS[index]["id"] if index < len(NAVIGATION_ITEMS) else ADVANCED_ITEMS[index - len(NAVIGATION_ITEMS)]["id"]
             self.sidebar.select_index(index)
             self._on_navigation_changed(page_id, index)
 
+    def _nav_to_auto_check(self):
+        """Quick jump to Step 2: Auto Check view."""
+        self._switch_to_view_index(1)
+
     def _nav_to_workflow(self):
-        """Quick jump to Asset Workflow workspace (View 0)."""
-        self._switch_to_view_index(0)
+        """Quick jump to Step 2: Auto Check view."""
+        self._nav_to_auto_check()
 
     def _on_sidebar_collapsed_changed(self, collapsed: bool):
         mode_str = "Compact (icons only)" if collapsed else "Expanded"
         self.status_bar.set_status(f"Sidebar set to {mode_str} mode.", "info")
 
     def _nav_to_import(self):
-        """Quick jump to Asset Import view."""
-        self.sidebar.select_id("import")
-        self.workspace_stack.setCurrentIndex(1)
-        self.toolbar.set_breadcrumb("Asset Import")
+        """Quick jump to Step 1: Import view."""
+        self._switch_to_view_index(0)
 
     def _nav_to_gallery(self):
-        """Quick jump to Asset Gallery view."""
-        self.sidebar.select_id("gallery")
-        self.workspace_stack.setCurrentIndex(2)
-        self.toolbar.set_breadcrumb("Asset Gallery")
-        self.gallery_view.reload_gallery()
+        """Quick jump to Step 3: Review view."""
+        self._switch_to_view_index(2)
 
     def _inspect_asset(self, asset_dict: Dict):
         """Open and populate the right inspector with given asset."""
@@ -319,30 +282,22 @@ class MainWindow(QMainWindow):
     def _refresh_active_view(self):
         """Refresh only the currently visible workspace view to maintain high UI responsiveness."""
         current = self.workspace_stack.currentWidget()
-        if current == self.dashboard_view:
-            self.dashboard_view.reload_data()
-        elif current == self.gallery_view:
+        if current == getattr(self, "auto_check_view", None):
+            self.auto_check_view.refresh()
+        elif current == getattr(self, "gallery_view", None):
             self.gallery_view.reload_gallery()
-        elif current == self.classification_view:
-            self.classification_view.reload_view()
-        elif current == self.renaming_view:
+        elif current == getattr(self, "fix_view", None):
+            self.fix_view.refresh()
+        elif current == getattr(self, "renaming_view", None):
             self.renaming_view.refresh()
-        elif current == self.bg_removal_view:
-            self.bg_removal_view.refresh()
-        elif current == getattr(self, "text_detection_view", None):
-            self.text_detection_view.refresh()
-        elif current == getattr(self, "watermark_review_view", None):
-            self.watermark_review_view.refresh()
-        elif current == getattr(self, "collection_splitter_view", None):
-            self.collection_splitter_view.refresh()
+        elif current == getattr(self, "export_view", None):
+            self.export_view.refresh_preview()
         elif current == getattr(self, "sprite_sheet_editor_view", None):
             self.sprite_sheet_editor_view.refresh()
-        elif current == getattr(self, "asset_optimization_view", None):
-            self.asset_optimization_view.refresh_all()
-        elif current == getattr(self, "game_integration_view", None):
-            self.game_integration_view.refresh_all()
         elif current == getattr(self, "stage13_sprite_prep_view", None):
             self.stage13_sprite_prep_view.refresh_data()
+        elif current == getattr(self, "asset_optimization_view", None):
+            self.asset_optimization_view.refresh_all()
         self._refresh_system_metrics()
 
     def _refresh_all(self):
@@ -357,17 +312,15 @@ class MainWindow(QMainWindow):
 
     def _on_import_completed(self, summary: Dict):
         """Handle completed scan batch."""
-        self.dashboard_view.reload_data()
         self.gallery_view.reload_gallery()
-        self.classification_view.reload_view()
-        self.renaming_view.refresh()
-        self.bg_removal_view.refresh()
-        if hasattr(self, "asset_optimization_view"):
-            self.asset_optimization_view.refresh_all()
-        if hasattr(self, "game_integration_view"):
-            self.game_integration_view.refresh_all()
-        if hasattr(self, "stage13_sprite_prep_view"):
-            self.stage13_sprite_prep_view.refresh_data()
+        if hasattr(self, "auto_check_view"):
+            self.auto_check_view.refresh()
+        if hasattr(self, "fix_view"):
+            self.fix_view.refresh()
+        if hasattr(self, "renaming_view"):
+            self.renaming_view.refresh()
+        if hasattr(self, "export_view"):
+            self.export_view.refresh_preview()
         self._refresh_system_metrics()
         self.status_bar.set_status(
             f"Import complete: {summary['new_imported']} added, {summary['updated']} updated.",
@@ -381,25 +334,20 @@ class MainWindow(QMainWindow):
 
     def closeEvent(self, event):
         """Clean up background workers on window close."""
-        if hasattr(self.import_view, "worker") and self.import_view.worker and self.import_view.worker.isRunning():
-            self.import_view.worker.request_cancel()
-            self.import_view.worker.wait(2000)
-        if hasattr(self.classification_view, "worker") and self.classification_view.worker and self.classification_view.worker.isRunning():
-            self.classification_view.worker.request_cancel()
-            self.classification_view.worker.wait(2000)
-        if hasattr(self.collection_splitter_view, "worker") and self.collection_splitter_view.worker and self.collection_splitter_view.worker.isRunning():
-            self.collection_splitter_view.worker.cancel()
-            self.collection_splitter_view.worker.wait(2000)
+        for attr in ["import_view", "classification_view", "auto_check_view", "collection_splitter_view"]:
+            v = getattr(self, attr, None)
+            if v and hasattr(v, "worker") and v.worker and v.worker.isRunning():
+                cancel_fn = getattr(v.worker, "request_cancel", getattr(v.worker, "cancel", None))
+                if cancel_fn:
+                    cancel_fn()
+                v.worker.wait(1500)
         if hasattr(self, "asset_optimization_view"):
-            if self.asset_optimization_view.opt_worker and self.asset_optimization_view.opt_worker.isRunning():
+            if getattr(self.asset_optimization_view, "opt_worker", None) and self.asset_optimization_view.opt_worker.isRunning():
                 self.asset_optimization_view.opt_worker.cancel()
-                self.asset_optimization_view.opt_worker.wait(2000)
-            if self.asset_optimization_view.val_worker and self.asset_optimization_view.val_worker.isRunning():
+                self.asset_optimization_view.opt_worker.wait(1500)
+            if getattr(self.asset_optimization_view, "val_worker", None) and self.asset_optimization_view.val_worker.isRunning():
                 self.asset_optimization_view.val_worker.cancel()
-                self.asset_optimization_view.val_worker.wait(2000)
-        if hasattr(self, "game_integration_view"):
-            if self.game_integration_view.anim_timer.isActive():
-                self.game_integration_view.anim_timer.stop()
+                self.asset_optimization_view.val_worker.wait(1500)
         if hasattr(self, "stage13_sprite_prep_view"):
             self.stage13_sprite_prep_view.cleanup_workers()
         event.accept()

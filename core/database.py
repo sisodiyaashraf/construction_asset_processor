@@ -829,6 +829,45 @@ class DatabaseManager:
             cursor.execute("CREATE INDEX IF NOT EXISTS idx_wf_q_status ON workflow_queue(status);")
             cursor.execute("CREATE INDEX IF NOT EXISTS idx_wf_q_appr ON workflow_queue(approval_status);")
 
+            # -----------------------------------------------------------------
+            # Auto Pipeline Checkpoints & Runs (Two-Mode Architecture)
+            # -----------------------------------------------------------------
+            cursor.execute("""
+                CREATE TABLE IF NOT EXISTS pipeline_checkpoints (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    asset_id INTEGER UNIQUE NOT NULL,
+                    current_path TEXT DEFAULT '',
+                    last_completed_step TEXT DEFAULT '',
+                    verdict TEXT DEFAULT 'NEEDS_REVIEW',
+                    confidence REAL DEFAULT 0.0,
+                    status TEXT DEFAULT 'pending',
+                    step_results_json TEXT DEFAULT '{}',
+                    warnings_json TEXT DEFAULT '[]',
+                    prompt_fix TEXT DEFAULT '',
+                    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    FOREIGN KEY (asset_id) REFERENCES assets(id) ON DELETE CASCADE
+                );
+            """)
+            cursor.execute("CREATE INDEX IF NOT EXISTS idx_pipe_asset ON pipeline_checkpoints(asset_id);")
+            cursor.execute("CREATE INDEX IF NOT EXISTS idx_pipe_verdict ON pipeline_checkpoints(verdict);")
+            cursor.execute("CREATE INDEX IF NOT EXISTS idx_pipe_status ON pipeline_checkpoints(status);")
+
+            cursor.execute("""
+                CREATE TABLE IF NOT EXISTS pipeline_runs (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    run_uuid TEXT UNIQUE NOT NULL,
+                    total_assets INTEGER DEFAULT 0,
+                    processed_count INTEGER DEFAULT 0,
+                    game_ready_count INTEGER DEFAULT 0,
+                    needs_review_count INTEGER DEFAULT 0,
+                    needs_regenerate_count INTEGER DEFAULT 0,
+                    rejected_count INTEGER DEFAULT 0,
+                    status TEXT DEFAULT 'running',
+                    started_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    completed_at TIMESTAMP
+                );
+            """)
+
             # Schema migration for Stage 3, Stage 4, Stage 5 & Stage 6 fields on assets table
             cursor.execute("PRAGMA table_info(assets);")
             existing_cols = {row["name"] for row in cursor.fetchall()}
@@ -908,6 +947,25 @@ class DatabaseManager:
                 # Stage 13.2 Global Sequential Workflow fields
                 ("workflow_current_stage", "INTEGER DEFAULT 1"),
                 ("workflow_overall_status", "TEXT DEFAULT 'pending'"),
+                # Asset Filter Refocus Fields (Auto Check, Verdicts, Overrides)
+                ("filter_verdict", "TEXT DEFAULT 'UNREVIEWED'"),
+                ("filter_reasons", "TEXT DEFAULT ''"),
+                ("filter_suggested_fix", "TEXT DEFAULT ''"),
+                ("filter_user_override", "TEXT DEFAULT NULL"),
+                ("filter_override_reason", "TEXT DEFAULT ''"),
+                ("filter_checked_at", "TIMESTAMP DEFAULT NULL"),
+                ("perceptual_hash", "TEXT DEFAULT NULL"),
+                ("duplicate_of_id", "INTEGER DEFAULT NULL"),
+                ("duplicate_type", "TEXT DEFAULT ''"),
+                ("quality_blur_score", "REAL DEFAULT NULL"),
+                ("quality_issues", "TEXT DEFAULT ''"),
+                # Auto Pipeline tracking columns
+                ("pipeline_status", "TEXT DEFAULT 'pending'"),
+                ("pipeline_confidence", "REAL DEFAULT 0.0"),
+                ("pipeline_last_step", "TEXT DEFAULT ''"),
+                ("pipeline_warnings", "TEXT DEFAULT '[]'"),
+                ("pipeline_prompt_fix", "TEXT DEFAULT ''"),
+                ("pipeline_before_path", "TEXT DEFAULT ''"),
             ]
 
             for col_name, col_type in new_columns:
@@ -948,6 +1006,23 @@ class DatabaseManager:
             cursor.execute("CREATE INDEX IF NOT EXISTS idx_assets_stage13_comp_count ON assets(stage13_components_count);")
             cursor.execute("CREATE INDEX IF NOT EXISTS idx_assets_wf_stage ON assets(workflow_current_stage);")
             cursor.execute("CREATE INDEX IF NOT EXISTS idx_assets_wf_status ON assets(workflow_overall_status);")
+            cursor.execute("CREATE INDEX IF NOT EXISTS idx_assets_filter_verdict ON assets(filter_verdict);")
+            cursor.execute("CREATE INDEX IF NOT EXISTS idx_assets_filter_override ON assets(filter_user_override);")
+            cursor.execute("CREATE INDEX IF NOT EXISTS idx_assets_duplicate_of ON assets(duplicate_of_id);")
+
+            # Filter Verdict Overrides Log table (Step 2/3 user audit trail)
+            cursor.execute("""
+                CREATE TABLE IF NOT EXISTS filter_verdict_overrides (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    asset_id INTEGER NOT NULL,
+                    previous_verdict TEXT NOT NULL,
+                    new_verdict TEXT NOT NULL,
+                    override_reason TEXT DEFAULT '',
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    FOREIGN KEY (asset_id) REFERENCES assets(id) ON DELETE CASCADE
+                );
+            """)
+            cursor.execute("CREATE INDEX IF NOT EXISTS idx_fvo_asset ON filter_verdict_overrides(asset_id);")
 
             # Seed / sync initial Stage 13.2 workflow pipeline data
             self._migrate_stage13_2_workflow(cursor)
@@ -5352,6 +5427,390 @@ class DatabaseManager:
             cursor.execute("DROP TABLE IF EXISTS workflow_queue;")
             cursor.execute("DROP TABLE IF EXISTS workflow_stages;")
             return True
+
+    # -------------------------------------------------------------------------
+    # Image Asset Filter (Steps 2–7) Methods
+    # -------------------------------------------------------------------------
+
+    def update_asset_filter_result(
+        self,
+        asset_id: int,
+        verdict: str,
+        reasons: str,
+        suggested_fix: str,
+        perceptual_hash: Optional[str] = None,
+        duplicate_of_id: Optional[int] = None,
+        duplicate_type: str = "",
+        quality_blur_score: Optional[float] = None,
+        quality_issues: str = "",
+        main_category: str = "",
+        composition_type: str = "",
+    ) -> None:
+        """Update automated filter scan results for an asset."""
+        with self.get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute("""
+                UPDATE assets SET
+                    filter_verdict = ?,
+                    filter_reasons = ?,
+                    filter_suggested_fix = ?,
+                    perceptual_hash = COALESCE(?, perceptual_hash),
+                    duplicate_of_id = ?,
+                    duplicate_type = ?,
+                    quality_blur_score = COALESCE(?, quality_blur_score),
+                    quality_issues = ?,
+                    main_category = CASE WHEN ? != '' THEN ? ELSE main_category END,
+                    composition_type = CASE WHEN ? != '' THEN ? ELSE composition_type END,
+                    filter_checked_at = CURRENT_TIMESTAMP,
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE id = ?;
+            """, (
+                verdict, reasons, suggested_fix, perceptual_hash,
+                duplicate_of_id, duplicate_type, quality_blur_score, quality_issues,
+                main_category, main_category, composition_type, composition_type,
+                asset_id
+            ))
+
+    def set_filter_user_override(
+        self,
+        asset_id: int,
+        new_verdict: str,
+        override_reason: str = ""
+    ) -> bool:
+        """Record user override of a filter verdict and log to audit table."""
+        with self.get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute("SELECT filter_verdict, filter_user_override FROM assets WHERE id = ?;", (asset_id,))
+            row = cursor.fetchone()
+            if not row:
+                return False
+
+            prev_verdict = row["filter_user_override"] or row["filter_verdict"] or "UNREVIEWED"
+
+            cursor.execute("""
+                UPDATE assets SET
+                    filter_user_override = ?,
+                    filter_override_reason = ?,
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE id = ?;
+            """, (new_verdict, override_reason, asset_id))
+
+            cursor.execute("""
+                INSERT INTO filter_verdict_overrides (asset_id, previous_verdict, new_verdict, override_reason)
+                VALUES (?, ?, ?, ?);
+            """, (asset_id, prev_verdict, new_verdict, override_reason))
+            return True
+
+    def get_filter_stats(self) -> Dict[str, Any]:
+        """Return counts of effective verdicts (Game Ready, Needs Review, Needs Regenerate, Rejected, Unreviewed) and breakdown."""
+        with self.get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute("""
+                SELECT
+                    COUNT(*) as total,
+                    SUM(CASE WHEN COALESCE(filter_user_override, filter_verdict) IN ('KEEP', 'GAME_READY') THEN 1 ELSE 0 END) as keep_count,
+                    SUM(CASE WHEN COALESCE(filter_user_override, filter_verdict) IN ('NEEDS_FIX', 'NEEDS_REVIEW') THEN 1 ELSE 0 END) as fix_count,
+                    SUM(CASE WHEN COALESCE(filter_user_override, filter_verdict) = 'NEEDS_REGENERATE' THEN 1 ELSE 0 END) as regen_count,
+                    SUM(CASE WHEN COALESCE(filter_user_override, filter_verdict) IN ('REJECT', 'REJECTED') THEN 1 ELSE 0 END) as reject_count,
+                    SUM(CASE WHEN COALESCE(filter_user_override, filter_verdict) NOT IN ('KEEP', 'GAME_READY', 'NEEDS_FIX', 'NEEDS_REVIEW', 'NEEDS_REGENERATE', 'REJECT', 'REJECTED') THEN 1 ELSE 0 END) as unreviewed_count,
+                    SUM(CASE WHEN duplicate_of_id IS NOT NULL THEN 1 ELSE 0 END) as duplicate_count,
+                    SUM(CASE WHEN filter_suggested_fix = 'remove_background' THEN 1 ELSE 0 END) as fix_bg_count,
+                    SUM(CASE WHEN filter_suggested_fix = 'split_collection' THEN 1 ELSE 0 END) as fix_split_count,
+                    SUM(CASE WHEN filter_suggested_fix = 'regenerate_prompt' OR COALESCE(filter_user_override, filter_verdict) = 'NEEDS_REGENERATE' THEN 1 ELSE 0 END) as fix_ai_count,
+                    SUM(file_size) as total_bytes
+                FROM assets;
+            """)
+            r = cursor.fetchone()
+            return {
+                "total": r["total"] or 0,
+                "game_ready": r["keep_count"] or 0,
+                "keep": r["keep_count"] or 0,
+                "needs_review": r["fix_count"] or 0,
+                "needs_fix": r["fix_count"] or 0,
+                "needs_regenerate": r["regen_count"] or 0,
+                "rejected": r["reject_count"] or 0,
+                "reject": r["reject_count"] or 0,
+                "unreviewed": r["unreviewed_count"] or 0,
+                "duplicates": r["duplicate_count"] or 0,
+                "fix_bg": r["fix_bg_count"] or 0,
+                "fix_split": r["fix_split_count"] or 0,
+                "fix_ai": r["fix_ai_count"] or 0,
+                "total_bytes": r["total_bytes"] or 0,
+                "total_size_str": format_bytes(r["total_bytes"] or 0),
+            }
+
+    def get_filtered_assets(
+        self,
+        tab_filter: str = "all",
+        search_query: str = "",
+        category: str = "",
+        sort_by: str = "filename_asc",
+        limit: int = 500,
+        offset: int = 0
+    ) -> List[Dict[str, Any]]:
+        """Fetch assets according to linear filter review tab."""
+        with self.get_connection() as conn:
+            cursor = conn.cursor()
+            conditions = []
+            params = []
+
+            # Tab filter
+            tf = tab_filter.lower()
+            if tf in ("keep", "game_ready", "ready"):
+                conditions.append("COALESCE(filter_user_override, filter_verdict) IN ('KEEP', 'GAME_READY')")
+            elif tf in ("needs_fix", "fix", "needs fix", "needs_review", "review"):
+                conditions.append("COALESCE(filter_user_override, filter_verdict) IN ('NEEDS_FIX', 'NEEDS_REVIEW')")
+            elif tf in ("needs_regenerate", "regenerate", "regen"):
+                conditions.append("COALESCE(filter_user_override, filter_verdict) = 'NEEDS_REGENERATE'")
+            elif tf in ("reject", "rejected"):
+                conditions.append("COALESCE(filter_user_override, filter_verdict) IN ('REJECT', 'REJECTED')")
+            elif tf == "duplicates":
+                conditions.append("duplicate_of_id IS NOT NULL")
+            elif tf == "text":
+                conditions.append("(text_detected_count > 0 OR filter_reasons LIKE '%text%')")
+            elif tf == "watermark":
+                conditions.append("(watermark_candidate_count > 0 OR filter_reasons LIKE '%watermark%')")
+            elif tf == "unreviewed":
+                conditions.append("COALESCE(filter_user_override, filter_verdict) NOT IN ('KEEP', 'GAME_READY', 'NEEDS_FIX', 'NEEDS_REVIEW', 'NEEDS_REGENERATE', 'REJECT', 'REJECTED')")
+
+            if search_query:
+                conditions.append("(filename LIKE ? OR original_path LIKE ? OR filter_reasons LIKE ?)")
+                q = f"%{search_query}%"
+                params.extend([q, q, q])
+
+            if category:
+                conditions.append("main_category = ?")
+                params.append(category)
+
+            where_clause = "WHERE " + " AND ".join(conditions) if conditions else ""
+
+            order_clause = "ORDER BY filename ASC"
+            if sort_by == "filename_desc":
+                order_clause = "ORDER BY filename DESC"
+            elif sort_by == "size_desc":
+                order_clause = "ORDER BY file_size DESC"
+            elif sort_by == "verdict":
+                order_clause = "ORDER BY COALESCE(filter_user_override, filter_verdict) ASC, filename ASC"
+
+            query = f"""
+                SELECT *,
+                    COALESCE(filter_user_override, filter_verdict) as effective_verdict
+                FROM assets
+                {where_clause}
+                {order_clause}
+                LIMIT ? OFFSET ?;
+            """
+            params.extend([limit, offset])
+            cursor.execute(query, params)
+            return [dict(r) for r in cursor.fetchall()]
+
+    def get_duplicate_pairs(self) -> List[Dict[str, Any]]:
+        """Fetch pairs of assets marked as exact or perceptual duplicates for side-by-side review."""
+        with self.get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute("""
+                SELECT
+                    dup.id as dup_id,
+                    dup.filename as dup_filename,
+                    dup.current_path as dup_path,
+                    dup.thumbnail_path as dup_thumb,
+                    dup.width as dup_width,
+                    dup.height as dup_height,
+                    dup.file_size as dup_size,
+                    dup.duplicate_type,
+                    COALESCE(dup.filter_user_override, dup.filter_verdict) as dup_verdict,
+                    orig.id as orig_id,
+                    orig.filename as orig_filename,
+                    orig.current_path as orig_path,
+                    orig.thumbnail_path as orig_thumb,
+                    orig.width as orig_width,
+                    orig.height as orig_height,
+                    orig.file_size as orig_size,
+                    COALESCE(orig.filter_user_override, orig.filter_verdict) as orig_verdict
+                FROM assets dup
+                JOIN assets orig ON dup.duplicate_of_id = orig.id
+                ORDER BY orig.id ASC, dup.id ASC;
+            """)
+            return [dict(r) for r in cursor.fetchall()]
+
+    # -------------------------------------------------------------------------
+    # Settings & Pipeline Checkpoint Helpers
+    # -------------------------------------------------------------------------
+
+    def get_setting(self, key: str, default: Any = None) -> Any:
+        """Fetch a setting value by key, returning default if not found."""
+        with self.get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute("SELECT value FROM settings WHERE key = ?;", (key,))
+            row = cursor.fetchone()
+            if not row:
+                return default
+            val_str = row["value"]
+            try:
+                return json.loads(val_str)
+            except Exception:
+                return val_str
+
+    def set_setting(self, key: str, value: Any) -> None:
+        """Persist a setting value by key (serialized to JSON if not str)."""
+        val_str = value if isinstance(value, str) else json.dumps(value)
+        with self.get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute("""
+                INSERT INTO settings (key, value, updated_at)
+                VALUES (?, ?, CURRENT_TIMESTAMP)
+                ON CONFLICT(key) DO UPDATE SET
+                    value = excluded.value,
+                    updated_at = CURRENT_TIMESTAMP;
+            """, (key, val_str))
+
+    def get_all_settings(self) -> Dict[str, Any]:
+        """Fetch all key-value settings as a dictionary."""
+        with self.get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute("SELECT key, value FROM settings;")
+            res = {}
+            for row in cursor.fetchall():
+                try:
+                    res[row["key"]] = json.loads(row["value"])
+                except Exception:
+                    res[row["key"]] = row["value"]
+            return res
+
+    def get_pipeline_checkpoint(self, asset_id: int) -> Optional[Dict[str, Any]]:
+        """Fetch pipeline checkpoint for given asset."""
+        with self.get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute("SELECT * FROM pipeline_checkpoints WHERE asset_id = ?;", (asset_id,))
+            row = cursor.fetchone()
+            if not row:
+                return None
+            d = dict(row)
+            try:
+                d["step_results"] = json.loads(d.get("step_results_json") or "{}")
+            except Exception:
+                d["step_results"] = {}
+            try:
+                d["warnings"] = json.loads(d.get("warnings_json") or "[]")
+            except Exception:
+                d["warnings"] = []
+            return d
+
+    def save_pipeline_checkpoint(
+        self,
+        asset_id: int,
+        current_path: str,
+        last_completed_step: str,
+        verdict: str,
+        confidence: float,
+        status: str = "completed",
+        step_results: Optional[Dict[str, Any]] = None,
+        warnings: Optional[List[str]] = None,
+        prompt_fix: str = "",
+    ) -> None:
+        """Persist or update checkpoint for asset pipeline progress."""
+        step_json = json.dumps(step_results or {})
+        warn_json = json.dumps(warnings or [])
+        with self.get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute("""
+                INSERT INTO pipeline_checkpoints (
+                    asset_id, current_path, last_completed_step, verdict, confidence,
+                    status, step_results_json, warnings_json, prompt_fix, updated_at
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+                ON CONFLICT(asset_id) DO UPDATE SET
+                    current_path = excluded.current_path,
+                    last_completed_step = excluded.last_completed_step,
+                    verdict = excluded.verdict,
+                    confidence = excluded.confidence,
+                    status = excluded.status,
+                    step_results_json = excluded.step_results_json,
+                    warnings_json = excluded.warnings_json,
+                    prompt_fix = excluded.prompt_fix,
+                    updated_at = CURRENT_TIMESTAMP;
+            """, (asset_id, current_path, last_completed_step, verdict, confidence, status, step_json, warn_json, prompt_fix))
+
+            # Also sync into assets table for high performance queries
+            cursor.execute("""
+                UPDATE assets SET
+                    current_path = ?,
+                    filter_verdict = ?,
+                    pipeline_status = ?,
+                    pipeline_confidence = ?,
+                    pipeline_last_step = ?,
+                    pipeline_warnings = ?,
+                    pipeline_prompt_fix = ?,
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE id = ?;
+            """, (current_path, verdict, status, confidence, last_completed_step, warn_json, prompt_fix, asset_id))
+
+    def get_all_pipeline_checkpoints(self, verdict: Optional[str] = None) -> List[Dict[str, Any]]:
+        """Fetch all pipeline checkpoints, optionally filtered by verdict."""
+        with self.get_connection() as conn:
+            cursor = conn.cursor()
+            if verdict:
+                cursor.execute("""
+                    SELECT c.*, a.filename, a.original_path, a.thumbnail_path, a.main_category
+                    FROM pipeline_checkpoints c
+                    JOIN assets a ON c.asset_id = a.id
+                    WHERE c.verdict = ?
+                    ORDER BY a.filename ASC;
+                """, (verdict,))
+            else:
+                cursor.execute("""
+                    SELECT c.*, a.filename, a.original_path, a.thumbnail_path, a.main_category
+                    FROM pipeline_checkpoints c
+                    JOIN assets a ON c.asset_id = a.id
+                    ORDER BY a.filename ASC;
+                """)
+            rows = []
+            for r in cursor.fetchall():
+                d = dict(r)
+                try:
+                    d["step_results"] = json.loads(d.get("step_results_json") or "{}")
+                except Exception:
+                    d["step_results"] = {}
+                try:
+                    d["warnings"] = json.loads(d.get("warnings_json") or "[]")
+                except Exception:
+                    d["warnings"] = []
+                rows.append(d)
+            return rows
+
+    def get_pipeline_verdict_counts(self) -> Dict[str, int]:
+        """Return counts of each verdict: GAME_READY, NEEDS_REVIEW, NEEDS_REGENERATE, REJECTED, UNREVIEWED."""
+        with self.get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute("""
+                SELECT
+                    COUNT(*) as total,
+                    SUM(CASE WHEN COALESCE(filter_user_override, filter_verdict) = 'GAME_READY' THEN 1 ELSE 0 END) as game_ready,
+                    SUM(CASE WHEN COALESCE(filter_user_override, filter_verdict) = 'NEEDS_REVIEW' THEN 1 ELSE 0 END) as needs_review,
+                    SUM(CASE WHEN COALESCE(filter_user_override, filter_verdict) = 'NEEDS_REGENERATE' THEN 1 ELSE 0 END) as needs_regenerate,
+                    SUM(CASE WHEN COALESCE(filter_user_override, filter_verdict) = 'REJECTED' THEN 1 ELSE 0 END) as rejected,
+                    SUM(CASE WHEN duplicate_of_id IS NOT NULL THEN 1 ELSE 0 END) as duplicates
+                FROM assets;
+            """)
+            row = cursor.fetchone()
+            if not row:
+                return {"total": 0, "game_ready": 0, "needs_review": 0, "needs_regenerate": 0, "rejected": 0, "duplicates": 0, "unreviewed": 0}
+            t = row["total"] or 0
+            gr = row["game_ready"] or 0
+            nr = row["needs_review"] or 0
+            nrg = row["needs_regenerate"] or 0
+            rej = row["rejected"] or 0
+            dup = row["duplicates"] or 0
+            unrev = max(0, t - (gr + nr + nrg + rej))
+            return {
+                "total": t,
+                "game_ready": gr,
+                "needs_review": nr,
+                "needs_regenerate": nrg,
+                "rejected": rej,
+                "duplicates": dup,
+                "unreviewed": unrev,
+            }
 
 
 # Global database instance

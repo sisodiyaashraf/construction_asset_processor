@@ -101,7 +101,16 @@ class WatermarkDetectionEngine:
         Does NOT modify the image file on disk.
         Returns: (candidate_regions, engine_version, detection_method)
         """
-        file_path = asset.get("original_path")
+        if isinstance(asset, (str, Path)):
+            file_path = str(asset)
+            asset_id = None
+        elif isinstance(asset, dict):
+            file_path = asset.get("current_path") or asset.get("original_path") or ""
+            asset_id = asset.get("id")
+        else:
+            file_path = str(asset) if asset else ""
+            asset_id = None
+
         if not file_path or not os.path.exists(file_path):
             logger.warning("Asset file does not exist: %s", file_path)
             return [], self._version, "error_missing_file"
@@ -117,7 +126,6 @@ class WatermarkDetectionEngine:
             return [], self._version, "error_decode_failed"
 
         h, w = img.shape[:2]
-        asset_id = asset.get("id")
 
         candidates: List[Dict[str, Any]] = []
 

@@ -153,7 +153,13 @@ class Stage13SpritePrepView(QWidget):
         self.active_crop_rect: Optional[Tuple[int, int, int, int]] = None
 
         self._build_ui()
-        self.refresh_data()
+        self._initial_loaded = False
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        if not getattr(self, "_initial_loaded", False):
+            self._initial_loaded = True
+            self.refresh_data()
 
     def _build_ui(self):
         main_layout = QVBoxLayout(self)

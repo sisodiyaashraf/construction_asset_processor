@@ -177,8 +177,13 @@ class BackgroundRemovalView(QWidget):
 
         main_layout.addWidget(body_splitter)
 
-        # Initial Load
-        self.refresh()
+        # Initial Load: update summary stats immediately; defer heavy card generation to showEvent
+        self._update_stats_cards()
+
+    def showEvent(self, event: QShowEvent):
+        super().showEvent(event)
+        if not self.current_assets:
+            self._load_grid_data()
 
     def _create_toolbar(self) -> QWidget:
         """Create toolbar with batch controls, engine status, and filters."""

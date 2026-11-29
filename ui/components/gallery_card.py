@@ -68,21 +68,36 @@ class GalleryCard(QFrame):
         badges_row.addWidget(self.lbl_category)
         badges_row.addStretch()
 
-        # Processing Status badge
-        status = str(asset.get("status", "pending")).capitalize()
-        status_color = THEME_COLORS['status_success'] if status == "Approved" else (
-            THEME_COLORS['status_error'] if status == "Rejected" else THEME_COLORS['status_warning']
-        )
-        status_bg = "rgba(16, 185, 129, 0.15)" if status == "Approved" else (
-            "rgba(239, 68, 68, 0.15)" if status == "Rejected" else "rgba(245, 158, 11, 0.15)"
-        )
-        self.lbl_status = QLabel(status)
+        # Processing / Filter Verdict badge
+        verdict = str(asset.get("effective_verdict") or asset.get("filter_user_override") or asset.get("filter_verdict") or "UNREVIEWED").upper()
+        if verdict in ("KEEP", "GAME_READY"):
+            status_text = "✅ READY"
+            status_color = THEME_COLORS['status_success']
+            status_bg = "rgba(16, 185, 129, 0.20)"
+        elif verdict in ("NEEDS_FIX", "NEEDS FIX", "FIX", "NEEDS_REVIEW"):
+            status_text = "⚠️ REVIEW"
+            status_color = THEME_COLORS['status_warning']
+            status_bg = "rgba(245, 158, 11, 0.20)"
+        elif verdict in ("NEEDS_REGENERATE", "REGENERATE"):
+            status_text = "🔄 REGEN"
+            status_color = "#A855F7"
+            status_bg = "rgba(168, 85, 247, 0.20)"
+        elif verdict in ("REJECT", "REJECTED"):
+            status_text = "❌ REJECT"
+            status_color = THEME_COLORS['status_error']
+            status_bg = "rgba(239, 68, 68, 0.20)"
+        else:
+            status_text = "⏳ NEW"
+            status_color = THEME_COLORS['text_muted']
+            status_bg = "rgba(255, 255, 255, 0.08)"
+
+        self.lbl_status = QLabel(status_text)
         self.lbl_status.setStyleSheet(f"""
             font-size: 9px;
             font-weight: 700;
             color: {status_color};
             background-color: {status_bg};
-            padding: 1px 5px;
+            padding: 1px 6px;
             border-radius: 3px;
         """)
         badges_row.addWidget(self.lbl_status)
@@ -177,6 +192,21 @@ class GalleryCard(QFrame):
         """)
         bottom_row.addWidget(self.lbl_trans)
         layout.addLayout(bottom_row)
+
+        # 6. Filter Reason Line (if evaluated)
+        reasons = asset.get("filter_reasons") or ""
+        if reasons:
+            short_r = reasons.split(";")[0]
+            if len(short_r) > 24:
+                short_r = f"{short_r[:22]}…"
+            self.lbl_reasons = QLabel(f"💬 {short_r}")
+            self.lbl_reasons.setToolTip(f"Auto Check Reasons:\n{reasons}")
+            self.lbl_reasons.setStyleSheet(f"""
+                font-size: 9px;
+                color: {THEME_COLORS['text_muted']};
+                padding-top: 1px;
+            """)
+            layout.addWidget(self.lbl_reasons)
 
         # Load Thumbnail & Apply Style
         self._load_thumbnail()
@@ -279,14 +309,14 @@ class GalleryCard(QFrame):
             }}
         """)
 
-        act_app = menu.addAction("✓ Mark as Approved")
-        act_app.triggered.connect(lambda: self.status_changed.emit(self.asset_id, "approved"))
+        act_keep = menu.addAction("✅ Mark as KEEP (K)")
+        act_keep.triggered.connect(lambda: self.status_changed.emit(self.asset_id, "KEEP"))
 
-        act_pend = menu.addAction("⏳ Mark as Pending")
-        act_pend.triggered.connect(lambda: self.status_changed.emit(self.asset_id, "pending"))
+        act_fix = menu.addAction("⚠️ Mark as NEEDS FIX (F)")
+        act_fix.triggered.connect(lambda: self.status_changed.emit(self.asset_id, "NEEDS_FIX"))
 
-        act_rej = menu.addAction("✕ Mark as Rejected")
-        act_rej.triggered.connect(lambda: self.status_changed.emit(self.asset_id, "rejected"))
+        act_rej = menu.addAction("❌ Mark as REJECT (R)")
+        act_rej.triggered.connect(lambda: self.status_changed.emit(self.asset_id, "REJECT"))
 
         menu.addSeparator()
         act_exp = menu.addAction("📂 Reveal in File Explorer")

@@ -70,6 +70,8 @@ def clean_filename(base_name: str, extension: str) -> str:
     - No consecutive underscores
     - Preserves file extension (with dot)
     """
+    if "." in base_name:
+        base_name = Path(base_name).stem
     clean_base = sanitize_token(base_name)
     if not clean_base:
         clean_base = "construction_asset"

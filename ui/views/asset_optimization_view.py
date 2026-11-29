@@ -31,11 +31,9 @@ from app.config import THEME_COLORS, format_bytes
 from core.database import db
 from core.workers import OptimizationBatchWorker, ValidationBatchWorker
 from ui.components.asset_validation_panel import AssetValidationPanel
-from ui.components.flutter_export_dialog import FlutterExportDialog
 from ui.components.optimization_card import OptimizationCard
 from ui.components.optimization_inspector import OptimizationInspector
 from ui.components.stat_card import StatCard
-from ui.components.texture_atlas_preview import TextureAtlasPreviewDialog
 
 logger = logging.getLogger("AssetProcessor.AssetOptimizationView")
 
@@ -557,25 +555,17 @@ class AssetOptimizationView(QWidget):
 
     def _open_texture_atlas_dialog(self):
         """Open Texture Atlas preview & packing dialog."""
-        targets = [a for a in self.assets if a["id"] in self.selected_asset_ids] if self.selected_asset_ids else self.assets
-        if not targets:
-            QMessageBox.warning(self, "No Assets", "No assets available to pack into an atlas.")
-            return
-
-        dlg = TextureAtlasPreviewDialog(targets, self)
-        dlg.atlas_created.connect(lambda res: self.refresh_all())
-        dlg.exec()
+        QMessageBox.information(
+            self, "Texture Atlas",
+            "Texture atlas generation is an optional advanced feature archived outside the linear filter pipeline."
+        )
 
     def _open_flutter_export_dialog(self):
         """Open Flutter & Flame Deployment dialog."""
-        targets = [a for a in self.assets if a["id"] in self.selected_asset_ids] if self.selected_asset_ids else self.assets
-        if not targets:
-            QMessageBox.warning(self, "No Assets", "No approved assets to export.")
-            return
-
-        dlg = FlutterExportDialog(targets, self)
-        dlg.export_completed.connect(lambda res: self.refresh_all())
-        dlg.exec()
+        QMessageBox.information(
+            self, "Flutter Export",
+            "Direct Flutter export is out of scope. Use Step 6 (Export) to export your approved KEEP asset set."
+        )
 
     def _on_asset_optimized(self, asset_id: int, res: dict):
         self.refresh_all()

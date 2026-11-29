@@ -228,6 +228,22 @@ class RenamingView(QWidget):
         self.combo_status.currentTextChanged.connect(self._on_filter_changed)
         layout.addWidget(self.combo_status)
 
+        # Verdict Scope Filter (Step 5: Only KEEP Assets)
+        self.combo_verdict_scope = QComboBox()
+        self.combo_verdict_scope.addItems(["✅ Only KEEP Assets", "All Assets"])
+        self.combo_verdict_scope.setToolTip("Step 5 requirement: Suggest clean snake_case renaming only for approved KEEP images.")
+        self.combo_verdict_scope.setStyleSheet(f"""
+            background: #131720;
+            border: 1px solid {THEME_COLORS['accent_primary']};
+            color: {THEME_COLORS['accent_primary']};
+            font-weight: 700;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+        """)
+        self.combo_verdict_scope.currentTextChanged.connect(self._on_filter_changed)
+        layout.addWidget(self.combo_verdict_scope)
+
         layout.addStretch()
 
         # Selection shortcuts
@@ -362,37 +378,48 @@ class RenamingView(QWidget):
             st_param = "rejected"
 
         search_text = self.search_input.text().strip() or None
+        keep_only = hasattr(self, "combo_verdict_scope") and self.combo_verdict_scope.currentText().startswith("✅ Only KEEP")
 
-        # Build custom kwargs
-        kwargs: Dict[str, Any] = {}
-        if cat_param:
-            kwargs["main_category"] = cat_param
-        if has_conflict_filter is not None:
-            kwargs["naming_conflict"] = 1
-        if st_param:
-            kwargs["naming_status"] = st_param
+        if keep_only:
+            # Query strictly KEEP assets per Step 5
+            all_keep = db.get_filtered_assets(tab_filter="keep", search_query=search_text or "")
+            self.total_matching = len(all_keep)
+            total_pages = max(1, math.ceil(self.total_matching / self.page_size))
+            if self.current_page > total_pages:
+                self.current_page = total_pages
+            offset = (self.current_page - 1) * self.page_size
+            self.current_assets = all_keep[offset:offset + self.page_size]
+        else:
+            # Build custom kwargs
+            kwargs: Dict[str, Any] = {}
+            if cat_param:
+                kwargs["main_category"] = cat_param
+            if has_conflict_filter is not None:
+                kwargs["naming_conflict"] = 1
+            if st_param:
+                kwargs["naming_status"] = st_param
 
-        # Fetch total count
-        self.total_matching = db.get_asset_count(
-            collection=col_param,
-            search=search_text,
-            **kwargs
-        )
+            # Fetch total count
+            self.total_matching = db.get_asset_count(
+                collection=col_param,
+                search=search_text,
+                **kwargs
+            )
 
-        total_pages = max(1, math.ceil(self.total_matching / self.page_size))
-        if self.current_page > total_pages:
-            self.current_page = total_pages
+            total_pages = max(1, math.ceil(self.total_matching / self.page_size))
+            if self.current_page > total_pages:
+                self.current_page = total_pages
 
-        offset = (self.current_page - 1) * self.page_size
-        self.current_assets = db.get_assets(
-            collection=col_param,
-            search=search_text,
-            limit=self.page_size,
-            offset=offset,
-            sort_by="id",
-            ascending=True,
-            **kwargs
-        )
+            offset = (self.current_page - 1) * self.page_size
+            self.current_assets = db.get_assets(
+                collection=col_param,
+                search=search_text,
+                limit=self.page_size,
+                offset=offset,
+                sort_by="id",
+                ascending=True,
+                **kwargs
+            )
 
         self._populate_table_rows()
 

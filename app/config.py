@@ -79,23 +79,23 @@ THEME_COLORS = {
     "text_inverse": "#111827",     # Dark text on bright accents
 }
 
-# Navigation Items (13 Sections)
+# Primary Two-Mode Navigation Items
 NAVIGATION_ITEMS = [
-    {"id": "workflow", "title": "Asset Workflow", "icon": "🚀", "badge": "Pipeline"},
-    {"id": "import", "title": "Asset Import", "icon": "📥", "badge": "Active"},
-    {"id": "gallery", "title": "Image Gallery", "icon": "🖼️", "badge": "Active"},
-    {"id": "classification", "title": "AI Classification", "icon": "🏷️", "badge": "Active"},
-    {"id": "renaming", "title": "Smart Renaming", "icon": "✏️", "badge": "Active"},
-    {"id": "background", "title": "Background Removal", "icon": "✂️", "badge": "Active"},
-    {"id": "text_detect", "title": "Text Detection", "icon": "🔍", "badge": "Active"},
-    {"id": "watermark", "title": "Watermark Review", "icon": "🛡️", "badge": "Active"},
-    {"id": "splitter", "title": "Collection Splitter", "icon": "🔀", "badge": "Active"},
-    {"id": "spritesheet", "title": "Sprite Sheet Editor", "icon": "🎞️", "badge": "Active"},
-    {"id": "optimization", "title": "Image Optimization", "icon": "⚡", "badge": "Active"},
-    {"id": "integration", "title": "Game Integration", "icon": "🎮", "badge": "Active"},
-    {"id": "sprite_prep", "title": "Sprite Preparation", "icon": "🚜", "badge": "Active"},
-    {"id": "settings", "title": "Settings", "icon": "⚙️", "badge": ""},
+    {"id": "import", "title": "1. Import", "icon": "📥", "badge": "Input", "step": 1},
+    {"id": "auto_check", "title": "2. Auto Pipeline", "icon": "🚀", "badge": "Mode A", "step": 2},
+    {"id": "tools", "title": "3. Separate Tools", "icon": "🛠️", "badge": "Mode B", "step": 3},
+    {"id": "review", "title": "4. Review Queue", "icon": "🔍", "badge": "Review", "step": 4},
+    {"id": "export", "title": "5. Game Ready Export", "icon": "📦", "badge": "Export", "step": 5},
 ]
+
+# Advanced Optional Tools (Hidden by default under collapsible menu)
+ADVANCED_ITEMS = [
+    {"id": "spritesheet", "title": "Sprite Sheet Editor", "icon": "🎞️", "badge": "Tool"},
+    {"id": "sprite_prep", "title": "Excavator Studio", "icon": "🚜", "badge": "Tool"},
+    {"id": "optimization", "title": "Image Optimization", "icon": "⚡", "badge": "Tool"},
+]
+
+ALL_NAVIGATION_ITEMS = NAVIGATION_ITEMS + ADVANCED_ITEMS
 
 
 def format_bytes(num_bytes: int) -> str:

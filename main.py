@@ -15,6 +15,7 @@ if str(root_dir) not in sys.path:
     sys.path.insert(0, str(root_dir))
 
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication, QMessageBox
 
 from app.config import APP_NAME, APP_VERSION, ORGANIZATION
@@ -57,6 +58,15 @@ def main():
     """Main application lifecycle runner."""
     sys.excepthook = exception_hook
 
+    # Set Windows AppUserModelID so taskbar groups properly with custom icon
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            app_id = "Ashraf.ConstructionAssetProcessor.App.1.0"
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(app_id)
+        except Exception as e:
+            logger.debug(f"Could not set AppUserModelID: {e}")
+
     logger.info("=" * 60)
     logger.info(f"Starting {APP_NAME} {APP_VERSION}")
     logger.info("=" * 60)
@@ -74,8 +84,19 @@ def main():
     app.setApplicationVersion(APP_VERSION)
     app.setOrganizationName(ORGANIZATION)
 
+    # Set Application Icon
+    icon_path = root_dir / "app" / "assets" / "app_icon.ico"
+    if not icon_path.exists():
+        icon_path = root_dir / "app_icon.ico"
+    app_icon = None
+    if icon_path.exists():
+        app_icon = QIcon(str(icon_path))
+        app.setWindowIcon(app_icon)
+
     # Instantiate and display Main Window
     window = MainWindow()
+    if app_icon:
+        window.setWindowIcon(app_icon)
     window.show()
 
     logger.info("Main application window displayed.")

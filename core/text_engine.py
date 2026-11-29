@@ -474,7 +474,7 @@ class TextDetectionEngine:
         }
 
     def detect_text(
-        self, asset: Dict[str, Any], method: str = "auto"
+        self, asset: Any, method: str = "auto"
     ) -> Tuple[List[Dict[str, Any]], str, str]:
         """
         Analyze an image asset and identify all visible text regions.
@@ -482,7 +482,16 @@ class TextDetectionEngine:
         Returns:
             Tuple of (regions_list, model_name, model_version)
         """
-        file_path = asset.get("original_path")
+        if isinstance(asset, (str, Path)):
+            file_path = str(asset)
+            asset_meta = {"original_path": file_path}
+        elif isinstance(asset, dict):
+            file_path = asset.get("current_path") or asset.get("original_path") or ""
+            asset_meta = asset
+        else:
+            file_path = str(asset) if asset else ""
+            asset_meta = {"original_path": file_path}
+
         if not file_path or not os.path.exists(file_path):
             logger.warning("Asset file does not exist: %s", file_path)
             return [], "None", "0.0.0"
@@ -517,11 +526,11 @@ class TextDetectionEngine:
                 model_ver = "1.7.0"
             except Exception as ocr_err:
                 logger.warning("EasyOCR run failed, falling back to OpenCV: %s", ocr_err)
-                regions = self.opencv_detector.detect(img, asset_meta=asset)
+                regions = self.opencv_detector.detect(img, asset_meta=asset_meta)
                 model_name = "OpenCV-CV"
                 model_ver = cv2.__version__
         else:
-            regions = self.opencv_detector.detect(img, asset_meta=asset)
+            regions = self.opencv_detector.detect(img, asset_meta=asset_meta)
 
         return regions, model_name, model_ver
 

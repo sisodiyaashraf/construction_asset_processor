@@ -93,7 +93,16 @@ class CollectionSplitterEngine:
         Does NOT alter source files on disk.
         Returns: (composition_type, candidate_regions, explanation, detection_method)
         """
-        file_path = asset.get("original_path")
+        if isinstance(asset, (str, Path)):
+            file_path = str(asset)
+            asset_dict = {"id": 0, "original_path": file_path, "filename": Path(file_path).name}
+        elif isinstance(asset, dict):
+            file_path = asset.get("current_path") or asset.get("original_path") or ""
+            asset_dict = asset
+        else:
+            file_path = str(asset) if asset else ""
+            asset_dict = {"id": 0, "original_path": file_path}
+
         if not file_path or not os.path.exists(file_path):
             return "Unknown Composition", [], "Source file not found on disk", "error_missing"
 

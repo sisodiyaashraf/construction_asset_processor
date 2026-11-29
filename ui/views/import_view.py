@@ -11,7 +11,7 @@ from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QFileDialog, QFrame, QGridLayout,
     QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMessageBox,
-    QPlainTextEdit, QProgressBar, QPushButton, QTableWidget,
+    QPlainTextEdit, QProgressBar, QPushButton, QTabWidget, QTableWidget,
     QTableWidgetItem, QVBoxLayout, QWidget
 )
 
@@ -21,9 +21,10 @@ from app.config import (
 )
 from core.database import db, format_bytes
 from core.workers import ScanWorker
+from ui.views.dashboard import DashboardView
 
 
-class AssetImportView(QWidget):
+class FolderScannerWidget(QWidget):
     """View dedicated to selecting folders, scanning assets, and reviewing live imports."""
 
     asset_selected = Signal(dict)
@@ -364,3 +365,39 @@ class AssetImportView(QWidget):
         """Transmit selected asset to inspector."""
         if 0 <= row < len(self.imported_assets):
             self.asset_selected.emit(self.imported_assets[row])
+
+
+class AssetImportView(QWidget):
+    """Step 1 container view: hosts Summary Dashboard landing tab and Folder Scanner tab."""
+
+    asset_selected = Signal(dict)
+    import_completed = Signal(dict)
+    navigate_to_step = Signal(int)
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
+
+        self.tab_widget = QTabWidget(self)
+        layout.addWidget(self.tab_widget)
+
+        # Tab 0: Summary Dashboard (Landing Screen)
+        self.dashboard_view = DashboardView(self)
+        self.dashboard_view.navigate_to_step.connect(self.navigate_to_step.emit)
+        self.tab_widget.addTab(self.dashboard_view, "📊 Summary Dashboard")
+
+        # Tab 1: Folder Scanner
+        self.scanner_widget = FolderScannerWidget(self)
+        self.scanner_widget.asset_selected.connect(self.asset_selected.emit)
+        self.scanner_widget.import_completed.connect(self.import_completed.emit)
+        self.tab_widget.addTab(self.scanner_widget, "📥 Import & Scanner")
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        self.dashboard_view.reload_data()
+
+    def refresh(self):
+        self.dashboard_view.reload_data()
+

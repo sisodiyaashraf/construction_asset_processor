@@ -1,8 +1,8 @@
 """
-Dashboard View
-Construction Asset Processor
-Displays real database statistics: total assets, storage footprints,
-collection counts, review statuses, and recent scan logs.
+Summary Dashboard View (Step 7: Landing Screen)
+Displays the central status of the 2D construction game asset filter:
+Total Assets, Kept, Needs Fix, Rejected, Unreviewed, and Disk Space.
+Provides one-click Quick Actions to Run Auto Check, Continue Review, and Export.
 """
 
 from typing import Any, Dict
@@ -19,20 +19,17 @@ from ui.components.stat_card import StatCard
 
 
 class DashboardView(QWidget):
-    """Main dashboard screen with 8 live metric cards and real database summaries."""
+    """Summary dashboard with live filter metrics and quick actions."""
 
-    navigate_to_import = Signal()
-    navigate_to_gallery = Signal()
-    asset_selected = Signal(dict)
+    navigate_to_step = Signal(int)  # 0: Import, 1: Auto Check, 2: Review, 3: Fix, 4: Rename, 5: Export
 
     def __init__(self, parent=None):
         super().__init__(parent)
 
         main_layout = QVBoxLayout(self)
-        main_layout.setContentsMargins(20, 20, 20, 20)
-        main_layout.setSpacing(16)
+        main_layout.setContentsMargins(18, 16, 18, 16)
+        main_layout.setSpacing(14)
 
-        # Scroll Area for comfortable high-DPI scaling
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.NoFrame)
@@ -40,262 +37,195 @@ class DashboardView(QWidget):
         container = QWidget()
         layout = QVBoxLayout(container)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(18)
+        layout.setSpacing(14)
 
         # Header Section
-        header_row = QHBoxLayout()
-        header_text_layout = QVBoxLayout()
-        header_text_layout.setSpacing(4)
+        header_card = QFrame()
+        header_card.setProperty("class", "card")
+        h_layout = QVBoxLayout(header_card)
+        h_layout.setContentsMargins(18, 14, 18, 14)
+        h_layout.setSpacing(8)
 
-        title = QLabel("CONSTRUCTION ASSET DASHBOARD")
-        title.setStyleSheet(f"""
-            font-size: 20px;
+        title = QLabel("🏗️ Construction Asset Filter Dashboard")
+        title.setStyleSheet(f"font-size: 18px; font-weight: 700; color: {THEME_COLORS['accent_primary']};")
+        h_layout.addWidget(title)
+
+        subtitle = QLabel(
+            "Central control station for raw AI asset filtering: sort raw images into KEEP, NEEDS FIX, or REJECT,\n"
+            "repair fixable items without touching originals, and export one clean approved set for Flame."
+        )
+        subtitle.setStyleSheet(f"font-size: 11px; color: {THEME_COLORS['text_secondary']}; line-height: 1.4;")
+        h_layout.addWidget(subtitle)
+
+        # Quick Actions Row
+        actions_row = QHBoxLayout()
+        actions_row.setSpacing(10)
+
+        self.btn_auto_check = QPushButton("⚡ Run Auto Check")
+        self.btn_auto_check.setCursor(Qt.PointingHandCursor)
+        self.btn_auto_check.setStyleSheet(f"""
+            background-color: {THEME_COLORS['accent_primary']};
+            color: #0D1117;
             font-weight: 700;
-            color: {THEME_COLORS['text_primary']};
-            letter-spacing: 0.5px;
+            padding: 8px 18px;
+            border-radius: 4px;
+            font-size: 12px;
+            border: none;
         """)
-        header_text_layout.addWidget(title)
+        self.btn_auto_check.clicked.connect(lambda: self.navigate_to_step.emit(1))
+        actions_row.addWidget(self.btn_auto_check)
 
-        subtitle = QLabel("2D Side-View Simulator Asset Pipeline • Real Database Telemetry")
-        subtitle.setStyleSheet(f"font-size: 13px; color: {THEME_COLORS['text_secondary']};")
-        header_text_layout.addWidget(subtitle)
-        header_row.addLayout(header_text_layout)
+        self.btn_review = QPushButton("🔍 Continue Review")
+        self.btn_review.setCursor(Qt.PointingHandCursor)
+        self.btn_review.setStyleSheet(f"""
+            background-color: {THEME_COLORS['bg_card_hover']};
+            color: {THEME_COLORS['text_primary']};
+            border: 1px solid {THEME_COLORS['border_medium']};
+            font-weight: 600;
+            padding: 8px 16px;
+            border-radius: 4px;
+            font-size: 12px;
+        """)
+        self.btn_review.clicked.connect(lambda: self.navigate_to_step.emit(2))
+        actions_row.addWidget(self.btn_review)
 
-        header_row.addStretch()
+        self.btn_fix = QPushButton("🛠️ Fix Assets")
+        self.btn_fix.setCursor(Qt.PointingHandCursor)
+        self.btn_fix.setStyleSheet(f"""
+            background-color: {THEME_COLORS['bg_card_hover']};
+            color: {THEME_COLORS['text_primary']};
+            border: 1px solid {THEME_COLORS['border_medium']};
+            font-weight: 600;
+            padding: 8px 16px;
+            border-radius: 4px;
+            font-size: 12px;
+        """)
+        self.btn_fix.clicked.connect(lambda: self.navigate_to_step.emit(3))
+        actions_row.addWidget(self.btn_fix)
 
-        btn_gallery_shortcut = QPushButton("🖼️ View Gallery")
-        btn_gallery_shortcut.setProperty("class", "btn_primary")
-        btn_gallery_shortcut.setCursor(Qt.PointingHandCursor)
-        btn_gallery_shortcut.clicked.connect(self.navigate_to_gallery.emit)
-        header_row.addWidget(btn_gallery_shortcut)
+        self.btn_export = QPushButton("📦 Export Approved Set")
+        self.btn_export.setCursor(Qt.PointingHandCursor)
+        self.btn_export.setStyleSheet(f"""
+            background-color: {THEME_COLORS['status_success']};
+            color: #0D1117;
+            font-weight: 700;
+            padding: 8px 18px;
+            border-radius: 4px;
+            font-size: 12px;
+            border: none;
+        """)
+        self.btn_export.clicked.connect(lambda: self.navigate_to_step.emit(5))
+        actions_row.addWidget(self.btn_export)
 
-        btn_import_shortcut = QPushButton("📥 Import Assets")
-        btn_import_shortcut.setProperty("class", "btn_secondary")
-        btn_import_shortcut.setCursor(Qt.PointingHandCursor)
-        btn_import_shortcut.clicked.connect(self.navigate_to_import.emit)
-        header_row.addWidget(btn_import_shortcut)
+        actions_row.addStretch()
+        h_layout.addLayout(actions_row)
+        layout.addWidget(header_card)
 
-        btn_refresh = QPushButton("🔄 Refresh")
-        btn_refresh.setProperty("class", "btn_secondary")
-        btn_refresh.setCursor(Qt.PointingHandCursor)
-        btn_refresh.clicked.connect(self.reload_data)
-        header_row.addWidget(btn_refresh)
-
-        layout.addLayout(header_row)
-
-        # 8 Core Metric Cards Grid
+        # 6 Summary Metric Cards Grid
         grid = QGridLayout()
-        grid.setSpacing(14)
+        grid.setSpacing(12)
 
-        # Row 0: Inventory & Storage
-        self.card_total = StatCard("Total Images", "0", "Indexed in catalog", "🖼️")
-        self.card_size = StatCard("Storage Size", "0 B", "Uncompressed source files", "💾")
-        self.card_excavator = StatCard("Excavator Collection", "0", "Primary vehicle assets", "🚜")
-        self.card_other = StatCard("Other Game Images", "0", "Props, environment & UI", "🧱")
+        self.card_total = StatCard("Total Assets", "161", "Cataloged collection", "🖼️")
+        self.card_keep = StatCard("Kept", "0", "Approved clean assets", "✅", accent_color=THEME_COLORS['status_success'])
+        self.card_fix = StatCard("Needs Fix", "0", "Background / Split / Prompts", "⚠️", accent_color=THEME_COLORS['status_warning'])
+        self.card_reject = StatCard("Rejected", "0", "Duplicates, blurry, watermarks", "❌", accent_color=THEME_COLORS['status_error'])
+        self.card_unreviewed = StatCard("Unreviewed", "161", "Pending initial check", "⏳", accent_color=THEME_COLORS['text_muted'])
+        self.card_space = StatCard("Disk Space", "0 MB", "Total catalog footprint", "💾", accent_color=THEME_COLORS['accent_secondary'])
 
         grid.addWidget(self.card_total, 0, 0)
-        grid.addWidget(self.card_size, 0, 1)
-        grid.addWidget(self.card_excavator, 0, 2)
-        grid.addWidget(self.card_other, 0, 3)
-
-        # Row 1: Processing & Workflow States
-        self.card_processed = StatCard("Images Processed", "0", "Completed stages", "⚡")
-        self.card_pending = StatCard("Pending Review", "0", "Awaiting inspection", "⏳", accent_color=THEME_COLORS['status_warning'])
-        self.card_approved = StatCard("Approved Assets", "0", "Ready for Flame engine", "✅", accent_color=THEME_COLORS['status_success'])
-        self.card_progress = StatCard("Processing Progress", "0.0%", "Pipeline completion", "📈", show_progress=True)
-
-        grid.addWidget(self.card_processed, 1, 0)
-        grid.addWidget(self.card_pending, 1, 1)
-        grid.addWidget(self.card_approved, 1, 2)
-        grid.addWidget(self.card_progress, 1, 3)
+        grid.addWidget(self.card_keep, 0, 1)
+        grid.addWidget(self.card_fix, 0, 2)
+        grid.addWidget(self.card_reject, 1, 0)
+        grid.addWidget(self.card_unreviewed, 1, 1)
+        grid.addWidget(self.card_space, 1, 2)
 
         layout.addLayout(grid)
 
-        # Middle Row: Detailed Breakdown Cards
-        middle_layout = QHBoxLayout()
-        middle_layout.setSpacing(14)
+        # Overview Table Card
+        table_card = QFrame()
+        table_card.setProperty("class", "card")
+        t_layout = QVBoxLayout(table_card)
+        t_layout.setContentsMargins(16, 12, 16, 12)
+        t_layout.setSpacing(8)
 
-        # Collection & Format Summary Card
-        format_card = QFrame()
-        format_card.setProperty("class", "card")
-        format_vbox = QVBoxLayout(format_card)
-        format_vbox.setContentsMargins(16, 14, 16, 14)
-        format_vbox.setSpacing(10)
+        lbl_recent = QLabel("📊 Collection Breakdown by Category")
+        lbl_recent.setStyleSheet(f"font-size: 13px; font-weight: 700; color: {THEME_COLORS['text_primary']};")
+        t_layout.addWidget(lbl_recent)
 
-        format_title = QLabel("FORMAT & COLLECTION BREAKDOWN")
-        format_title.setStyleSheet(f"""
-            font-size: 12px;
-            font-weight: 700;
-            color: {THEME_COLORS['accent_primary']};
-            letter-spacing: 0.5px;
+        self.table = QTableWidget(0, 5)
+        self.table.setHorizontalHeaderLabels(["Category", "Total", "Kept (Clean)", "Needs Fix", "Rejected"])
+        self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.Stretch)
+        self.table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeToContents)
+        self.table.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeToContents)
+        self.table.horizontalHeader().setSectionResizeMode(3, QHeaderView.ResizeToContents)
+        self.table.horizontalHeader().setSectionResizeMode(4, QHeaderView.ResizeToContents)
+        self.table.verticalHeader().setVisible(False)
+        self.table.setFixedHeight(180)
+        self.table.setAlternatingRowColors(True)
+        self.table.setStyleSheet(f"""
+            QTableWidget {{
+                background-color: {THEME_COLORS['bg_toolbar']};
+                border: 1px solid {THEME_COLORS['border_subtle']};
+                border-radius: 4px;
+            }}
+            QHeaderView::section {{
+                background-color: {THEME_COLORS['bg_card']};
+                color: {THEME_COLORS['text_secondary']};
+                font-weight: 600;
+                padding: 6px;
+            }}
         """)
-        format_vbox.addWidget(format_title)
-
-        self.lbl_format_breakdown = QLabel("No images cataloged yet.")
-        self.lbl_format_breakdown.setStyleSheet(f"font-size: 13px; color: {THEME_COLORS['text_secondary']};")
-        self.lbl_format_breakdown.setWordWrap(True)
-        format_vbox.addWidget(self.lbl_format_breakdown)
-
-        self.lbl_collection_breakdown = QLabel("")
-        self.lbl_collection_breakdown.setStyleSheet(f"font-size: 13px; color: {THEME_COLORS['text_secondary']};")
-        self.lbl_collection_breakdown.setWordWrap(True)
-        format_vbox.addWidget(self.lbl_collection_breakdown)
-
-        format_vbox.addStretch()
-        middle_layout.addWidget(format_card, stretch=1)
-
-        # Recent Scans Table Card
-        history_card = QFrame()
-        history_card.setProperty("class", "card")
-        history_vbox = QVBoxLayout(history_card)
-        history_vbox.setContentsMargins(16, 14, 16, 14)
-        history_vbox.setSpacing(10)
-
-        history_title = QLabel("RECENT FOLDER SCANS")
-        history_title.setStyleSheet(f"""
-            font-size: 12px;
-            font-weight: 700;
-            color: {THEME_COLORS['accent_primary']};
-            letter-spacing: 0.5px;
-        """)
-        history_vbox.addWidget(history_title)
-
-        self.table_history = QTableWidget()
-        self.table_history.setColumnCount(4)
-        self.table_history.setHorizontalHeaderLabels(["Folder Path", "Scanned", "New Added", "Size"])
-        self.table_history.horizontalHeader().setSectionResizeMode(0, QHeaderView.Stretch)
-        self.table_history.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeToContents)
-        self.table_history.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeToContents)
-        self.table_history.horizontalHeader().setSectionResizeMode(3, QHeaderView.ResizeToContents)
-        self.table_history.verticalHeader().setVisible(False)
-        self.table_history.setFixedHeight(140)
-        history_vbox.addWidget(self.table_history)
-
-        middle_layout.addWidget(history_card, stretch=2)
-        layout.addLayout(middle_layout)
-
-        # Quick Overview Table (Sample Assets)
-        assets_card = QFrame()
-        assets_card.setProperty("class", "card")
-        assets_vbox = QVBoxLayout(assets_card)
-        assets_vbox.setContentsMargins(16, 14, 16, 14)
-        assets_vbox.setSpacing(10)
-
-        assets_header_row = QHBoxLayout()
-        assets_title = QLabel("CATALOG OVERVIEW (RECENT ASSETS)")
-        assets_title.setStyleSheet(f"""
-            font-size: 12px;
-            font-weight: 700;
-            color: {THEME_COLORS['accent_primary']};
-            letter-spacing: 0.5px;
-        """)
-        assets_header_row.addWidget(assets_title)
-        assets_header_row.addStretch()
-
-        lbl_hint = QLabel("Click any asset to inspect on the right panel")
-        lbl_hint.setStyleSheet(f"font-size: 11px; color: {THEME_COLORS['text_muted']};")
-        assets_header_row.addWidget(lbl_hint)
-        assets_vbox.addLayout(assets_header_row)
-
-        self.table_assets = QTableWidget()
-        self.table_assets.setColumnCount(6)
-        self.table_assets.setHorizontalHeaderLabels(["ID", "Filename", "Collection", "Dimensions", "Size", "Status"])
-        self.table_assets.horizontalHeader().setSectionResizeMode(1, QHeaderView.Stretch)
-        for col in [0, 2, 3, 4, 5]:
-            self.table_assets.horizontalHeader().setSectionResizeMode(col, QHeaderView.ResizeToContents)
-        self.table_assets.verticalHeader().setVisible(False)
-        self.table_assets.setSelectionBehavior(QTableWidget.SelectRows)
-        self.table_assets.setSelectionMode(QTableWidget.SingleSelection)
-        self.table_assets.setFixedHeight(220)
-        self.table_assets.cellClicked.connect(self._on_asset_clicked)
-        assets_vbox.addWidget(self.table_assets)
-
-        layout.addWidget(assets_card)
+        t_layout.addWidget(self.table)
+        layout.addWidget(table_card)
 
         scroll.setWidget(container)
         main_layout.addWidget(scroll)
 
-        # Initial data load
+        self.reload_data()
+
+    def showEvent(self, event):
+        super().showEvent(event)
         self.reload_data()
 
     def reload_data(self):
-        """Fetch fresh values from SQLite and update cards."""
-        stats = db.get_dashboard_stats()
+        """Fetch real SQLite filter metrics and refresh telemetry."""
+        stats = db.get_filter_stats()
+        self.card_total.set_value(str(stats["total"]))
+        self.card_keep.set_value(str(stats["keep"]))
+        self.card_fix.set_value(str(stats["needs_fix"]))
+        self.card_reject.set_value(str(stats["reject"]))
+        self.card_unreviewed.set_value(str(stats["unreviewed"]))
+        self.card_space.set_value(stats["total_size_str"])
 
-        # Update 8 stat cards with real database values
-        self.card_total.update_data(
-            str(stats["total_images"]),
-            f"{stats['total_images']} assets cataloged"
-        )
-        self.card_size.update_data(
-            stats["total_storage_formatted"],
-            "Total disk footprint"
-        )
-        self.card_excavator.update_data(
-            str(stats["excavator_images"]),
-            f"Size: {stats['excavator_size_formatted']}"
-        )
-        self.card_other.update_data(
-            str(stats["other_game_images"]),
-            f"Size: {stats['other_size_formatted']}"
-        )
-        self.card_processed.update_data(
-            str(stats["images_processed"]),
-            f"{stats['images_processed']} assets completed"
-        )
-        self.card_pending.update_data(
-            str(stats["images_pending_review"]),
-            f"{stats['images_pending_review']} awaiting review"
-        )
-        self.card_approved.update_data(
-            str(stats["approved_assets"]),
-            f"{stats['approved_assets']} engine approved"
-        )
-        self.card_progress.update_data(
-            f"{stats['processing_progress']:.1f}%",
-            f"{stats['approved_assets'] + stats['images_processed']} of {stats['total_images']} processed",
-            progress=int(stats["processing_progress"])
-        )
+        # Category breakdown table
+        with db.get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute("""
+                SELECT
+                    COALESCE(NULLIF(main_category, ''), 'other') as cat,
+                    COUNT(*) as total,
+                    SUM(CASE WHEN COALESCE(filter_user_override, filter_verdict) = 'KEEP' THEN 1 ELSE 0 END) as keep_cnt,
+                    SUM(CASE WHEN COALESCE(filter_user_override, filter_verdict) = 'NEEDS_FIX' THEN 1 ELSE 0 END) as fix_cnt,
+                    SUM(CASE WHEN COALESCE(filter_user_override, filter_verdict) = 'REJECT' THEN 1 ELSE 0 END) as rej_cnt
+                FROM assets
+                GROUP BY cat
+                ORDER BY total DESC;
+            """)
+            rows = cursor.fetchall()
 
-        # Update Format Breakdown Text
-        formats = stats["format_breakdown"]
-        if formats:
-            format_lines = [f"• <b>{fmt}</b>: {count} images ({round(count/stats['total_images']*100, 1)}%)" for fmt, count in formats.items()]
-            self.lbl_format_breakdown.setText("<br>".join(format_lines))
-        else:
-            self.lbl_format_breakdown.setText("No format data yet. Use Asset Import to index files.")
+        self.table.setRowCount(len(rows))
+        for idx, r in enumerate(rows):
+            self.table.setItem(idx, 0, QTableWidgetItem(str(r["cat"]).replace("_", " ").title()))
+            self.table.setItem(idx, 1, QTableWidgetItem(str(r["total"])))
 
-        # Update Collection Details & AI Telemetry
-        ai_stats = db.get_classification_stats()
-        self.lbl_collection_breakdown.setText(
-            f"<b>Excavator:</b> {stats['excavator_images']} images ({stats['excavator_size_formatted']})<br>"
-            f"<b>Other Game:</b> {stats['other_game_images']} images ({stats['other_size_formatted']})<br>"
-            f"<b>AI Classified:</b> {ai_stats['analyzed_images']}/{ai_stats['total_images']} ({ai_stats['successfully_classified']} high confidence)"
-        )
+            k_item = QTableWidgetItem(str(r["keep_cnt"]))
+            k_item.setForeground(Qt.green)
+            self.table.setItem(idx, 2, k_item)
 
-        # Populate Recent Scans Table
-        recent_scans = db.get_recent_scans(limit=5)
-        self.table_history.setRowCount(len(recent_scans))
-        for row_idx, scan in enumerate(recent_scans):
-            self.table_history.setItem(row_idx, 0, QTableWidgetItem(str(scan["folder_path"])))
-            self.table_history.setItem(row_idx, 1, QTableWidgetItem(str(scan["scanned_count"])))
-            self.table_history.setItem(row_idx, 2, QTableWidgetItem(str(scan["new_imported_count"])))
-            self.table_history.setItem(row_idx, 3, QTableWidgetItem(format_bytes(scan["total_bytes"])))
+            f_item = QTableWidgetItem(str(r["fix_cnt"]))
+            f_item.setForeground(Qt.yellow)
+            self.table.setItem(idx, 3, f_item)
 
-        # Populate Catalog Table (Latest 15 assets)
-        recent_assets = db.get_assets(limit=15, sort_by="id", ascending=False)
-        self.table_assets.setRowCount(len(recent_assets))
-        self._cached_assets = recent_assets
-        for row_idx, asset in enumerate(recent_assets):
-            self.table_assets.setItem(row_idx, 0, QTableWidgetItem(str(asset["id"])))
-            self.table_assets.setItem(row_idx, 1, QTableWidgetItem(asset["filename"]))
-            self.table_assets.setItem(row_idx, 2, QTableWidgetItem(asset["collection"].replace("_", " ").title()))
-            dim_str = f"{asset['width']} × {asset['height']}" if asset['width'] else "—"
-            self.table_assets.setItem(row_idx, 3, QTableWidgetItem(dim_str))
-            self.table_assets.setItem(row_idx, 4, QTableWidgetItem(format_bytes(asset["file_size"])))
-            self.table_assets.setItem(row_idx, 5, QTableWidgetItem(asset["status"].capitalize()))
-
-    def _on_asset_clicked(self, row: int, col: int):
-        """Transmit selected asset dictionary to the right inspector."""
-        if hasattr(self, "_cached_assets") and 0 <= row < len(self._cached_assets):
-            self.asset_selected.emit(self._cached_assets[row])
+            r_item = QTableWidgetItem(str(r["rej_cnt"]))
+            r_item.setForeground(Qt.red)
+            self.table.setItem(idx, 4, r_item)

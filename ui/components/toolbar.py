@@ -18,6 +18,7 @@ class TopToolbar(QWidget):
     import_clicked = Signal()
     refresh_clicked = Signal()
     open_output_clicked = Signal()
+    settings_clicked = Signal()
     toggle_inspector_clicked = Signal()
     toggle_sidebar_clicked = Signal()
     workflow_clicked = Signal()
@@ -54,7 +55,7 @@ class TopToolbar(QWidget):
         layout.addWidget(self.btn_sidebar)
 
         # Breadcrumb / Section Header
-        self.breadcrumb_label = QLabel("Construction Asset Processor  /  Asset Workflow")
+        self.breadcrumb_label = QLabel("Construction Asset Processor  /  1. Import")
         self.breadcrumb_label.setStyleSheet(f"""
             font-size: 13px;
             font-weight: 600;
@@ -65,7 +66,7 @@ class TopToolbar(QWidget):
         layout.addStretch()
 
         # Quick Action Buttons
-        self.btn_workflow = QPushButton("🚀 Workflow")
+        self.btn_workflow = QPushButton("⚡ Auto Check")
         self.btn_workflow.setProperty("class", "btn_secondary")
         self.btn_workflow.setCursor(Qt.PointingHandCursor)
         self.btn_workflow.setFixedHeight(30)
@@ -92,6 +93,14 @@ class TopToolbar(QWidget):
         self.btn_output.setFixedHeight(30)
         self.btn_output.clicked.connect(self.open_output_clicked.emit)
         layout.addWidget(self.btn_output)
+
+        self.btn_settings = QPushButton("⚙️ Settings")
+        self.btn_settings.setProperty("class", "btn_secondary")
+        self.btn_settings.setCursor(Qt.PointingHandCursor)
+        self.btn_settings.setFixedHeight(30)
+        self.btn_settings.setToolTip("Configure Auto Pipeline Presets & Thresholds")
+        self.btn_settings.clicked.connect(self.settings_clicked.emit)
+        layout.addWidget(self.btn_settings)
 
         # Toggle Inspector Button
         self.btn_inspector = QPushButton("🔍 Inspector")
