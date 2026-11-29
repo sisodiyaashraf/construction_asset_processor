@@ -1,0 +1,62 @@
+[
+  {
+    "asset_id": 1,
+    "label": "Asset_01_Vehicle_White_Backdrop",
+    "filename": "excavator_custom_manual_name.png",
+    "mode_a_run1": "2d75ec2a30cc02be7958b4d39b078f2b45efd80b79874126bf1f7d9f4f626d25",
+    "mode_a_run2": "2d75ec2a30cc02be7958b4d39b078f2b45efd80b79874126bf1f7d9f4f626d25",
+    "mode_b_run1": "2d75ec2a30cc02be7958b4d39b078f2b45efd80b79874126bf1f7d9f4f626d25",
+    "mode_b_run2": "2d75ec2a30cc02be7958b4d39b078f2b45efd80b79874126bf1f7d9f4f626d25",
+    "mode_a_deterministic": true,
+    "mode_b_deterministic": true,
+    "parity_match": true
+  },
+  {
+    "asset_id": 51,
+    "label": "Asset_51_Studio_Surface",
+    "filename": "Gemini_Generated_Image_7jtpcj7jtpcj7jtp.png",
+    "mode_a_run1": "2c83e71b5971c11411730c61094f7a2b8dbe0c19f21162b7dd108d97b0b1f413",
+    "mode_a_run2": "2c83e71b5971c11411730c61094f7a2b8dbe0c19f21162b7dd108d97b0b1f413",
+    "mode_b_run1": "2c83e71b5971c11411730c61094f7a2b8dbe0c19f21162b7dd108d97b0b1f413",
+    "mode_b_run2": "2c83e71b5971c11411730c61094f7a2b8dbe0c19f21162b7dd108d97b0b1f413",
+    "mode_a_deterministic": true,
+    "mode_b_deterministic": true,
+    "parity_match": true
+  },
+  {
+    "asset_id": 54,
+    "label": "Asset_54_Gray_Studio_Backdrop",
+    "filename": "Gemini_Generated_Image_84bky384bky384bk.png",
+    "mode_a_run1": "19ca0d5b74849d8f0e310368fe6c07c2d18997294408340571b2c018948cd3a8",
+    "mode_a_run2": "19ca0d5b74849d8f0e310368fe6c07c2d18997294408340571b2c018948cd3a8",
+    "mode_b_run1": "19ca0d5b74849d8f0e310368fe6c07c2d18997294408340571b2c018948cd3a8",
+    "mode_b_run2": "19ca0d5b74849d8f0e310368fe6c07c2d18997294408340571b2c018948cd3a8",
+    "mode_a_deterministic": true,
+    "mode_b_deterministic": true,
+    "parity_match": true
+  },
+  {
+    "asset_id": 2,
+    "label": "Asset_02_Excavation_Site",
+    "filename": "excavator_excavation_site_background_02.png",
+    "mode_a_run1": "203125ffb44403610f27b8adaa343af6e7d5582472fd5627ddb81b392df5e2ea",
+    "mode_a_run2": "203125ffb44403610f27b8adaa343af6e7d5582472fd5627ddb81b392df5e2ea",
+    "mode_b_run1": "203125ffb44403610f27b8adaa343af6e7d5582472fd5627ddb81b392df5e2ea",
+    "mode_b_run2": "203125ffb44403610f27b8adaa343af6e7d5582472fd5627ddb81b392df5e2ea",
+    "mode_a_deterministic": true,
+    "mode_b_deterministic": true,
+    "parity_match": true
+  },
+  {
+    "asset_id": 52,
+    "label": "Asset_52_Tool_Cutout",
+    "filename": "Gemini_Generated_Image_7oyv1t7oyv1t7oyv (1).png",
+    "mode_a_run1": "178575e0849f0cf53bb65e26fefb8ae429fafdd00fe0a5ae7fb56c6be57fa5fd",
+    "mode_a_run2": "178575e0849f0cf53bb65e26fefb8ae429fafdd00fe0a5ae7fb56c6be57fa5fd",
+    "mode_b_run1": "178575e0849f0cf53bb65e26fefb8ae429fafdd00fe0a5ae7fb56c6be57fa5fd",
+    "mode_b_run2": "178575e0849f0cf53bb65e26fefb8ae429fafdd00fe0a5ae7fb56c6be57fa5fd",
+    "mode_a_deterministic": true,
+    "mode_b_deterministic": true,
+    "parity_match": true
+  }
+]

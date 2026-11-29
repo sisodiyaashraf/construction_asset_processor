@@ -251,6 +251,31 @@ class GalleryView(QWidget):
         btn_dup_dialog.clicked.connect(self._open_duplicate_inspector)
         layout.addWidget(btn_dup_dialog)
 
+        # Judgment & Calibration Buttons (Step 5)
+        btn_agree = QPushButton("✓ Correct")
+        btn_agree.setToolTip("Mark predicted verdict as CORRECT ground-truth judgment")
+        btn_agree.setCursor(Qt.PointingHandCursor)
+        btn_agree.setFixedHeight(26)
+        btn_agree.setStyleSheet("background: rgba(16, 185, 129, 0.2); color: #10B981; font-weight: 600; border-radius: 4px; border: 1px solid #10B981; padding: 0 6px;")
+        btn_agree.clicked.connect(lambda: self._mark_verdict_judgment(True))
+        layout.addWidget(btn_agree)
+
+        btn_disagree = QPushButton("✗ Incorrect")
+        btn_disagree.setToolTip("Mark predicted verdict as INCORRECT ground-truth judgment")
+        btn_disagree.setCursor(Qt.PointingHandCursor)
+        btn_disagree.setFixedHeight(26)
+        btn_disagree.setStyleSheet("background: rgba(239, 68, 68, 0.2); color: #EF4444; font-weight: 600; border-radius: 4px; border: 1px solid #EF4444; padding: 0 6px;")
+        btn_disagree.clicked.connect(lambda: self._mark_verdict_judgment(False))
+        layout.addWidget(btn_disagree)
+
+        btn_calib = QPushButton("📊 Calibration")
+        btn_calib.setToolTip("View calibration report: agreement between predicted verdicts and your judgments")
+        btn_calib.setCursor(Qt.PointingHandCursor)
+        btn_calib.setFixedHeight(26)
+        btn_calib.setProperty("class", "btn_secondary")
+        btn_calib.clicked.connect(self._show_calibration_report)
+        layout.addWidget(btn_calib)
+
         layout.addStretch()
 
         # Live Counter Pill
@@ -512,6 +537,38 @@ class GalleryView(QWidget):
         dlg = DuplicateInspectorDialog(self)
         dlg.exec()
         self.reload_gallery()
+
+    def _mark_verdict_judgment(self, is_correct: bool):
+        if not self.selected_ids:
+            QMessageBox.information(self, "No Selection", "Please select at least one asset to judge verdict accuracy.")
+            return
+        count = 0
+        for aid in self.selected_ids:
+            if db.record_verdict_judgment(aid, is_correct):
+                count += 1
+        tag = "Correct ✓" if is_correct else "Incorrect ✗"
+        self.status_updated.emit(f"Marked {count} asset(s) verdict as {tag}")
+        QMessageBox.information(self, "Verdict Judgment Recorded", f"Recorded {count} asset(s) as {tag}.\nUse 'Calibration' to view agreement metrics.")
+
+    def _show_calibration_report(self):
+        calib = db.get_verdict_calibration_report()
+        tot = calib["total_judged"]
+        if tot == 0:
+            QMessageBox.information(self, "Calibration Report", "No verdict judgments recorded yet.\nSelect assets and click '✓ Correct' or '✗ Incorrect' to provide ground-truth judgments.")
+            return
+
+        overall_pct = calib["overall_agreement_pct"]
+        correct = calib["total_correct"]
+        lines = [
+            f"Overall Agreement: {overall_pct}% ({correct} / {tot} correct)\n",
+            "Breakdown by Predicted Verdict:",
+            "---------------------------------------"
+        ]
+        for v, stats in calib["verdict_breakdown"].items():
+            lines.append(f"• {v:<16}: {stats['agreement_pct']}% ({stats['correct']}/{stats['total_judged']})")
+
+        msg = "\n".join(lines)
+        QMessageBox.information(self, "Model Calibration Report", msg)
 
     def _on_card_action_requested(self, action: str, asset_id: int):
         asset = db.get_asset(asset_id)

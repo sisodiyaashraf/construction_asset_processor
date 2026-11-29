@@ -1,0 +1,1229 @@
+[
+  {
+    "id": 1,
+    "filename": "excavator_custom_manual_name.png",
+    "category": "vehicle",
+    "composition": "single_object",
+    "verdict": "GAME_READY",
+    "confidence": 99.3,
+    "confidence_breakdown": {
+      "dedupe": 100.0,
+      "classification": 95.0,
+      "text_cleanup": 100.0,
+      "watermark_cleanup": 100.0,
+      "background_removal": 99.6,
+      "edge_cleanup": 100.0,
+      "validate": 100.0,
+      "renaming": 98.0
+    },
+    "inpaint_count": 0,
+    "warnings": [],
+    "prompt_fix": "",
+    "current_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\excavator_custom_manual_name_trimmed_13.png",
+    "steps": {
+      "dedupe": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Unique asset verified (integrity OK, no duplicates)",
+        "confidence": 100.0,
+        "verdict": "GAME_READY"
+      },
+      "classification": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Category: vehicle | Composition: single_object | Signals: [std=0.6, q_unif=0.33, comps=1] | Definitive",
+        "confidence": 95.0,
+        "verdict": "GAME_READY"
+      },
+      "text_cleanup": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Detection complete: 0 text regions detected (clean asset)",
+        "confidence": 100.0,
+        "verdict": "GAME_READY"
+      },
+      "watermark_cleanup": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Detection complete: 0 watermark marks detected (clean asset)",
+        "confidence": 100.0,
+        "verdict": "GAME_READY"
+      },
+      "background_removal": {
+        "ran": true,
+        "changed": true,
+        "what_changed": "Removed studio background using local CV (RGBA verified, purity: 98.4%)",
+        "confidence": 99.6,
+        "verdict": "GAME_READY"
+      },
+      "edge_cleanup": {
+        "ran": true,
+        "changed": true,
+        "what_changed": "Cleaned halo pixels and trimmed margins from 2752\u00d71536 to 2315\u00d71262 (8px padding, cleanliness: 100.0%)",
+        "confidence": 100.0,
+        "verdict": "GAME_READY"
+      },
+      "validate": {
+        "ran": true,
+        "changed": true,
+        "what_changed": "All quality checks passed: clean, sharp, valid RGBA",
+        "confidence": 100.0,
+        "verdict": "GAME_READY"
+      },
+      "renaming": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Standardized snake_case name proposed: 'excavator_excavation_site_background.png' (compliance: 98.0%)",
+        "confidence": 98.0,
+        "verdict": "GAME_READY"
+      }
+    }
+  },
+  {
+    "id": 2,
+    "filename": "excavator_excavation_site_background_02.png",
+    "category": "vehicle",
+    "composition": "single_object",
+    "verdict": "NEEDS_REVIEW",
+    "confidence": 74.0,
+    "confidence_breakdown": {
+      "dedupe": 100.0,
+      "classification": 70.0,
+      "text_cleanup": 88.0,
+      "watermark_cleanup": 72.0,
+      "background_removal": 98.9,
+      "edge_cleanup": 100.0,
+      "validate": 100.0,
+      "renaming": 98.0
+    },
+    "inpaint_count": 2,
+    "warnings": [
+      "Inpainted text copy saved for review",
+      "Detected 4 watermark candidates (> 2 cap); treated as false positive cluster and preserved for review"
+    ],
+    "prompt_fix": "",
+    "current_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\excavator_excavation_site_background_02_trimmed_10.png",
+    "steps": {
+      "dedupe": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Unique asset verified (integrity OK, no duplicates)",
+        "confidence": 100.0,
+        "verdict": "GAME_READY"
+      },
+      "classification": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Category: vehicle | Composition: single_object | Signals: [std=0.6, q_unif=0.68, comps=0] | Uncertain",
+        "confidence": 70.0,
+        "verdict": "NEEDS_REVIEW"
+      },
+      "text_cleanup": {
+        "ran": true,
+        "changed": true,
+        "what_changed": "Removed 2 text region(s) via OpenCV inpainting (1.4% area)",
+        "confidence": 88.0,
+        "verdict": "GAME_READY"
+      },
+      "watermark_cleanup": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Hard rule triggered: 4 watermark candidates detected (> 2 cap); treated as false positive cluster. Kept original copy without inpainting.",
+        "confidence": 72.0,
+        "verdict": "NEEDS_REVIEW"
+      },
+      "background_removal": {
+        "ran": true,
+        "changed": true,
+        "what_changed": "Removed studio background using local CV (RGBA verified, purity: 95.5%)",
+        "confidence": 98.9,
+        "verdict": "GAME_READY"
+      },
+      "edge_cleanup": {
+        "ran": true,
+        "changed": true,
+        "what_changed": "Cleaned halo pixels and trimmed margins from 2752\u00d71536 to 2649\u00d71453 (8px padding, cleanliness: 100.0%)",
+        "confidence": 100.0,
+        "verdict": "GAME_READY"
+      },
+      "validate": {
+        "ran": true,
+        "changed": true,
+        "what_changed": "All quality checks passed: clean, sharp, valid RGBA",
+        "confidence": 100.0,
+        "verdict": "GAME_READY"
+      },
+      "renaming": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Standardized snake_case name proposed: 'excavator_excavation_site_background.png' (compliance: 98.0%)",
+        "confidence": 98.0,
+        "verdict": "GAME_READY"
+      }
+    }
+  },
+  {
+    "id": 3,
+    "filename": "excavator_excavation_site_background_03.png",
+    "category": "vehicle",
+    "composition": "background_scene",
+    "verdict": "GAME_READY",
+    "confidence": 98.6,
+    "confidence_breakdown": {
+      "dedupe": 100.0,
+      "classification": 90.2,
+      "text_cleanup": 100.0,
+      "watermark_cleanup": 100.0,
+      "validate": 100.0,
+      "renaming": 98.0
+    },
+    "inpaint_count": 0,
+    "warnings": [],
+    "prompt_fix": "",
+    "current_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\excavater\\excavator_excavation_site_background_03.png",
+    "steps": {
+      "dedupe": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Unique asset verified (integrity OK, no duplicates)",
+        "confidence": 100.0,
+        "verdict": "GAME_READY"
+      },
+      "classification": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Category: vehicle | Composition: background_scene | Signals: [std=22.7, q_unif=0.96, comps=12] | Definitive",
+        "confidence": 90.2,
+        "verdict": "GAME_READY"
+      },
+      "text_cleanup": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Detection complete: 0 text regions detected (protected category; clean)",
+        "confidence": 100.0,
+        "verdict": "GAME_READY"
+      },
+      "watermark_cleanup": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Detection complete: 0 watermark marks detected (protected category; clean)",
+        "confidence": 100.0,
+        "verdict": "GAME_READY"
+      },
+      "validate": {
+        "ran": true,
+        "changed": true,
+        "what_changed": "All quality checks passed: clean, sharp, valid RGBA",
+        "confidence": 100.0,
+        "verdict": "GAME_READY"
+      },
+      "renaming": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Standardized snake_case name proposed: 'excavator_excavation_site_background.png' (compliance: 98.0%)",
+        "confidence": 98.0,
+        "verdict": "GAME_READY"
+      }
+    }
+  },
+  {
+    "id": 7,
+    "filename": "excavator_excavation_site_background_yellow_01.png",
+    "category": "vehicle",
+    "composition": "sprite_sheet",
+    "verdict": "NEEDS_REVIEW",
+    "confidence": 74.0,
+    "confidence_breakdown": {
+      "dedupe": 100.0,
+      "classification": 98.0,
+      "text_cleanup": 72.0,
+      "watermark_cleanup": 100.0,
+      "splitter": 100.0,
+      "background_removal": 99.1,
+      "edge_cleanup": 100.0,
+      "validate": 100.0,
+      "renaming": 98.0
+    },
+    "inpaint_count": 0,
+    "warnings": [
+      "Candidate overlaps fine machine edges (hydraulics/tracks/boom); preserved for review"
+    ],
+    "prompt_fix": "",
+    "current_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\excavator_excavation_site_background_yellow_01_trimmed_08.png",
+    "steps": {
+      "dedupe": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Unique asset verified (integrity OK, no duplicates)",
+        "confidence": 100.0,
+        "verdict": "GAME_READY"
+      },
+      "classification": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Category: vehicle | Composition: sprite_sheet | Signals: [std=15.6, q_unif=0.86, comps=2] | Definitive",
+        "confidence": 98.0,
+        "verdict": "GAME_READY"
+      },
+      "text_cleanup": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Inpaint safety guard triggered: candidate overlaps machinery structure; inpaint aborted to protect machine edges",
+        "confidence": 72.0,
+        "verdict": "NEEDS_REVIEW"
+      },
+      "watermark_cleanup": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Detection complete: 0 watermark marks detected (clean asset)",
+        "confidence": 100.0,
+        "verdict": "GAME_READY"
+      },
+      "splitter": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Single isolated asset or scene (Background Scene); no split required",
+        "confidence": 100.0,
+        "verdict": "GAME_READY"
+      },
+      "background_removal": {
+        "ran": true,
+        "changed": true,
+        "what_changed": "Removed studio background using local CV (RGBA verified, purity: 96.3%)",
+        "confidence": 99.1,
+        "verdict": "GAME_READY"
+      },
+      "edge_cleanup": {
+        "ran": true,
+        "changed": true,
+        "what_changed": "Cleaned halo pixels and trimmed margins from 5856\u00d7704 to 5642\u00d7643 (8px padding, cleanliness: 100.0%)",
+        "confidence": 100.0,
+        "verdict": "GAME_READY"
+      },
+      "validate": {
+        "ran": true,
+        "changed": true,
+        "what_changed": "All quality checks passed: clean, sharp, valid RGBA",
+        "confidence": 100.0,
+        "verdict": "GAME_READY"
+      },
+      "renaming": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Standardized snake_case name proposed: 'excavator_excavation_site_background_yellow.png' (compliance: 98.0%)",
+        "confidence": 98.0,
+        "verdict": "GAME_READY"
+      }
+    }
+  },
+  {
+    "id": 10,
+    "filename": "excavator_excavation_site_background_09.png",
+    "category": "vehicle",
+    "composition": "multiple_objects",
+    "verdict": "NEEDS_REVIEW",
+    "confidence": 74.0,
+    "confidence_breakdown": {
+      "dedupe": 100.0,
+      "classification": 93.0,
+      "text_cleanup": 72.0,
+      "watermark_cleanup": 100.0,
+      "splitter": 92.1,
+      "background_removal": 99.5,
+      "edge_cleanup": 100.0,
+      "validate": 100.0,
+      "renaming": 98.0
+    },
+    "inpaint_count": 0,
+    "warnings": [
+      "Detected 4 candidate text regions (> 2 cap); treated as false positive cluster and preserved for review",
+      "Discarded 1 tiny fragments (min-size/aspect/banner filter)"
+    ],
+    "prompt_fix": "",
+    "current_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\excavator_excavation_site_background_09_trimmed_08.png",
+    "steps": {
+      "dedupe": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Unique asset verified (integrity OK, no duplicates)",
+        "confidence": 100.0,
+        "verdict": "GAME_READY"
+      },
+      "classification": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Category: vehicle | Composition: multiple_objects | Signals: [std=0.6, q_unif=0.39, comps=5] | Definitive",
+        "confidence": 93.0,
+        "verdict": "NEEDS_REVIEW"
+      },
+      "text_cleanup": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Hard rule triggered: 4 candidate text regions detected (> 2 cap); treated as false positive cluster. Kept original copy without inpainting.",
+        "confidence": 72.0,
+        "verdict": "NEEDS_REVIEW"
+      },
+      "watermark_cleanup": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Detection complete: 0 watermark marks detected (clean asset)",
+        "confidence": 100.0,
+        "verdict": "GAME_READY"
+      },
+      "splitter": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Split collection into 6 child assets in excavator_excavation_site_background_09/ (1 fragments discarded). All cutouts processed through BG removal & validation.",
+        "confidence": 92.1,
+        "verdict": "GAME_READY"
+      },
+      "background_removal": {
+        "ran": true,
+        "changed": true,
+        "what_changed": "Removed studio background using local CV (RGBA verified, purity: 98.2%)",
+        "confidence": 99.5,
+        "verdict": "GAME_READY"
+      },
+      "edge_cleanup": {
+        "ran": true,
+        "changed": true,
+        "what_changed": "Cleaned halo pixels and trimmed margins from 2752\u00d71536 to 2360\u00d71212 (8px padding, cleanliness: 100.0%)",
+        "confidence": 100.0,
+        "verdict": "GAME_READY"
+      },
+      "validate": {
+        "ran": true,
+        "changed": true,
+        "what_changed": "All quality checks passed: clean, sharp, valid RGBA",
+        "confidence": 100.0,
+        "verdict": "GAME_READY"
+      },
+      "renaming": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Standardized snake_case name proposed: 'excavator_excavation_site_background.png' (compliance: 98.0%)",
+        "confidence": 98.0,
+        "verdict": "GAME_READY"
+      }
+    }
+  },
+  {
+    "id": 26,
+    "filename": "construction_building_scene_background_01.png",
+    "category": "environment",
+    "composition": "background_scene",
+    "verdict": "NEEDS_REVIEW",
+    "confidence": 74.0,
+    "confidence_breakdown": {
+      "dedupe": 100.0,
+      "classification": 93.0,
+      "text_cleanup": 74.0,
+      "watermark_cleanup": 72.0,
+      "validate": 90.0,
+      "renaming": 98.0
+    },
+    "inpaint_count": 0,
+    "warnings": [
+      "Text region detected on protected environment asset; flagged for review without editing",
+      "Corner cluster rejected (6 candidates); natural texture detected; routed to review",
+      "Asset lacks transparent background (requires manual cutoff or review)"
+    ],
+    "prompt_fix": "",
+    "current_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\excavater\\other images\\construction_building_scene_background_01.png",
+    "steps": {
+      "dedupe": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Unique asset verified (integrity OK, no duplicates)",
+        "confidence": 100.0,
+        "verdict": "GAME_READY"
+      },
+      "classification": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Category: environment | Composition: background_scene | Signals: [std=0.6, q_unif=0.95, comps=9] | Definitive",
+        "confidence": 93.0,
+        "verdict": "GAME_READY"
+      },
+      "text_cleanup": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Check-only: flagged 4 text region(s) on protected environment/multiple_objects; preserved without edits",
+        "confidence": 74.0,
+        "verdict": "NEEDS_REVIEW"
+      },
+      "watermark_cleanup": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Corner cluster rejected (6 candidates); natural texture detected in corners",
+        "confidence": 72.0,
+        "verdict": "NEEDS_REVIEW"
+      },
+      "validate": {
+        "ran": true,
+        "changed": true,
+        "what_changed": "Asset lacks transparent background (requires manual cutoff or review)",
+        "confidence": 90.0,
+        "verdict": "NEEDS_REVIEW"
+      },
+      "renaming": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Standardized snake_case name proposed: 'construction_building_scene.png' (compliance: 98.0%)",
+        "confidence": 98.0,
+        "verdict": "GAME_READY"
+      }
+    }
+  },
+  {
+    "id": 27,
+    "filename": "construction_building_scene_background_02.png",
+    "category": "environment",
+    "composition": "background_scene",
+    "verdict": "NEEDS_REVIEW",
+    "confidence": 74.0,
+    "confidence_breakdown": {
+      "dedupe": 100.0,
+      "classification": 93.0,
+      "text_cleanup": 74.0,
+      "watermark_cleanup": 74.0,
+      "validate": 90.0,
+      "renaming": 98.0
+    },
+    "inpaint_count": 0,
+    "warnings": [
+      "Text region detected on protected environment asset; flagged for review without editing",
+      "Watermark candidate detected on protected environment asset; flagged for review without editing",
+      "Asset lacks transparent background (requires manual cutoff or review)"
+    ],
+    "prompt_fix": "",
+    "current_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\excavater\\other images\\construction_building_scene_background_02.png",
+    "steps": {
+      "dedupe": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Unique asset verified (integrity OK, no duplicates)",
+        "confidence": 100.0,
+        "verdict": "GAME_READY"
+      },
+      "classification": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Category: environment | Composition: background_scene | Signals: [std=0.6, q_unif=0.93, comps=9] | Definitive",
+        "confidence": 93.0,
+        "verdict": "GAME_READY"
+      },
+      "text_cleanup": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Check-only: flagged 3 text region(s) on protected environment/multiple_objects; preserved without edits",
+        "confidence": 74.0,
+        "verdict": "NEEDS_REVIEW"
+      },
+      "watermark_cleanup": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Check-only: flagged 5 candidate mark(s) on protected environment/multiple_objects; preserved without edits",
+        "confidence": 74.0,
+        "verdict": "NEEDS_REVIEW"
+      },
+      "validate": {
+        "ran": true,
+        "changed": true,
+        "what_changed": "Asset lacks transparent background (requires manual cutoff or review)",
+        "confidence": 90.0,
+        "verdict": "NEEDS_REVIEW"
+      },
+      "renaming": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Standardized snake_case name proposed: 'construction_building_scene.png' (compliance: 98.0%)",
+        "confidence": 98.0,
+        "verdict": "GAME_READY"
+      }
+    }
+  },
+  {
+    "id": 29,
+    "filename": "construction_building_scene_background_04.png",
+    "category": "environment",
+    "composition": "multiple_objects",
+    "verdict": "NEEDS_REVIEW",
+    "confidence": 74.0,
+    "confidence_breakdown": {
+      "dedupe": 96.0,
+      "classification": 84.7,
+      "text_cleanup": 100.0,
+      "watermark_cleanup": 100.0,
+      "validate": 90.0,
+      "renaming": 98.0
+    },
+    "inpaint_count": 0,
+    "warnings": [
+      "Asset lacks transparent background (requires manual cutoff or review)"
+    ],
+    "prompt_fix": "",
+    "current_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\excavater\\other images\\construction_building_scene_background_04.png",
+    "steps": {
+      "dedupe": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Designated master of duplicate group (duplicates: #159)",
+        "confidence": 96.0,
+        "verdict": "GAME_READY"
+      },
+      "classification": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Category: environment | Composition: multiple_objects | Signals: [std=0.6, q_unif=0.25, comps=3] | Definitive",
+        "confidence": 84.7,
+        "verdict": "NEEDS_REVIEW"
+      },
+      "text_cleanup": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Detection complete: 0 text regions detected (protected category; clean)",
+        "confidence": 100.0,
+        "verdict": "GAME_READY"
+      },
+      "watermark_cleanup": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Detection complete: 0 watermark marks detected (protected category; clean)",
+        "confidence": 100.0,
+        "verdict": "GAME_READY"
+      },
+      "validate": {
+        "ran": true,
+        "changed": true,
+        "what_changed": "Asset lacks transparent background (requires manual cutoff or review)",
+        "confidence": 90.0,
+        "verdict": "NEEDS_REVIEW"
+      },
+      "renaming": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Standardized snake_case name proposed: 'construction_building_scene.png' (compliance: 98.0%)",
+        "confidence": 98.0,
+        "verdict": "GAME_READY"
+      }
+    }
+  },
+  {
+    "id": 51,
+    "filename": "Gemini_Generated_Image_7jtpcj7jtpcj7jtp.png",
+    "category": "other",
+    "composition": "single_object",
+    "verdict": "NEEDS_REVIEW",
+    "confidence": 74.0,
+    "confidence_breakdown": {
+      "dedupe": 100.0,
+      "classification": 70.0,
+      "text_cleanup": 100.0,
+      "watermark_cleanup": 100.0,
+      "background_removal": 99.1,
+      "edge_cleanup": 100.0,
+      "validate": 100.0,
+      "renaming": 98.0
+    },
+    "inpaint_count": 0,
+    "warnings": [],
+    "prompt_fix": "",
+    "current_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\Gemini_Generated_Image_7jtpcj7jtpcj7jtp_trimmed_07.png",
+    "steps": {
+      "dedupe": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Unique asset verified (integrity OK, no duplicates)",
+        "confidence": 100.0,
+        "verdict": "GAME_READY"
+      },
+      "classification": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Category: other | Composition: single_object | Signals: [std=0.6, q_unif=0.91, comps=0] | Uncertain",
+        "confidence": 70.0,
+        "verdict": "NEEDS_REVIEW"
+      },
+      "text_cleanup": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Detection complete: 0 text regions detected (clean asset)",
+        "confidence": 100.0,
+        "verdict": "GAME_READY"
+      },
+      "watermark_cleanup": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Detection complete: 0 watermark marks detected (clean asset)",
+        "confidence": 100.0,
+        "verdict": "GAME_READY"
+      },
+      "background_removal": {
+        "ran": true,
+        "changed": true,
+        "what_changed": "Removed studio background using local CV (RGBA verified, purity: 96.4%)",
+        "confidence": 99.1,
+        "verdict": "GAME_READY"
+      },
+      "edge_cleanup": {
+        "ran": true,
+        "changed": true,
+        "what_changed": "Cleaned halo pixels and trimmed margins from 2752\u00d71536 to 2631\u00d71460 (8px padding, cleanliness: 100.0%)",
+        "confidence": 100.0,
+        "verdict": "GAME_READY"
+      },
+      "validate": {
+        "ran": true,
+        "changed": true,
+        "what_changed": "All quality checks passed: clean, sharp, valid RGBA",
+        "confidence": 100.0,
+        "verdict": "GAME_READY"
+      },
+      "renaming": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Standardized snake_case name proposed: 'construction_building_scene.png' (compliance: 98.0%)",
+        "confidence": 98.0,
+        "verdict": "GAME_READY"
+      }
+    }
+  },
+  {
+    "id": 52,
+    "filename": "Gemini_Generated_Image_7oyv1t7oyv1t7oyv (1).png",
+    "category": "other",
+    "composition": "multiple_objects",
+    "verdict": "NEEDS_REVIEW",
+    "confidence": 74.0,
+    "confidence_breakdown": {
+      "dedupe": 100.0,
+      "classification": 93.0,
+      "text_cleanup": 100.0,
+      "watermark_cleanup": 100.0,
+      "splitter": 90.2,
+      "background_removal": 98.9,
+      "edge_cleanup": 100.0,
+      "validate": 100.0,
+      "renaming": 98.0
+    },
+    "inpaint_count": 0,
+    "warnings": [],
+    "prompt_fix": "",
+    "current_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\Gemini_Generated_Image_7oyv1t7oyv1t7oyv (1)_trimmed_07.png",
+    "steps": {
+      "dedupe": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Unique asset verified (integrity OK, no duplicates)",
+        "confidence": 100.0,
+        "verdict": "GAME_READY"
+      },
+      "classification": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Category: other | Composition: multiple_objects | Signals: [std=0.7, q_unif=0.92, comps=16] | Definitive",
+        "confidence": 93.0,
+        "verdict": "NEEDS_REVIEW"
+      },
+      "text_cleanup": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Detection complete: 0 text regions detected (clean asset)",
+        "confidence": 100.0,
+        "verdict": "GAME_READY"
+      },
+      "watermark_cleanup": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Detection complete: 0 watermark marks detected (clean asset)",
+        "confidence": 100.0,
+        "verdict": "GAME_READY"
+      },
+      "splitter": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Split collection into 16 child assets in Gemini_Generated_Image_7oyv1t7oyv1t7oyv (1)/ (0 fragments discarded). All cutouts processed through BG removal & validation.",
+        "confidence": 90.2,
+        "verdict": "GAME_READY"
+      },
+      "background_removal": {
+        "ran": true,
+        "changed": true,
+        "what_changed": "Removed studio background using local CV (RGBA verified, purity: 95.4%)",
+        "confidence": 98.9,
+        "verdict": "GAME_READY"
+      },
+      "edge_cleanup": {
+        "ran": true,
+        "changed": true,
+        "what_changed": "Cleaned halo pixels and trimmed margins from 2752\u00d71536 to 2625\u00d71462 (8px padding, cleanliness: 100.0%)",
+        "confidence": 100.0,
+        "verdict": "GAME_READY"
+      },
+      "validate": {
+        "ran": true,
+        "changed": true,
+        "what_changed": "All quality checks passed: clean, sharp, valid RGBA",
+        "confidence": 100.0,
+        "verdict": "GAME_READY"
+      },
+      "renaming": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Standardized snake_case name proposed: 'construction_building_scene.png' (compliance: 98.0%)",
+        "confidence": 98.0,
+        "verdict": "GAME_READY"
+      }
+    }
+  },
+  {
+    "id": 53,
+    "filename": "Gemini_Generated_Image_7oyv1t7oyv1t7oyv.png",
+    "category": "other",
+    "composition": "multiple_objects",
+    "verdict": "NEEDS_REVIEW",
+    "confidence": 74.0,
+    "confidence_breakdown": {
+      "dedupe": 100.0,
+      "classification": 93.0,
+      "text_cleanup": 100.0,
+      "watermark_cleanup": 100.0,
+      "splitter": 89.7,
+      "background_removal": 98.8,
+      "edge_cleanup": 100.0,
+      "validate": 100.0,
+      "renaming": 98.0
+    },
+    "inpaint_count": 0,
+    "warnings": [],
+    "prompt_fix": "",
+    "current_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\Gemini_Generated_Image_7oyv1t7oyv1t7oyv_trimmed_07.png",
+    "steps": {
+      "dedupe": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Unique asset verified (integrity OK, no duplicates)",
+        "confidence": 100.0,
+        "verdict": "GAME_READY"
+      },
+      "classification": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Category: other | Composition: multiple_objects | Signals: [std=0.7, q_unif=0.94, comps=16] | Definitive",
+        "confidence": 93.0,
+        "verdict": "NEEDS_REVIEW"
+      },
+      "text_cleanup": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Detection complete: 0 text regions detected (clean asset)",
+        "confidence": 100.0,
+        "verdict": "GAME_READY"
+      },
+      "watermark_cleanup": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Detection complete: 0 watermark marks detected (clean asset)",
+        "confidence": 100.0,
+        "verdict": "GAME_READY"
+      },
+      "splitter": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Split collection into 16 child assets in Gemini_Generated_Image_7oyv1t7oyv1t7oyv/ (0 fragments discarded). All cutouts processed through BG removal & validation.",
+        "confidence": 89.7,
+        "verdict": "GAME_READY"
+      },
+      "background_removal": {
+        "ran": true,
+        "changed": true,
+        "what_changed": "Removed studio background using local CV (RGBA verified, purity: 95.3%)",
+        "confidence": 98.8,
+        "verdict": "GAME_READY"
+      },
+      "edge_cleanup": {
+        "ran": true,
+        "changed": true,
+        "what_changed": "Cleaned halo pixels and trimmed margins from 2752\u00d71536 to 2614\u00d71471 (8px padding, cleanliness: 100.0%)",
+        "confidence": 100.0,
+        "verdict": "GAME_READY"
+      },
+      "validate": {
+        "ran": true,
+        "changed": true,
+        "what_changed": "All quality checks passed: clean, sharp, valid RGBA",
+        "confidence": 100.0,
+        "verdict": "GAME_READY"
+      },
+      "renaming": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Standardized snake_case name proposed: 'construction_building_scene.png' (compliance: 98.0%)",
+        "confidence": 98.0,
+        "verdict": "GAME_READY"
+      }
+    }
+  },
+  {
+    "id": 54,
+    "filename": "Gemini_Generated_Image_84bky384bky384bk.png",
+    "category": "other",
+    "composition": "single_object",
+    "verdict": "NEEDS_REVIEW",
+    "confidence": 74.0,
+    "confidence_breakdown": {
+      "dedupe": 100.0,
+      "classification": 94.4,
+      "text_cleanup": 72.0,
+      "watermark_cleanup": 100.0,
+      "splitter": 100.0,
+      "background_removal": 98.0,
+      "edge_cleanup": 100.0,
+      "validate": 100.0,
+      "renaming": 98.0
+    },
+    "inpaint_count": 0,
+    "warnings": [
+      "Detected 4 candidate text regions (> 2 cap); treated as false positive cluster and preserved for review"
+    ],
+    "prompt_fix": "",
+    "current_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\Gemini_Generated_Image_84bky384bky384bk_trimmed_07.png",
+    "steps": {
+      "dedupe": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Unique asset verified (integrity OK, no duplicates)",
+        "confidence": 100.0,
+        "verdict": "GAME_READY"
+      },
+      "classification": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Category: other | Composition: single_object | Signals: [std=3.8, q_unif=0.75, comps=1] | Definitive",
+        "confidence": 94.4,
+        "verdict": "GAME_READY"
+      },
+      "text_cleanup": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Hard rule triggered: 4 candidate text regions detected (> 2 cap); treated as false positive cluster. Kept original copy without inpainting.",
+        "confidence": 72.0,
+        "verdict": "NEEDS_REVIEW"
+      },
+      "watermark_cleanup": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Detection complete: 0 watermark marks detected (clean asset)",
+        "confidence": 100.0,
+        "verdict": "GAME_READY"
+      },
+      "splitter": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Single isolated asset or scene (Background Scene); no split required",
+        "confidence": 100.0,
+        "verdict": "GAME_READY"
+      },
+      "background_removal": {
+        "ran": true,
+        "changed": true,
+        "what_changed": "Removed studio background using local CV (RGBA verified, purity: 92.1%)",
+        "confidence": 98.0,
+        "verdict": "GAME_READY"
+      },
+      "edge_cleanup": {
+        "ran": true,
+        "changed": true,
+        "what_changed": "Cleaned halo pixels and trimmed margins from 2816\u00d71536 to 2724\u00d71480 (8px padding, cleanliness: 100.0%)",
+        "confidence": 100.0,
+        "verdict": "GAME_READY"
+      },
+      "validate": {
+        "ran": true,
+        "changed": true,
+        "what_changed": "All quality checks passed: clean, sharp, valid RGBA",
+        "confidence": 100.0,
+        "verdict": "GAME_READY"
+      },
+      "renaming": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Standardized snake_case name proposed: 'construction_building_scene.png' (compliance: 98.0%)",
+        "confidence": 98.0,
+        "verdict": "GAME_READY"
+      }
+    }
+  },
+  {
+    "id": 55,
+    "filename": "Gemini_Generated_Image_8j4twm8j4twm8j4t (1).png",
+    "category": "other",
+    "composition": "multiple_objects",
+    "verdict": "NEEDS_REVIEW",
+    "confidence": 74.0,
+    "confidence_breakdown": {
+      "dedupe": 100.0,
+      "classification": 93.0,
+      "text_cleanup": 88.0,
+      "watermark_cleanup": 72.0,
+      "splitter": 90.7,
+      "background_removal": 99.4,
+      "edge_cleanup": 100.0,
+      "validate": 100.0,
+      "renaming": 98.0
+    },
+    "inpaint_count": 1,
+    "warnings": [
+      "Inpainted text copy saved for review",
+      "Detected 5 watermark candidates (> 2 cap); treated as false positive cluster and preserved for review",
+      "Discarded 2 tiny fragments (min-size/aspect/banner filter)"
+    ],
+    "prompt_fix": "",
+    "current_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\Gemini_Generated_Image_8j4twm8j4twm8j4t (1)_trimmed_07.png",
+    "steps": {
+      "dedupe": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Unique asset verified (integrity OK, no duplicates)",
+        "confidence": 100.0,
+        "verdict": "GAME_READY"
+      },
+      "classification": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Category: other | Composition: multiple_objects | Signals: [std=1.0, q_unif=0.36, comps=6] | Definitive",
+        "confidence": 93.0,
+        "verdict": "NEEDS_REVIEW"
+      },
+      "text_cleanup": {
+        "ran": true,
+        "changed": true,
+        "what_changed": "Removed 1 text region(s) via OpenCV inpainting (0.6% area)",
+        "confidence": 88.0,
+        "verdict": "GAME_READY"
+      },
+      "watermark_cleanup": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Hard rule triggered: 5 watermark candidates detected (> 2 cap); treated as false positive cluster. Kept original copy without inpainting.",
+        "confidence": 72.0,
+        "verdict": "NEEDS_REVIEW"
+      },
+      "splitter": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Split collection into 10 child assets in Gemini_Generated_Image_8j4twm8j4twm8j4t (1)/ (2 fragments discarded). All cutouts processed through BG removal & validation.",
+        "confidence": 90.7,
+        "verdict": "GAME_READY"
+      },
+      "background_removal": {
+        "ran": true,
+        "changed": true,
+        "what_changed": "Removed studio background using local CV (RGBA verified, purity: 97.6%)",
+        "confidence": 99.4,
+        "verdict": "GAME_READY"
+      },
+      "edge_cleanup": {
+        "ran": true,
+        "changed": true,
+        "what_changed": "Cleaned halo pixels and trimmed margins from 2752\u00d71536 to 2661\u00d71337 (8px padding, cleanliness: 100.0%)",
+        "confidence": 100.0,
+        "verdict": "GAME_READY"
+      },
+      "validate": {
+        "ran": true,
+        "changed": true,
+        "what_changed": "All quality checks passed: clean, sharp, valid RGBA",
+        "confidence": 100.0,
+        "verdict": "GAME_READY"
+      },
+      "renaming": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Standardized snake_case name proposed: 'construction_building_scene.png' (compliance: 98.0%)",
+        "confidence": 98.0,
+        "verdict": "GAME_READY"
+      }
+    }
+  },
+  {
+    "id": 65,
+    "filename": "Gemini_Generated_Image_bp9f73bp9f73bp9f.png",
+    "category": "other",
+    "composition": "multiple_objects",
+    "verdict": "NEEDS_REVIEW",
+    "confidence": 74.0,
+    "confidence_breakdown": {
+      "dedupe": 100.0,
+      "classification": 70.0,
+      "text_cleanup": 100.0,
+      "watermark_cleanup": 100.0,
+      "splitter": 98.0,
+      "background_removal": 95.7,
+      "edge_cleanup": 100.0,
+      "validate": 100.0,
+      "renaming": 98.0
+    },
+    "inpaint_count": 0,
+    "warnings": [],
+    "prompt_fix": "",
+    "current_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\Gemini_Generated_Image_bp9f73bp9f73bp9f_trimmed_07.png",
+    "steps": {
+      "dedupe": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Unique asset verified (integrity OK, no duplicates)",
+        "confidence": 100.0,
+        "verdict": "GAME_READY"
+      },
+      "classification": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Category: other | Composition: multiple_objects | Signals: [std=0.8, q_unif=0.72, comps=10] | Uncertain",
+        "confidence": 70.0,
+        "verdict": "NEEDS_REVIEW"
+      },
+      "text_cleanup": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Detection complete: 0 text regions detected (clean asset)",
+        "confidence": 100.0,
+        "verdict": "GAME_READY"
+      },
+      "watermark_cleanup": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Detection complete: 0 watermark marks detected (clean asset)",
+        "confidence": 100.0,
+        "verdict": "GAME_READY"
+      },
+      "splitter": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Sprite sheet detected; preserved intact for sprite editor / animation handling",
+        "confidence": 98.0,
+        "verdict": "GAME_READY"
+      },
+      "background_removal": {
+        "ran": true,
+        "changed": true,
+        "what_changed": "Removed studio background using local CV (RGBA verified, purity: 83.0%)",
+        "confidence": 95.7,
+        "verdict": "GAME_READY"
+      },
+      "edge_cleanup": {
+        "ran": true,
+        "changed": true,
+        "what_changed": "Cleaned halo pixels and trimmed margins from 2752\u00d71536 to 2662\u00d71406 (8px padding, cleanliness: 100.0%)",
+        "confidence": 100.0,
+        "verdict": "GAME_READY"
+      },
+      "validate": {
+        "ran": true,
+        "changed": true,
+        "what_changed": "All quality checks passed: clean, sharp, valid RGBA",
+        "confidence": 100.0,
+        "verdict": "GAME_READY"
+      },
+      "renaming": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Standardized snake_case name proposed: 'construction_building_scene.png' (compliance: 98.0%)",
+        "confidence": 98.0,
+        "verdict": "GAME_READY"
+      }
+    }
+  },
+  {
+    "id": 159,
+    "filename": "Gemini_Generated_Image_xq0zzxq0zzxq0zzx (2).png",
+    "category": "other",
+    "composition": "multiple_objects",
+    "verdict": "NEEDS_REVIEW",
+    "confidence": 74.0,
+    "confidence_breakdown": {
+      "dedupe": 70.0,
+      "classification": 84.7,
+      "text_cleanup": 100.0,
+      "watermark_cleanup": 100.0,
+      "splitter": 88.7,
+      "background_removal": 99.1,
+      "edge_cleanup": 100.0,
+      "validate": 100.0,
+      "renaming": 98.0
+    },
+    "inpaint_count": 0,
+    "warnings": [
+      "Possible near-duplicate of asset #29; routed to review pair with suggested master",
+      "Discarded 1 tiny fragments (min-size/aspect/banner filter)"
+    ],
+    "prompt_fix": "",
+    "current_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\Gemini_Generated_Image_xq0zzxq0zzxq0zzx (2)_trimmed_07.png",
+    "steps": {
+      "dedupe": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Possible near-duplicate of master 'construction_building_scene_background_04.png' (#29, dHash dist: 5); review pair generated",
+        "confidence": 70.0,
+        "verdict": "NEEDS_REVIEW"
+      },
+      "classification": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Category: other | Composition: multiple_objects | Signals: [std=0.6, q_unif=0.23, comps=3] | Definitive",
+        "confidence": 84.7,
+        "verdict": "NEEDS_REVIEW"
+      },
+      "text_cleanup": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Detection complete: 0 text regions detected (clean asset)",
+        "confidence": 100.0,
+        "verdict": "GAME_READY"
+      },
+      "watermark_cleanup": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Detection complete: 0 watermark marks detected (clean asset)",
+        "confidence": 100.0,
+        "verdict": "GAME_READY"
+      },
+      "splitter": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Split collection into 7 child assets in Gemini_Generated_Image_xq0zzxq0zzxq0zzx (2)/ (1 fragments discarded). All cutouts processed through BG removal & validation.",
+        "confidence": 88.7,
+        "verdict": "GAME_READY"
+      },
+      "background_removal": {
+        "ran": true,
+        "changed": true,
+        "what_changed": "Removed studio background using local CV (RGBA verified, purity: 96.5%)",
+        "confidence": 99.1,
+        "verdict": "GAME_READY"
+      },
+      "edge_cleanup": {
+        "ran": true,
+        "changed": true,
+        "what_changed": "Cleaned halo pixels and trimmed margins from 2752\u00d71536 to 2644\u00d71336 (8px padding, cleanliness: 100.0%)",
+        "confidence": 100.0,
+        "verdict": "GAME_READY"
+      },
+      "validate": {
+        "ran": true,
+        "changed": true,
+        "what_changed": "All quality checks passed: clean, sharp, valid RGBA",
+        "confidence": 100.0,
+        "verdict": "GAME_READY"
+      },
+      "renaming": {
+        "ran": true,
+        "changed": false,
+        "what_changed": "Standardized snake_case name proposed: 'construction_building_scene.png' (compliance: 98.0%)",
+        "confidence": 98.0,
+        "verdict": "GAME_READY"
+      }
+    }
+  }
+]

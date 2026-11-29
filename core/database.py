@@ -966,6 +966,8 @@ class DatabaseManager:
                 ("pipeline_warnings", "TEXT DEFAULT '[]'"),
                 ("pipeline_prompt_fix", "TEXT DEFAULT ''"),
                 ("pipeline_before_path", "TEXT DEFAULT ''"),
+                ("parent_asset_id", "INTEGER DEFAULT NULL"),
+                ("verdict_agreement", "INTEGER DEFAULT NULL"),
             ]
 
             for col_name, col_type in new_columns:
@@ -3227,6 +3229,114 @@ class DatabaseManager:
             """, (ext_cnt, source_asset_id))
 
             return ext_id
+
+    def add_child_cutout_asset(
+        self,
+        parent_asset_id: int,
+        file_path: str,
+        filename: str,
+        width: int,
+        height: int,
+        frame_index: int = 0,
+        verdict: str = "GAME_READY",
+        confidence: float = 90.0,
+        metadata: Optional[Dict[str, Any]] = None,
+    ) -> int:
+        """
+        Record a child cutout asset in extracted_assets and register it in the assets table
+        with a foreign key link to its parent source asset.
+        """
+        import json
+        ext_id = self.record_extracted_asset(
+            source_asset_id=parent_asset_id,
+            source_region_id=None,
+            output_path=file_path,
+            output_filename=filename,
+            width=width,
+            height=height,
+            frame_index=frame_index,
+        )
+        with self.get_connection() as conn:
+            cursor = conn.cursor()
+            meta_str = json.dumps(metadata or {}, default=str)
+            cursor.execute("SELECT id FROM assets WHERE original_path = ?", (file_path,))
+            row = cursor.fetchone()
+            if row:
+                child_id = row["id"]
+                cursor.execute("""
+                    UPDATE assets SET
+                        filename = ?,
+                        current_path = ?,
+                        width = ?,
+                        height = ?,
+                        filter_verdict = ?,
+                        pipeline_confidence = ?,
+                        pipeline_status = 'completed',
+                        parent_asset_id = ?,
+                        metadata_json = ?,
+                        updated_at = CURRENT_TIMESTAMP
+                    WHERE id = ?
+                """, (filename, file_path, width, height, verdict, confidence, parent_asset_id, meta_str, child_id))
+            else:
+                cursor.execute("""
+                    INSERT INTO assets (
+                        original_path, current_path, filename, collection,
+                        width, height, status, filter_verdict, pipeline_confidence,
+                        pipeline_status, parent_asset_id, metadata_json
+                    ) VALUES (?, ?, ?, 'extracted_cutouts', ?, ?, 'ready', ?, ?, 'completed', ?, ?)
+                """, (file_path, file_path, filename, width, height, verdict, confidence, parent_asset_id, meta_str))
+                child_id = cursor.lastrowid
+        return child_id
+
+    def record_verdict_judgment(self, asset_id: int, is_correct: bool) -> bool:
+        """Store user judgment (verdict agreement) for an asset to enable calibration metrics."""
+        with self.get_connection() as conn:
+            cursor = conn.cursor()
+            val = 1 if is_correct else 0
+            cursor.execute("UPDATE assets SET verdict_agreement = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", (val, asset_id))
+            return cursor.rowcount > 0
+
+    def get_verdict_calibration_report(self) -> Dict[str, Any]:
+        """Calculate agreement between pipeline predicted verdicts and user ground-truth judgments."""
+        with self.get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute("""
+                SELECT
+                    filter_verdict,
+                    COUNT(*) as total_judged,
+                    SUM(CASE WHEN verdict_agreement = 1 THEN 1 ELSE 0 END) as correct_count,
+                    SUM(CASE WHEN verdict_agreement = 0 THEN 1 ELSE 0 END) as incorrect_count
+                FROM assets
+                WHERE verdict_agreement IS NOT NULL
+                GROUP BY filter_verdict
+            """)
+            rows = cursor.fetchall()
+
+            total_judged = 0
+            total_correct = 0
+            breakdown = {}
+            for r in rows:
+                v = r["filter_verdict"] or "UNREVIEWED"
+                tot = r["total_judged"]
+                cor = r["correct_count"] or 0
+                inc = r["incorrect_count"] or 0
+                pct = round((cor / float(max(1, tot))) * 100.0, 1)
+                total_judged += tot
+                total_correct += cor
+                breakdown[v] = {
+                    "total_judged": tot,
+                    "correct": cor,
+                    "incorrect": inc,
+                    "agreement_pct": pct,
+                }
+
+            overall_pct = round((total_correct / float(max(1, total_judged))) * 100.0, 1) if total_judged > 0 else 0.0
+            return {
+                "total_judged": total_judged,
+                "total_correct": total_correct,
+                "overall_agreement_pct": overall_pct,
+                "verdict_breakdown": breakdown,
+            }
 
     def get_extracted_assets(self, source_asset_id: Optional[int] = None) -> List[Dict[str, Any]]:
         """Retrieve extracted assets metadata."""
@@ -5709,8 +5819,8 @@ class DatabaseManager:
         prompt_fix: str = "",
     ) -> None:
         """Persist or update checkpoint for asset pipeline progress."""
-        step_json = json.dumps(step_results or {})
-        warn_json = json.dumps(warnings or [])
+        step_json = json.dumps(step_results or {}, default=lambda x: int(x) if hasattr(x, "item") else str(x))
+        warn_json = json.dumps(warnings or [], default=str)
         with self.get_connection() as conn:
             cursor = conn.cursor()
             cursor.execute("""

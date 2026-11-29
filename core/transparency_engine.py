@@ -211,6 +211,7 @@ class TransparencyEngine:
             rect = (margin_x, margin_y, orig_w - 2 * margin_x, orig_h - 2 * margin_y)
 
             iterations = 4 if quality_level == "high" else 2
+            cv2.setRNGSeed(42)
             cv2.grabCut(img_bgr, mask, rect, bgd_model, fgd_model, iterations, cv2.GC_INIT_WITH_RECT)
 
             # 3. Refine with color distance from border background

@@ -1,27 +1,9 @@
 """
-Auto Pipeline Engine for Construction Asset Processor (Mode A).
-Executes the fixed 9-step processing pipeline non-destructively:
-  1. Dedupe & Integrity
-  2. Classification
-  3. Text Cleanup
-  4. Watermark Cleanup
-  5. Split Collections
-  6. Background Removal
-  7. Edge Cleanup & Trim
-  8. Quality Validation
-  9. Smart Renaming
-
-Supports pause, resume, cancel, SQLite checkpoints, and confidence-based verdict gating:
-  - GAME_READY: Clean, confidence >= 85
-  - NEEDS_REVIEW: Significant edits or confidence 60-84
-  - NEEDS_REGENERATE: Excessive text, stubborn watermark, unfixable artifacts
-  - REJECTED: Duplicate, corrupt, unusable
+Pipeline Orchestration Engine (Step 1 Processor Architecture)
+Executes the unified 9-step pipeline across assets with checkpointing and state tracking.
 """
 
-import json
 import logging
-import time
-from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
@@ -29,54 +11,26 @@ from PySide6.QtCore import QObject, QThread, Signal
 
 from app.config import OUTPUT_DIR
 from core.database import db
-from core.processors import processor_registry
+from core.processors.base import BaseProcessor, ProcessorResult
+from core.processors import PIPELINE_STEP_ORDER, processor_registry
 
 logger = logging.getLogger("AssetProcessor.PipelineEngine")
 
-# Standard fixed sequence of 9 steps
-PIPELINE_STEP_ORDER = [
-    "dedupe",
-    "classification",
-    "text_cleanup",
-    "watermark_cleanup",
-    "splitter",
-    "background_removal",
-    "edge_cleanup",
-    "validate",
-    "renaming",
-]
 
-
-@dataclass
 class PipelineProfile:
-    """Configuration profile for pipeline execution."""
-    name: str = "Balanced"  # Safe, Balanced, Fast
-    step_toggles: Dict[str, bool] = field(default_factory=lambda: {
-        "dedupe": True,
-        "classification": True,
-        "text_cleanup": True,
-        "watermark_cleanup": True,
-        "splitter": True,
-        "background_removal": True,
-        "edge_cleanup": True,
-        "validate": True,
-        "renaming": True,
-    })
-    step_settings: Dict[str, Dict[str, Any]] = field(default_factory=dict)
-    category_rules: Dict[str, Dict[str, Any]] = field(default_factory=lambda: {
-        "environment": {"skip_background_removal": True, "skip_splitter": True},
-        "background_scene": {"skip_background_removal": True, "skip_splitter": True},
-        "vehicle": {"target_padding": 8},
-        "tool": {"target_padding": 8},
-    })
+    """User-configurable settings and profile definitions for the pipeline."""
+
+    def __init__(self, name: str = "Balanced"):
+        self.name = name
+        self.step_settings: Dict[str, Dict[str, Any]] = {}
+        self.disabled_steps: List[str] = []
 
     def is_step_enabled(self, step_name: str, category: str = "") -> bool:
-        """Check if a step is enabled globally and for the specific category."""
-        if not self.step_toggles.get(step_name, True):
+        if step_name in self.disabled_steps:
             return False
-        cat_lower = category.lower() if category else ""
+        cat_lower = (category or "").lower()
         if step_name == "background_removal":
-            if "environment" in cat_lower or "scene" in cat_lower or "background" in cat_lower:
+            if "environment" in cat_lower or "scene" in cat_lower:
                 return False
         if step_name == "splitter":
             if "environment" in cat_lower or "scene" in cat_lower:
@@ -89,22 +43,22 @@ class PipelineProfile:
         p = cls(name=preset_name)
         if preset_name.lower() == "safe":
             p.step_settings = {
-                "text_cleanup": {"max_inpaint_area_ratio": 0.10},
-                "watermark_cleanup": {"max_inpaint_area_ratio": 0.10},
+                "text_cleanup": {"max_inpaint_area_ratio": 0.05},
+                "watermark_cleanup": {"max_inpaint_area_ratio": 0.05},
                 "background_removal": {"refine_iterations": 3},
-                "edge_cleanup": {"padding": 12, "suppress_halo": True},
+                "edge_cleanup": {"padding": 8, "suppress_halo": True},
             }
         elif preset_name.lower() == "fast":
             p.step_settings = {
-                "text_cleanup": {"max_inpaint_area_ratio": 0.30},
-                "watermark_cleanup": {"max_inpaint_area_ratio": 0.25},
+                "text_cleanup": {"max_inpaint_area_ratio": 0.05},
+                "watermark_cleanup": {"max_inpaint_area_ratio": 0.05},
                 "background_removal": {"refine_iterations": 2},
                 "edge_cleanup": {"padding": 8, "suppress_halo": True},
             }
         else:  # Balanced
             p.step_settings = {
-                "text_cleanup": {"max_inpaint_area_ratio": 0.20},
-                "watermark_cleanup": {"max_inpaint_area_ratio": 0.15},
+                "text_cleanup": {"max_inpaint_area_ratio": 0.05},
+                "watermark_cleanup": {"max_inpaint_area_ratio": 0.05},
                 "background_removal": {"refine_iterations": 3},
                 "edge_cleanup": {"padding": 8, "suppress_halo": True},
             }
@@ -141,13 +95,14 @@ class PipelineEngine:
 
         # Set up working state
         working_asset = dict(asset)
+        working_asset.pop("processed_path", None)
         current_path = working_asset.get("current_path") or working_asset.get("original_path")
         working_asset["current_path"] = current_path
         working_asset["original_path"] = working_asset.get("original_path") or current_path
 
-        step_results: Dict[str, Any] = checkpoint.get("step_results", {}) if checkpoint else {}
-        all_warnings: List[str] = list(checkpoint.get("warnings", [])) if checkpoint else []
-        confidences: List[float] = []
+        step_results: Dict[str, Any] = checkpoint.get("step_results", {}) if (checkpoint and not force) else {}
+        all_warnings: List[str] = list(checkpoint.get("warnings", [])) if (checkpoint and not force) else []
+        step_confidences: Dict[str, float] = {}
         final_verdict = "GAME_READY"
         prompt_fix = ""
 
@@ -158,6 +113,19 @@ class PipelineEngine:
             resume_index = PIPELINE_STEP_ORDER.index(last_step) + 1
 
         category = working_asset.get("main_category", "")
+
+        # Step weights for meaningful confidence aggregation
+        step_weights = {
+            "dedupe": 1.5,
+            "classification": 1.0,
+            "text_cleanup": 1.0,
+            "watermark_cleanup": 1.0,
+            "splitter": 1.0,
+            "background_removal": 1.5,
+            "edge_cleanup": 1.0,
+            "validate": 2.5,
+            "renaming": 0.5,
+        }
 
         # Execute remaining steps in fixed order
         for idx in range(resume_index, len(PIPELINE_STEP_ORDER)):
@@ -196,12 +164,25 @@ class PipelineEngine:
                 continue
 
             step_results[step_name] = res.to_dict()
-            confidences.append(res.confidence)
+            step_confidences[step_name] = res.confidence
             if res.warnings:
                 all_warnings.extend(res.warnings)
 
-            # Advance current_path if processor created a new non-destructive copy
-            if res.output_path and Path(res.output_path).exists():
+            # Record inpainting metadata for validation re-check
+            if step_name == "text_cleanup" and res.output_path and res.metadata.get("regions"):
+                working_asset["text_regions_inpainted"] = res.metadata["regions"]
+                working_asset["text_inpaint_path"] = str(res.output_path)
+            elif step_name == "text_cleanup":
+                working_asset["text_regions_inpainted"] = []
+
+            if step_name == "watermark_cleanup" and res.output_path and res.metadata.get("candidates"):
+                working_asset["watermark_candidates_inpainted"] = res.metadata["candidates"]
+                working_asset["wm_inpaint_path"] = str(res.output_path)
+            elif step_name == "watermark_cleanup":
+                working_asset["watermark_candidates_inpainted"] = []
+
+            # Advance current_path if processor created a new non-destructive image file
+            if res.output_path and Path(res.output_path).is_file() and Path(res.output_path).exists():
                 working_asset["current_path"] = str(res.output_path)
                 current_path = str(res.output_path)
 
@@ -219,13 +200,18 @@ class PipelineEngine:
             elif res.recommended_verdict == "NEEDS_REVIEW" and final_verdict == "GAME_READY":
                 final_verdict = "NEEDS_REVIEW"
 
+            # Compute weighted running confidence directly from measured step signals
+            total_weight = sum(step_weights.get(s, 1.0) for s in step_confidences)
+            weighted_conf = sum(conf * step_weights.get(s, 1.0) for s, conf in step_confidences.items())
+            cur_confidence = round(weighted_conf / max(1.0, total_weight), 1)
+
             # Save checkpoint after each step for crash-resilience
             db.save_pipeline_checkpoint(
                 asset_id=asset_id,
                 current_path=current_path,
                 last_completed_step=step_name,
                 verdict=final_verdict,
-                confidence=round(sum(confidences) / max(1, len(confidences)), 1),
+                confidence=cur_confidence,
                 status="running",
                 step_results=step_results,
                 warnings=all_warnings,
@@ -235,12 +221,20 @@ class PipelineEngine:
             if step_callback:
                 step_callback(step_name, {"status": "done", "result": res.to_dict()})
 
-        # Calculate final aggregated confidence
-        avg_confidence = round(sum(confidences) / max(1, len(confidences)), 1) if confidences else 100.0
+        # Calculate final aggregated weighted confidence strictly from measured signals
+        total_weight = sum(step_weights.get(s, 1.0) for s in step_confidences)
+        weighted_conf = sum(conf * step_weights.get(s, 1.0) for s, conf in step_confidences.items())
+        final_confidence = round(weighted_conf / max(1.0, total_weight), 1) if step_confidences else 100.0
 
-        # High confidence gating
-        if final_verdict == "GAME_READY" and avg_confidence < 85.0:
+        # Verdict derived from checks plus confidence, and confidence reflects unresolved flags
+        if final_verdict == "GAME_READY" and final_confidence < 85.0:
             final_verdict = "NEEDS_REVIEW"
+        elif final_verdict == "NEEDS_REVIEW":
+            final_confidence = min(final_confidence, 74.0)
+        elif final_verdict == "NEEDS_REGENERATE":
+            final_confidence = min(final_confidence, 55.0)
+        elif final_verdict == "REJECTED":
+            final_confidence = min(final_confidence, 35.0)
 
         # Final checkpoint save with completed status
         db.save_pipeline_checkpoint(
@@ -248,7 +242,7 @@ class PipelineEngine:
             current_path=current_path,
             last_completed_step=PIPELINE_STEP_ORDER[-1],
             verdict=final_verdict,
-            confidence=avg_confidence,
+            confidence=final_confidence,
             status="completed",
             step_results=step_results,
             warnings=all_warnings,
@@ -260,10 +254,11 @@ class PipelineEngine:
             "filename": filename,
             "current_path": current_path,
             "verdict": final_verdict,
-            "confidence": avg_confidence,
+            "confidence": final_confidence,
             "warnings": all_warnings,
             "prompt_fix": prompt_fix,
             "step_results": step_results,
+            "confidence_breakdown": {s: round(c, 1) for s, c in step_confidences.items()},
             "status": "completed",
         }
 
@@ -298,101 +293,55 @@ class PipelineWorker(QThread):
     asset_completed = Signal(int, str, float, dict)             # id, verdict, confidence, result
     pipeline_finished = Signal(dict)                           # summary statistics
     pipeline_error = Signal(str)                               # error message
-    status_message = Signal(str)                               # status string
 
-    def __init__(self, asset_ids: Optional[List[int]] = None, profile: Optional[PipelineProfile] = None, force: bool = False):
+    def __init__(self, asset_ids: List[int], profile: Optional[PipelineProfile] = None):
         super().__init__()
         self.asset_ids = asset_ids
         self.profile = profile or PipelineProfile.get_preset("Balanced")
-        self.force = force
+        self.engine = PipelineEngine(profile=self.profile)
         self._is_paused = False
         self._is_cancelled = False
-        self.engine = PipelineEngine(self.profile)
 
     def pause(self):
-        """Pause worker processing loop."""
         self._is_paused = True
-        self.status_message.emit("Pipeline paused")
 
     def resume(self):
-        """Resume worker processing loop."""
         self._is_paused = False
-        self.status_message.emit("Pipeline resumed")
 
     def cancel(self):
-        """Cancel worker processing."""
         self._is_cancelled = True
-        self.status_message.emit("Cancelling pipeline...")
-
-    def is_paused(self) -> bool:
-        return self._is_paused
-
-    def is_cancelled(self) -> bool:
-        return self._is_cancelled
 
     def run(self):
-        """Execute the pipeline across target assets."""
-        try:
-            # Fetch targets
-            if self.asset_ids:
-                all_assets = [db.get_asset_by_id(aid) for aid in self.asset_ids]
-                assets = [a for a in all_assets if a is not None]
-            else:
-                assets = db.get_all_assets()
+        total = len(self.asset_ids)
+        summary = {"processed": 0, "verdicts": {"GAME_READY": 0, "NEEDS_REVIEW": 0, "NEEDS_REGENERATE": 0, "REJECTED": 0}}
 
-            total = len(assets)
-            if total == 0:
-                self.pipeline_finished.emit({"total": 0, "processed": 0})
-                return
+        for idx, aid in enumerate(self.asset_ids, start=1):
+            if self._is_cancelled:
+                logger.info("Pipeline cancelled by user at asset %d of %d", idx, total)
+                break
 
-            self.status_message.emit(f"Starting pipeline on {total} assets...")
-            summary = {
-                "total": total,
-                "processed": 0,
-                "game_ready": 0,
-                "needs_review": 0,
-                "needs_regenerate": 0,
-                "rejected": 0,
-            }
-
-            for idx, asset in enumerate(assets, start=1):
-                # Handle cancellation
-                if self._is_cancelled:
-                    self.status_message.emit("Pipeline cancelled by user")
-                    break
-
-                # Handle pause
-                while self._is_paused and not self._is_cancelled:
-                    time.sleep(0.2)
-
+            while self._is_paused:
+                self.msleep(100)
                 if self._is_cancelled:
                     break
 
-                fn = asset.get("filename", f"Asset #{asset['id']}")
-                self.progress.emit(idx, total, fn, "Starting pipeline")
+            asset = db.get_asset(aid)
+            if not asset:
+                continue
 
-                def on_step(step_name: str, data: Any):
-                    self.progress.emit(idx, total, fn, step_name.replace("_", " ").title())
+            fname = asset.get("filename", "")
 
-                res = self.engine.run_asset(asset, force=self.force, step_callback=on_step)
-                verdict = res.get("verdict", "NEEDS_REVIEW")
-                conf = res.get("confidence", 0.0)
+            def on_step(sname, data):
+                self.progress.emit(idx, total, fname, sname)
 
+            try:
+                res = self.engine.run_asset(asset, force=False, step_callback=on_step)
+                v = res.get("verdict", "NEEDS_REVIEW")
+                summary["verdicts"][v] = summary["verdicts"].get(v, 0) + 1
                 summary["processed"] += 1
-                if verdict == "GAME_READY":
-                    summary["game_ready"] += 1
-                elif verdict == "NEEDS_REVIEW":
-                    summary["needs_review"] += 1
-                elif verdict == "NEEDS_REGENERATE":
-                    summary["needs_regenerate"] += 1
-                elif verdict == "REJECTED":
-                    summary["rejected"] += 1
+                self.asset_completed.emit(aid, v, res.get("confidence", 0.0), res)
+            except Exception as e:
+                logger.error("Error processing asset %d: %s", aid, e)
+                self.pipeline_error.emit(f"Asset #{aid} ({fname}): {e}")
 
-                self.asset_completed.emit(asset["id"], verdict, conf, res)
-
-            self.pipeline_finished.emit(summary)
-            self.status_message.emit("Pipeline processing finished")
-
-        except Exception as e:
-            logger.exception("Pipeline run encountered fatal error: %s", e)
-            self.pipeline_error.emit(str(e))
+        self.pipeline_finished.emit(summary)

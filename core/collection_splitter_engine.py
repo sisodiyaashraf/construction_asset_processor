@@ -313,7 +313,8 @@ class CollectionSplitterEngine:
             })
 
         merged = self._merge_overlapping_regions(candidate_regions, w, h)
-        return merged, method
+        split_regions = self._split_narrow_necks(merged, img_bgr)
+        return split_regions, method
 
     def _merge_overlapping_regions(
         self, regions: List[Dict[str, Any]], img_w: int, img_h: int
@@ -385,6 +386,71 @@ class CollectionSplitterEngine:
         # Sort top-to-bottom, left-to-right
         merged.sort(key=lambda r: (r["y"] // 40, r["x"]))
         return merged
+
+    def _split_narrow_necks(
+        self, regions: List[Dict[str, Any]], img_bgr: np.ndarray
+    ) -> List[Dict[str, Any]]:
+        """Split touching objects that are joined only by narrow necks or background margins."""
+        if not regions:
+            return []
+
+        h, w = img_bgr.shape[:2]
+        gray = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2GRAY)
+        refined = []
+
+        for reg in regions:
+            rx = reg["x"]
+            ry = reg["y"]
+            rw = reg["width"]
+            rh = reg["height"]
+
+            if rw >= 350 and (rw / float(max(1, rh))) >= 0.7:
+                crop = gray[ry : ry + rh, rx : rx + rw]
+                border = np.concatenate([crop[0, :], crop[-1, :], crop[:, 0], crop[:, -1]])
+                bg_val = int(np.median(border))
+                diff = cv2.absdiff(crop, bg_val)
+                _, bin_crop = cv2.threshold(diff, 18, 255, cv2.THRESH_BINARY)
+
+                col_proj = np.sum(bin_crop > 0, axis=0)
+                kernel = np.ones(15) / 15.0
+                smoothed = np.convolve(col_proj, kernel, mode="same")
+
+                min_c = int(rw * 0.20)
+                max_c = int(rw * 0.80)
+                valley_thresh = max(35, int(rh * 0.08))
+
+                cuts = []
+                in_v = False
+                v_start = 0
+                for c in range(min_c, max_c):
+                    if smoothed[c] < valley_thresh:
+                        if not in_v:
+                            in_v = True
+                            v_start = c
+                    else:
+                        if in_v:
+                            in_v = False
+                            cuts.append((v_start + c) // 2)
+
+                if cuts:
+                    last_x = 0
+                    for cx in cuts:
+                        sub_w = cx - last_x
+                        if sub_w >= 40:
+                            sub_r = dict(reg)
+                            sub_r.update({"x": rx + last_x, "width": sub_w})
+                            refined.append(sub_r)
+                        last_x = cx
+                    if (rw - last_x) >= 40:
+                        sub_r = dict(reg)
+                        sub_r.update({"x": rx + last_x, "width": rw - last_x})
+                        refined.append(sub_r)
+                    continue
+
+            refined.append(reg)
+
+        refined.sort(key=lambda r: (r["y"] // 40, r["x"]))
+        return refined
 
     def _classify_regions(
         self, regions: List[Dict[str, Any]], w: int, h: int, has_alpha: bool, method: str

@@ -15,6 +15,18 @@ from core.processors.validation_processor import ValidationProcessor
 from core.processors.renaming_processor import RenamingProcessor
 from core.processors.export_processor import ExportProcessor
 
+PIPELINE_STEP_ORDER = [
+    "dedupe",
+    "classification",
+    "text_cleanup",
+    "watermark_cleanup",
+    "splitter",
+    "background_removal",
+    "edge_cleanup",
+    "validate",
+    "renaming",
+]
+
 # Instantiate and register all core processors
 _processors = [
     DedupeProcessor(),
