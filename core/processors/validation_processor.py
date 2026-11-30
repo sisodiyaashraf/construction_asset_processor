@@ -9,7 +9,7 @@ from typing import Any, Dict, Optional
 
 import cv2
 import numpy as np
-from core.processors.base import BaseProcessor, ProcessorResult
+from core.processors.base import BaseProcessor, ProcessorResult, get_current_input
 
 
 class ValidationProcessor(BaseProcessor):
@@ -30,7 +30,7 @@ class ValidationProcessor(BaseProcessor):
 
     def run(self, asset: Dict[str, Any], settings: Optional[Dict[str, Any]] = None) -> ProcessorResult:
         cfg = {**self.default_settings, **(settings or {})}
-        file_path = Path(asset.get("current_path") or asset.get("processed_path") or asset.get("original_path") or "")
+        file_path = get_current_input(asset)
 
         if not file_path.exists():
             return ProcessorResult(
@@ -73,20 +73,24 @@ class ValidationProcessor(BaseProcessor):
             confidence = 45.0
 
         # 3. True transparency check (for non-scenes)
-        is_scene = str(asset.get("composition_type", "")).lower() in ("background_scene", "scene")
+        # Rule (Task 5): scenes and backgrounds are never downgraded for lacking alpha
+        comp_t = str(asset.get("composition_type", "")).lower()
+        cat_t = str(asset.get("main_category", "")).lower()
+        is_scene = comp_t in ("background_scene", "scene") or cat_t in ("environment", "background_scene")
+        is_collection = comp_t in ("multiple_objects", "overlapping_objects") or bool(asset.get("is_split"))
         has_alpha = False
         if channels == 4:
             alpha = cv_img[:, :, 3]
             has_alpha = int(np.sum(alpha < 240)) > (h * w * 0.03)
 
-        if cfg["require_transparency"] and not is_scene and not has_alpha:
+        if cfg["require_transparency"] and not is_scene and not is_collection and not has_alpha:
             warnings.append("Asset lacks transparent background (requires manual cutoff or review)")
             if verdict == "GAME_READY":
                 verdict = "NEEDS_REVIEW"
 
         # Signal-based confidence measurement (Step 5)
         sharpness_comp = min(100.0, max(40.0, blur_score / 2.5))
-        alpha_comp = 100.0 if (has_alpha or is_scene) else 75.0
+        alpha_comp = 100.0 if (has_alpha or is_scene or is_collection) else 75.0
         confidence = round(0.6 * sharpness_comp + 0.4 * alpha_comp, 1)
 
         # 4. Baseline Re-Check Logic (Step 3):

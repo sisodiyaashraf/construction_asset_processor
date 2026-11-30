@@ -35,14 +35,12 @@ class RenamingProcessor(BaseProcessor):
         suggested = self.engine.generate_name_for_asset(asset)
         cleaned = clean_filename(suggested, Path(filename).suffix or ".png")
 
-        # Measured signal-based confidence (No constant 95!)
-        # Measures format compliance: snake_case standard, valid extension, reasonable length
+        # Measured signal-based confidence computed from character compliance and length factor
         stem = Path(cleaned).stem
-        has_invalid = any(c for c in stem if not (c.isalnum() or c == "_"))
-        is_snake = "_" in stem or stem.islower()
-        length_ok = 3 <= len(stem) <= 55
-        
-        name_score = 98.0 if (not has_invalid and is_snake and length_ok) else (85.0 if not has_invalid else 70.0)
+        valid_ratio = sum(1 for c in stem if (c.isalnum() or c == "_")) / float(max(1, len(stem)))
+        len_factor = min(1.0, len(stem) / 25.0) if len(stem) <= 55 else max(0.5, 1.0 - (len(stem) - 55) / 50.0)
+        snake_factor = 1.0 if stem.islower() and "_" in stem else (0.88 if stem.islower() else 0.70)
+        name_score = round(min(99.0, max(60.0, (valid_ratio * 40.0 + snake_factor * 40.0 + len_factor * 19.0))), 1)
 
         return ProcessorResult(
             processor_name=self.name,

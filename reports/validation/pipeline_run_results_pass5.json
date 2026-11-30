@@ -1,0 +1,2778 @@
+[
+  {
+    "asset_id": 1,
+    "filename": "excavator_custom_manual_name.png",
+    "current_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\excavator_custom_manual_name_trimmed_18.png",
+    "verdict": "GAME_READY",
+    "confidence": 93.6,
+    "quality_score": 88.5,
+    "active_risk_flags": [],
+    "warnings": [],
+    "prompt_fix": "",
+    "step_results": {
+      "dedupe": {
+        "processor_name": "dedupe",
+        "output_path": null,
+        "what_changed": "Unique asset verified (integrity OK, no duplicates)",
+        "confidence": 99.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "sha256": "9fbcefce6e8573bae9def9f885aa9826d5f82c9e6b4ae9b455f7c3759463028f",
+          "dhash": "0002ae3898383c4d"
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "classification": {
+        "processor_name": "classification",
+        "output_path": null,
+        "what_changed": "Category: vehicle | Composition: single_object | Signals: [std=9.0, q_unif=0.35, comps=1] | Definitive",
+        "confidence": 93.7,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "main_category": "vehicle",
+          "composition_type": "single_object",
+          "has_transparency": true,
+          "border_std": 9.02538725889211,
+          "border_mean": 253.4654878389712,
+          "q_uniformity": 0.35,
+          "component_count": 1,
+          "aspect_ratio": 1.83,
+          "uncertain_classification": false,
+          "scores": {
+            "background_scene": 0.0,
+            "single_object": 0.75,
+            "multiple_objects": 0.3,
+            "sprite_sheet": 0.1
+          }
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "text_cleanup": {
+        "processor_name": "text_cleanup",
+        "output_path": null,
+        "what_changed": "Detection complete: 0 confirmed text detected (0 glyph-only candidates logged; non-blocking)",
+        "confidence": 95.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "glyph_only_count": 0,
+          "glyph_crops": []
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "edge_cleanup": {
+        "processor_name": "edge_cleanup",
+        "output_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\excavator_custom_manual_name_trimmed_18.png",
+        "what_changed": "Cleaned halo pixels and trimmed margins from 2315\u00d71262 to 2315\u00d71262 (8px padding, cleanliness: 100.0%)",
+        "confidence": 100.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "new_width": 2315,
+          "new_height": 1262,
+          "trimmed_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\excavator_custom_manual_name_trimmed_18.png",
+          "padding": 8,
+          "boundary_cleanliness": 1.0
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "validate": {
+        "processor_name": "validate",
+        "output_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\excavator_custom_manual_name_trimmed_18.png",
+        "what_changed": "All quality checks passed: clean, sharp, valid RGBA",
+        "confidence": 100.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "width": 2315,
+          "height": 1262,
+          "blur_score": 940.3,
+          "has_transparency": true,
+          "residual_evaluations": []
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "renaming": {
+        "processor_name": "renaming",
+        "output_path": null,
+        "what_changed": "Standardized snake_case name proposed: 'excavator_excavation_site_background.png' (compliance: 99.0%)",
+        "confidence": 99.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "suggested_filename": "excavator_excavation_site_background.png",
+          "original_filename": "excavator_custom_manual_name.png",
+          "format_compliance": 99.0
+        },
+        "success": true,
+        "error_message": ""
+      }
+    },
+    "confidence_breakdown": {
+      "dedupe": 99.0,
+      "classification": 93.7,
+      "text_cleanup": 95.0,
+      "edge_cleanup": 100.0,
+      "validate": 100.0,
+      "renaming": 99.0
+    },
+    "status": "completed"
+  },
+  {
+    "asset_id": 2,
+    "filename": "excavator_excavation_site_background_02.png",
+    "current_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\excavator_excavation_site_background_02_trimmed_15.png",
+    "verdict": "NEEDS_REVIEW",
+    "confidence": 74.6,
+    "quality_score": 86.6,
+    "active_risk_flags": [
+      "classification_needs_review",
+      "verdict_needs_review"
+    ],
+    "warnings": [
+      "Inpainted text copy saved for review"
+    ],
+    "prompt_fix": "",
+    "step_results": {
+      "dedupe": {
+        "processor_name": "dedupe",
+        "output_path": null,
+        "what_changed": "Unique asset verified (integrity OK, no duplicates)",
+        "confidence": 99.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "sha256": "52dfaedf5cbfe5ac7299f63bd0f2b1ea5bc02ede4fd934141bbc6404363e2d1d",
+          "dhash": "4c8160056acd1c14"
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "classification": {
+        "processor_name": "classification",
+        "output_path": null,
+        "what_changed": "Category: vehicle | Composition: single_object | Signals: [std=0.6, q_unif=0.68, comps=0] | Uncertain",
+        "confidence": 69.2,
+        "warnings": [],
+        "recommended_verdict": "NEEDS_REVIEW",
+        "metadata": {
+          "main_category": "vehicle",
+          "composition_type": "single_object",
+          "has_transparency": false,
+          "border_std": 0.6057231468382539,
+          "border_mean": 254.63472481343283,
+          "q_uniformity": 0.68,
+          "component_count": 0,
+          "aspect_ratio": 1.79,
+          "uncertain_classification": true,
+          "scores": {
+            "background_scene": 0.0,
+            "single_object": 0.55,
+            "multiple_objects": 0.5,
+            "sprite_sheet": 0.1
+          }
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "text_cleanup": {
+        "processor_name": "text_cleanup",
+        "output_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\text_cleanup\\excavator_excavation_site_background_02_text_cleaned_04.png",
+        "what_changed": "Inpainted 5 flat-area text region(s) via OpenCV Telea (4.67% area)",
+        "confidence": 95.9,
+        "warnings": [
+          "Inpainted text copy saved for review"
+        ],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "text_regions_count": 5,
+          "inpaint_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\text_cleanup\\excavator_excavation_site_background_02_text_cleaned_04.png",
+          "regions": [
+            {
+              "box_x": 52,
+              "box_y": 37,
+              "box_w": 495,
+              "box_h": 59,
+              "recognized_text": "A. Empty bucket sequence",
+              "confidence": 0.972,
+              "category": "Alphabetic text",
+              "is_watermark_candidate": 0,
+              "model_name": "RapidOCR",
+              "ocr_verified": true,
+              "is_glyph_only": false
+            },
+            {
+              "box_x": 796,
+              "box_y": 37,
+              "box_w": 713,
+              "box_h": 54,
+              "recognized_text": "B. 8-Frame Soil collection sprite sheet",
+              "confidence": 0.991,
+              "category": "Alphabetic text",
+              "is_watermark_candidate": 0,
+              "model_name": "RapidOCR",
+              "ocr_verified": true,
+              "is_glyph_only": false
+            },
+            {
+              "box_x": 51,
+              "box_y": 392,
+              "box_w": 688,
+              "box_h": 57,
+              "recognized_text": "C. 8-Frame Soil carrying sprite sheet",
+              "confidence": 0.988,
+              "category": "Alphabetic text",
+              "is_watermark_candidate": 0,
+              "model_name": "RapidOCR",
+              "ocr_verified": true,
+              "is_glyph_only": false
+            },
+            {
+              "box_x": 55,
+              "box_y": 762,
+              "box_w": 706,
+              "box_h": 58,
+              "recognized_text": "D. 8-Frame Soil dumping sprite sheet",
+              "confidence": 0.978,
+              "category": "Vehicle labels",
+              "is_watermark_candidate": 0,
+              "model_name": "RapidOCR",
+              "ocr_verified": true,
+              "is_glyph_only": false
+            },
+            {
+              "box_x": 56,
+              "box_y": 1143,
+              "box_w": 956,
+              "box_h": 52,
+              "recognized_text": "E. Independent Soil effects sprites (vehicle-free)",
+              "confidence": 0.99,
+              "category": "Vehicle labels",
+              "is_watermark_candidate": 0,
+              "model_name": "RapidOCR",
+              "ocr_verified": true,
+              "is_glyph_only": false
+            }
+          ]
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "background_removal": {
+        "processor_name": "background_removal",
+        "output_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\transparent\\excavator_excavation_site_background_02_transparent_11.png",
+        "what_changed": "Removed studio background using local CV (RGBA verified, purity: 96.6%)",
+        "confidence": 99.2,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "has_transparency": true,
+          "transparent_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\transparent\\excavator_excavation_site_background_02_transparent_11.png",
+          "alpha_purity": 0.966
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "edge_cleanup": {
+        "processor_name": "edge_cleanup",
+        "output_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\excavator_excavation_site_background_02_trimmed_15.png",
+        "what_changed": "Cleaned halo pixels and trimmed margins from 2752\u00d71536 to 2649\u00d71397 (8px padding, cleanliness: 100.0%)",
+        "confidence": 100.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "new_width": 2649,
+          "new_height": 1397,
+          "trimmed_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\excavator_excavation_site_background_02_trimmed_15.png",
+          "padding": 8,
+          "boundary_cleanliness": 1.0
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "validate": {
+        "processor_name": "validate",
+        "output_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\excavator_excavation_site_background_02_trimmed_15.png",
+        "what_changed": "All quality checks passed: clean, sharp, valid RGBA",
+        "confidence": 100.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "width": 2649,
+          "height": 1397,
+          "blur_score": 727.2,
+          "has_transparency": true,
+          "residual_evaluations": [
+            {
+              "type": "text",
+              "box": [
+                52,
+                37,
+                495,
+                59
+              ],
+              "energy_before": 130.33,
+              "energy_after": 0.12,
+              "reduction_pct": 99.9
+            },
+            {
+              "type": "text",
+              "box": [
+                796,
+                37,
+                713,
+                54
+              ],
+              "energy_before": 139.71,
+              "energy_after": 0.14,
+              "reduction_pct": 99.9
+            },
+            {
+              "type": "text",
+              "box": [
+                51,
+                392,
+                688,
+                57
+              ],
+              "energy_before": 132.46,
+              "energy_after": 0.13,
+              "reduction_pct": 99.9
+            },
+            {
+              "type": "text",
+              "box": [
+                55,
+                762,
+                706,
+                58
+              ],
+              "energy_before": 133.46,
+              "energy_after": 0.14,
+              "reduction_pct": 99.9
+            },
+            {
+              "type": "text",
+              "box": [
+                56,
+                1143,
+                956,
+                52
+              ],
+              "energy_before": 146.31,
+              "energy_after": 0.15,
+              "reduction_pct": 99.9
+            }
+          ]
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "renaming": {
+        "processor_name": "renaming",
+        "output_path": null,
+        "what_changed": "Standardized snake_case name proposed: 'excavator_excavation_site_background.png' (compliance: 99.0%)",
+        "confidence": 99.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "suggested_filename": "excavator_excavation_site_background.png",
+          "original_filename": "excavator_excavation_site_background_02.png",
+          "format_compliance": 99.0
+        },
+        "success": true,
+        "error_message": ""
+      }
+    },
+    "confidence_breakdown": {
+      "dedupe": 99.0,
+      "classification": 69.2,
+      "text_cleanup": 95.9,
+      "background_removal": 99.2,
+      "edge_cleanup": 100.0,
+      "validate": 100.0,
+      "renaming": 99.0
+    },
+    "status": "completed"
+  },
+  {
+    "asset_id": 3,
+    "filename": "excavator_excavation_site_background_03.png",
+    "current_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\excavater\\excavator_excavation_site_background_03.png",
+    "verdict": "NEEDS_REVIEW",
+    "confidence": 70.9,
+    "quality_score": 89.9,
+    "active_risk_flags": [
+      "text_cleanup_needs_review",
+      "verdict_needs_review"
+    ],
+    "warnings": [
+      "OCR-confirmed text detected on protected vehicle; flagged for review"
+    ],
+    "prompt_fix": "",
+    "step_results": {
+      "dedupe": {
+        "processor_name": "dedupe",
+        "output_path": null,
+        "what_changed": "Unique asset verified (integrity OK, no duplicates)",
+        "confidence": 99.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "sha256": "5f4cbbf7a4d8ee6348e0d2382e7862168dc8abb85fb5fa6df0cadef21f4b28ab",
+          "dhash": "5554545552352969"
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "classification": {
+        "processor_name": "classification",
+        "output_path": null,
+        "what_changed": "Category: vehicle | Composition: background_scene | Signals: [std=22.7, q_unif=0.96, comps=12] | Definitive",
+        "confidence": 93.3,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "main_category": "vehicle",
+          "composition_type": "background_scene",
+          "has_transparency": false,
+          "border_std": 22.654925952971595,
+          "border_mean": 195.66862362132352,
+          "q_uniformity": 0.96,
+          "component_count": 12,
+          "aspect_ratio": 1.83,
+          "uncertain_classification": false,
+          "scores": {
+            "background_scene": 0.9,
+            "single_object": 0.05,
+            "multiple_objects": 0.5,
+            "sprite_sheet": 0.1
+          }
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "text_cleanup": {
+        "processor_name": "text_cleanup",
+        "output_path": null,
+        "what_changed": "Check-only: flagged 20 OCR-confirmed text region(s) on protected vehicle/background_scene; preserved without edits",
+        "confidence": 76.0,
+        "warnings": [
+          "OCR-confirmed text detected on protected vehicle; flagged for review"
+        ],
+        "recommended_verdict": "NEEDS_REVIEW",
+        "metadata": {
+          "ocr_regions": 20,
+          "is_protected": true,
+          "crops": [
+            "reports\\validation\\text_flags\\excavator_excavation_site_background_03_protected_flag_1.png",
+            "reports\\validation\\text_flags\\excavator_excavation_site_background_03_protected_flag_2.png",
+            "reports\\validation\\text_flags\\excavator_excavation_site_background_03_protected_flag_3.png",
+            "reports\\validation\\text_flags\\excavator_excavation_site_background_03_protected_flag_4.png",
+            "reports\\validation\\text_flags\\excavator_excavation_site_background_03_protected_flag_5.png",
+            "reports\\validation\\text_flags\\excavator_excavation_site_background_03_protected_flag_6.png",
+            "reports\\validation\\text_flags\\excavator_excavation_site_background_03_protected_flag_7.png",
+            "reports\\validation\\text_flags\\excavator_excavation_site_background_03_protected_flag_8.png",
+            "reports\\validation\\text_flags\\excavator_excavation_site_background_03_protected_flag_9.png",
+            "reports\\validation\\text_flags\\excavator_excavation_site_background_03_protected_flag_10.png",
+            "reports\\validation\\text_flags\\excavator_excavation_site_background_03_protected_flag_11.png",
+            "reports\\validation\\text_flags\\excavator_excavation_site_background_03_protected_flag_12.png",
+            "reports\\validation\\text_flags\\excavator_excavation_site_background_03_protected_flag_13.png",
+            "reports\\validation\\text_flags\\excavator_excavation_site_background_03_protected_flag_14.png",
+            "reports\\validation\\text_flags\\excavator_excavation_site_background_03_protected_flag_15.png",
+            "reports\\validation\\text_flags\\excavator_excavation_site_background_03_protected_flag_16.png",
+            "reports\\validation\\text_flags\\excavator_excavation_site_background_03_protected_flag_17.png",
+            "reports\\validation\\text_flags\\excavator_excavation_site_background_03_protected_flag_18.png",
+            "reports\\validation\\text_flags\\excavator_excavation_site_background_03_protected_flag_19.png",
+            "reports\\validation\\text_flags\\excavator_excavation_site_background_03_protected_flag_20.png"
+          ]
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "validate": {
+        "processor_name": "validate",
+        "output_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\excavater\\excavator_excavation_site_background_03.png",
+        "what_changed": "All quality checks passed: clean, sharp, valid RGBA",
+        "confidence": 100.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "width": 2816,
+          "height": 1536,
+          "blur_score": 1548.1,
+          "has_transparency": false,
+          "residual_evaluations": []
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "renaming": {
+        "processor_name": "renaming",
+        "output_path": null,
+        "what_changed": "Standardized snake_case name proposed: 'excavator_excavation_site_background.png' (compliance: 99.0%)",
+        "confidence": 99.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "suggested_filename": "excavator_excavation_site_background.png",
+          "original_filename": "excavator_excavation_site_background_03.png",
+          "format_compliance": 99.0
+        },
+        "success": true,
+        "error_message": ""
+      }
+    },
+    "confidence_breakdown": {
+      "dedupe": 99.0,
+      "classification": 93.3,
+      "text_cleanup": 76.0,
+      "validate": 100.0,
+      "renaming": 99.0
+    },
+    "status": "completed"
+  },
+  {
+    "asset_id": 7,
+    "filename": "excavator_excavation_site_background_yellow_01.png",
+    "current_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\excavator_excavation_site_background_yellow_01_trimmed_13.png",
+    "verdict": "SPLIT_COMPLETE",
+    "confidence": 92.8,
+    "quality_score": 89.0,
+    "active_risk_flags": [],
+    "warnings": [
+      "Discarded 1 tiny fragments (min-size/aspect/banner filter)"
+    ],
+    "prompt_fix": "",
+    "step_results": {
+      "dedupe": {
+        "processor_name": "dedupe",
+        "output_path": null,
+        "what_changed": "Unique asset verified (integrity OK, no duplicates)",
+        "confidence": 99.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "sha256": "616d0bf4f6cacc44e866c5ebb3fb49b1f3bdec4ed14f091430d7ce0e781c2535",
+          "dhash": "9085a9b89096bdb6"
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "classification": {
+        "processor_name": "classification",
+        "output_path": null,
+        "what_changed": "Category: vehicle | Composition: sprite_sheet | Signals: [std=30.3, q_unif=0.66, comps=2] | Definitive",
+        "confidence": 89.5,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "main_category": "vehicle",
+          "composition_type": "sprite_sheet",
+          "has_transparency": true,
+          "border_std": 30.254281352103483,
+          "border_mean": 246.44020684168655,
+          "q_uniformity": 0.66,
+          "component_count": 2,
+          "aspect_ratio": 8.77,
+          "uncertain_classification": false,
+          "scores": {
+            "background_scene": 0.67,
+            "single_object": 0.2,
+            "multiple_objects": 0.17,
+            "sprite_sheet": 0.95
+          }
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "text_cleanup": {
+        "processor_name": "text_cleanup",
+        "output_path": null,
+        "what_changed": "Detection complete: 0 confirmed text on protected vehicle/sprite_sheet (3 glyph-only candidates non-blocking)",
+        "confidence": 96.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "glyph_only_count": 3,
+          "glyph_crops": [
+            "reports\\validation\\glyph_only\\excavator_excavation_site_background_yellow_01_glyph_1.png",
+            "reports\\validation\\glyph_only\\excavator_excavation_site_background_yellow_01_glyph_2.png",
+            "reports\\validation\\glyph_only\\excavator_excavation_site_background_yellow_01_glyph_3.png"
+          ]
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "splitter": {
+        "processor_name": "splitter",
+        "output_path": null,
+        "what_changed": "Split collection into 1 child assets in excavator_excavation_site_background_yellow_01/ (1 fragments discarded). All cutouts processed through BG removal & validation.",
+        "confidence": 87.6,
+        "warnings": [
+          "Discarded 1 tiny fragments (min-size/aspect/banner filter)"
+        ],
+        "recommended_verdict": "SPLIT_COMPLETE",
+        "metadata": {
+          "components_count": 1,
+          "discarded_fragments": 1,
+          "output_dir": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\split\\excavator_excavation_site_background_yellow_01",
+          "child_assets": [
+            {
+              "index": 1,
+              "child_id": 1254,
+              "raw_cutout_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\split\\excavator_excavation_site_background_yellow_01\\excavator_excavation_site_background_yellow_01_item_01.png",
+              "final_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\excavator_excavation_site_background_yellow_01_item_01_trimmed_04.png",
+              "width": 619,
+              "height": 609,
+              "is_white_bg": true,
+              "bg_removed": true,
+              "verdict": "GAME_READY",
+              "confidence": 87.6,
+              "suggested_name": "excavator_excavation_site_background_yellow_01_cutout_01.png",
+              "signals": {
+                "sharpness": 1730.2,
+                "alpha_purity": 0.95,
+                "solidity": 0.67,
+                "fill": 0.51
+              }
+            }
+          ]
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "edge_cleanup": {
+        "processor_name": "edge_cleanup",
+        "output_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\excavator_excavation_site_background_yellow_01_trimmed_13.png",
+        "what_changed": "Cleaned halo pixels and trimmed margins from 5642\u00d7643 to 5642\u00d7643 (8px padding, cleanliness: 100.0%)",
+        "confidence": 100.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "new_width": 5642,
+          "new_height": 643,
+          "trimmed_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\excavator_excavation_site_background_yellow_01_trimmed_13.png",
+          "padding": 8,
+          "boundary_cleanliness": 1.0
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "validate": {
+        "processor_name": "validate",
+        "output_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\excavator_excavation_site_background_yellow_01_trimmed_13.png",
+        "what_changed": "All quality checks passed: clean, sharp, valid RGBA",
+        "confidence": 100.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "width": 5642,
+          "height": 643,
+          "blur_score": 1290.9,
+          "has_transparency": true,
+          "residual_evaluations": []
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "renaming": {
+        "processor_name": "renaming",
+        "output_path": null,
+        "what_changed": "Standardized snake_case name proposed: 'excavator_excavation_site_background_yellow.png' (compliance: 99.0%)",
+        "confidence": 99.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "suggested_filename": "excavator_excavation_site_background_yellow.png",
+          "original_filename": "excavator_excavation_site_background_yellow_01.png",
+          "format_compliance": 99.0
+        },
+        "success": true,
+        "error_message": ""
+      }
+    },
+    "confidence_breakdown": {
+      "dedupe": 99.0,
+      "classification": 89.5,
+      "text_cleanup": 96.0,
+      "splitter": 87.6,
+      "edge_cleanup": 100.0,
+      "validate": 100.0,
+      "renaming": 99.0
+    },
+    "status": "completed"
+  },
+  {
+    "asset_id": 10,
+    "filename": "excavator_excavation_site_background_09.png",
+    "current_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\excavator_excavation_site_background_09_trimmed_10.png",
+    "verdict": "NEEDS_REVIEW",
+    "confidence": 56.1,
+    "quality_score": 88.1,
+    "active_risk_flags": [
+      "text_machine_edge_overlap",
+      "text_cleanup_needs_review",
+      "verdict_needs_review"
+    ],
+    "warnings": [
+      "OCR-confirmed text 'SMALLEXT' overlaps machine structural edge; preserved for review",
+      "Discarded 2 tiny fragments (min-size/aspect/banner filter)"
+    ],
+    "prompt_fix": "",
+    "step_results": {
+      "dedupe": {
+        "processor_name": "dedupe",
+        "output_path": null,
+        "what_changed": "Unique asset verified (integrity OK, no duplicates)",
+        "confidence": 99.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "sha256": "471a5387accdc75d3c32eb6af47f458504fc6e669d83f4f1b4ffdb7fe59fc6b5",
+          "dhash": "033bb57595353706"
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "classification": {
+        "processor_name": "classification",
+        "output_path": null,
+        "what_changed": "Category: vehicle | Composition: multiple_objects | Signals: [std=16.4, q_unif=0.47, comps=5] | Definitive",
+        "confidence": 92.4,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "main_category": "vehicle",
+          "composition_type": "multiple_objects",
+          "has_transparency": true,
+          "border_std": 16.35960085005405,
+          "border_mean": 251.0673012318029,
+          "q_uniformity": 0.47,
+          "component_count": 5,
+          "aspect_ratio": 1.95,
+          "uncertain_classification": false,
+          "scores": {
+            "background_scene": 0.1,
+            "single_object": 0.05,
+            "multiple_objects": 0.55,
+            "sprite_sheet": 0.1
+          }
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "text_cleanup": {
+        "processor_name": "text_cleanup",
+        "output_path": null,
+        "what_changed": "OCR-confirmed text overlapping machine edge (3 region(s)); inpaint aborted to protect machinery, routed to review",
+        "confidence": 66.0,
+        "warnings": [
+          "OCR-confirmed text 'SMALLEXT' overlaps machine structural edge; preserved for review"
+        ],
+        "recommended_verdict": "NEEDS_REVIEW",
+        "metadata": {
+          "edge_overlapping_regions": 3,
+          "crops": [
+            "reports\\validation\\text_edge_review\\excavator_excavation_site_background_09_edge_overlap_1.png",
+            "reports\\validation\\text_edge_review\\excavator_excavation_site_background_09_edge_overlap_2.png",
+            "reports\\validation\\text_edge_review\\excavator_excavation_site_background_09_edge_overlap_3.png"
+          ],
+          "active_risk_flag": "text_machine_edge_overlap"
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "splitter": {
+        "processor_name": "splitter",
+        "output_path": null,
+        "what_changed": "Split collection into 6 child assets in excavator_excavation_site_background_09/ (2 fragments discarded). All cutouts processed through BG removal & validation.",
+        "confidence": 93.8,
+        "warnings": [
+          "Discarded 2 tiny fragments (min-size/aspect/banner filter)"
+        ],
+        "recommended_verdict": "SPLIT_COMPLETE",
+        "metadata": {
+          "components_count": 6,
+          "discarded_fragments": 2,
+          "output_dir": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\split\\excavator_excavation_site_background_09",
+          "child_assets": [
+            {
+              "index": 1,
+              "child_id": 1255,
+              "raw_cutout_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\split\\excavator_excavation_site_background_09\\excavator_excavation_site_background_09_item_01.png",
+              "final_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\excavator_excavation_site_background_09_item_01_trimmed_16.png",
+              "width": 1048,
+              "height": 705,
+              "is_white_bg": true,
+              "bg_removed": true,
+              "verdict": "GAME_READY",
+              "confidence": 94.2,
+              "suggested_name": "excavator_excavation_site_background_09_cutout_01.png",
+              "signals": {
+                "sharpness": 821.2,
+                "alpha_purity": 0.98,
+                "solidity": 0.85,
+                "fill": 0.68
+              }
+            },
+            {
+              "index": 2,
+              "child_id": 1256,
+              "raw_cutout_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\split\\excavator_excavation_site_background_09\\excavator_excavation_site_background_09_item_02.png",
+              "final_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\excavator_excavation_site_background_09_item_02_trimmed_16.png",
+              "width": 531,
+              "height": 543,
+              "is_white_bg": true,
+              "bg_removed": true,
+              "verdict": "GAME_READY",
+              "confidence": 98.1,
+              "suggested_name": "excavator_excavation_site_background_09_cutout_02.png",
+              "signals": {
+                "sharpness": 1092.1,
+                "alpha_purity": 0.96,
+                "solidity": 0.96,
+                "fill": 0.86
+              }
+            },
+            {
+              "index": 3,
+              "child_id": 1257,
+              "raw_cutout_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\split\\excavator_excavation_site_background_09\\excavator_excavation_site_background_09_item_03.png",
+              "final_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\excavator_excavation_site_background_09_item_03_trimmed_16.png",
+              "width": 552,
+              "height": 473,
+              "is_white_bg": true,
+              "bg_removed": true,
+              "verdict": "GAME_READY",
+              "confidence": 96.1,
+              "suggested_name": "excavator_excavation_site_background_09_cutout_03.png",
+              "signals": {
+                "sharpness": 1191.7,
+                "alpha_purity": 0.97,
+                "solidity": 0.9,
+                "fill": 0.76
+              }
+            },
+            {
+              "index": 4,
+              "child_id": 1258,
+              "raw_cutout_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\split\\excavator_excavation_site_background_09\\excavator_excavation_site_background_09_item_04.png",
+              "final_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\excavator_excavation_site_background_09_item_04_trimmed_16.png",
+              "width": 449,
+              "height": 334,
+              "is_white_bg": true,
+              "bg_removed": true,
+              "verdict": "GAME_READY",
+              "confidence": 87.9,
+              "suggested_name": "excavator_excavation_site_background_09_cutout_04.png",
+              "signals": {
+                "sharpness": 1965.5,
+                "alpha_purity": 0.93,
+                "solidity": 0.68,
+                "fill": 0.57
+              }
+            },
+            {
+              "index": 5,
+              "child_id": 1259,
+              "raw_cutout_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\split\\excavator_excavation_site_background_09\\excavator_excavation_site_background_09_item_05.png",
+              "final_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\excavator_excavation_site_background_09_item_05_trimmed_16.png",
+              "width": 73,
+              "height": 222,
+              "is_white_bg": true,
+              "bg_removed": true,
+              "verdict": "GAME_READY",
+              "confidence": 91.2,
+              "suggested_name": "excavator_excavation_site_background_09_cutout_05.png",
+              "signals": {
+                "sharpness": 1609.0,
+                "alpha_purity": 0.91,
+                "solidity": 0.83,
+                "fill": 0.67
+              }
+            },
+            {
+              "index": 6,
+              "child_id": 1260,
+              "raw_cutout_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\split\\excavator_excavation_site_background_09\\excavator_excavation_site_background_09_item_06.png",
+              "final_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\excavator_excavation_site_background_09_item_06_trimmed_16.png",
+              "width": 264,
+              "height": 83,
+              "is_white_bg": true,
+              "bg_removed": true,
+              "verdict": "GAME_READY",
+              "confidence": 95.2,
+              "suggested_name": "excavator_excavation_site_background_09_cutout_06.png",
+              "signals": {
+                "sharpness": 2550.3,
+                "alpha_purity": 0.9,
+                "solidity": 0.96,
+                "fill": 0.79
+              }
+            }
+          ]
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "validate": {
+        "processor_name": "validate",
+        "output_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\excavator_excavation_site_background_09_trimmed_10.png",
+        "what_changed": "All quality checks passed: clean, sharp, valid RGBA",
+        "confidence": 100.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "width": 2360,
+          "height": 1212,
+          "blur_score": 775.8,
+          "has_transparency": true,
+          "residual_evaluations": []
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "renaming": {
+        "processor_name": "renaming",
+        "output_path": null,
+        "what_changed": "Standardized snake_case name proposed: 'excavator_excavation_site_background.png' (compliance: 99.0%)",
+        "confidence": 99.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "suggested_filename": "excavator_excavation_site_background.png",
+          "original_filename": "excavator_excavation_site_background_09.png",
+          "format_compliance": 99.0
+        },
+        "success": true,
+        "error_message": ""
+      }
+    },
+    "confidence_breakdown": {
+      "dedupe": 99.0,
+      "classification": 92.4,
+      "text_cleanup": 66.0,
+      "splitter": 93.8,
+      "validate": 100.0,
+      "renaming": 99.0
+    },
+    "status": "completed"
+  },
+  {
+    "asset_id": 26,
+    "filename": "construction_building_scene_background_01.png",
+    "current_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\excavater\\other images\\construction_building_scene_background_01.png",
+    "verdict": "NEEDS_REVIEW",
+    "confidence": 68.7,
+    "quality_score": 87.7,
+    "active_risk_flags": [
+      "text_cleanup_needs_review",
+      "verdict_needs_review"
+    ],
+    "warnings": [
+      "OCR-confirmed text detected on protected environment; flagged for review"
+    ],
+    "prompt_fix": "",
+    "step_results": {
+      "dedupe": {
+        "processor_name": "dedupe",
+        "output_path": null,
+        "what_changed": "Unique asset verified (integrity OK, no duplicates)",
+        "confidence": 99.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "sha256": "efee9d5c11e0597c57df0f3ebf3dbcc69e0fff1ee3ca3f4497d768c797b0f841",
+          "dhash": "696b366161b1554d"
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "classification": {
+        "processor_name": "classification",
+        "output_path": null,
+        "what_changed": "Category: environment | Composition: background_scene | Signals: [std=0.6, q_unif=0.95, comps=9] | Definitive",
+        "confidence": 95.8,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "main_category": "environment",
+          "composition_type": "background_scene",
+          "has_transparency": false,
+          "border_std": 0.6455488888110184,
+          "border_mean": 254.6029500932836,
+          "q_uniformity": 0.95,
+          "component_count": 9,
+          "aspect_ratio": 1.79,
+          "uncertain_classification": false,
+          "scores": {
+            "background_scene": 0.33,
+            "single_object": 0.55,
+            "multiple_objects": 1.0,
+            "sprite_sheet": 0.1
+          }
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "text_cleanup": {
+        "processor_name": "text_cleanup",
+        "output_path": null,
+        "what_changed": "Check-only: flagged 2 OCR-confirmed text region(s) on protected environment/background_scene; preserved without edits",
+        "confidence": 76.0,
+        "warnings": [
+          "OCR-confirmed text detected on protected environment; flagged for review"
+        ],
+        "recommended_verdict": "NEEDS_REVIEW",
+        "metadata": {
+          "ocr_regions": 2,
+          "is_protected": true,
+          "crops": [
+            "reports\\validation\\text_flags\\construction_building_scene_background_01_protected_flag_1.png",
+            "reports\\validation\\text_flags\\construction_building_scene_background_01_protected_flag_2.png"
+          ]
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "validate": {
+        "processor_name": "validate",
+        "output_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\excavater\\other images\\construction_building_scene_background_01.png",
+        "what_changed": "All quality checks passed: clean, sharp, valid RGBA",
+        "confidence": 100.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "width": 2752,
+          "height": 1536,
+          "blur_score": 903.4,
+          "has_transparency": false,
+          "residual_evaluations": []
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "renaming": {
+        "processor_name": "renaming",
+        "output_path": null,
+        "what_changed": "Standardized snake_case name proposed: 'construction_building_scene.png' (compliance: 99.0%)",
+        "confidence": 99.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "suggested_filename": "construction_building_scene.png",
+          "original_filename": "construction_building_scene_background_01.png",
+          "format_compliance": 99.0
+        },
+        "success": true,
+        "error_message": ""
+      }
+    },
+    "confidence_breakdown": {
+      "dedupe": 99.0,
+      "classification": 95.8,
+      "text_cleanup": 76.0,
+      "validate": 100.0,
+      "renaming": 99.0
+    },
+    "status": "completed"
+  },
+  {
+    "asset_id": 27,
+    "filename": "construction_building_scene_background_02.png",
+    "current_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\excavater\\other images\\construction_building_scene_background_02.png",
+    "verdict": "NEEDS_REVIEW",
+    "confidence": 69.1,
+    "quality_score": 88.1,
+    "active_risk_flags": [
+      "text_cleanup_needs_review",
+      "verdict_needs_review"
+    ],
+    "warnings": [
+      "OCR-confirmed text detected on protected environment; flagged for review"
+    ],
+    "prompt_fix": "",
+    "step_results": {
+      "dedupe": {
+        "processor_name": "dedupe",
+        "output_path": null,
+        "what_changed": "Unique asset verified (integrity OK, no duplicates)",
+        "confidence": 99.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "sha256": "a6e9659a3ca1c877b46f429b14305a65245f574b910f6d597784638e7dc2ce3f",
+          "dhash": "69497b7333649129"
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "classification": {
+        "processor_name": "classification",
+        "output_path": null,
+        "what_changed": "Category: environment | Composition: background_scene | Signals: [std=0.6, q_unif=0.93, comps=9] | Definitive",
+        "confidence": 95.8,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "main_category": "environment",
+          "composition_type": "background_scene",
+          "has_transparency": false,
+          "border_std": 0.602133843649931,
+          "border_mean": 254.65288013059703,
+          "q_uniformity": 0.93,
+          "component_count": 9,
+          "aspect_ratio": 1.79,
+          "uncertain_classification": false,
+          "scores": {
+            "background_scene": 0.31,
+            "single_object": 0.55,
+            "multiple_objects": 1.0,
+            "sprite_sheet": 0.1
+          }
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "text_cleanup": {
+        "processor_name": "text_cleanup",
+        "output_path": null,
+        "what_changed": "Check-only: flagged 2 OCR-confirmed text region(s) on protected environment/background_scene; preserved without edits",
+        "confidence": 76.0,
+        "warnings": [
+          "OCR-confirmed text detected on protected environment; flagged for review"
+        ],
+        "recommended_verdict": "NEEDS_REVIEW",
+        "metadata": {
+          "ocr_regions": 2,
+          "is_protected": true,
+          "crops": [
+            "reports\\validation\\text_flags\\construction_building_scene_background_02_protected_flag_1.png",
+            "reports\\validation\\text_flags\\construction_building_scene_background_02_protected_flag_2.png"
+          ]
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "validate": {
+        "processor_name": "validate",
+        "output_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\excavater\\other images\\construction_building_scene_background_02.png",
+        "what_changed": "All quality checks passed: clean, sharp, valid RGBA",
+        "confidence": 100.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "width": 2752,
+          "height": 1536,
+          "blur_score": 1063.2,
+          "has_transparency": false,
+          "residual_evaluations": []
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "renaming": {
+        "processor_name": "renaming",
+        "output_path": null,
+        "what_changed": "Standardized snake_case name proposed: 'construction_building_scene.png' (compliance: 99.0%)",
+        "confidence": 99.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "suggested_filename": "construction_building_scene.png",
+          "original_filename": "construction_building_scene_background_02.png",
+          "format_compliance": 99.0
+        },
+        "success": true,
+        "error_message": ""
+      }
+    },
+    "confidence_breakdown": {
+      "dedupe": 99.0,
+      "classification": 95.8,
+      "text_cleanup": 76.0,
+      "validate": 100.0,
+      "renaming": 99.0
+    },
+    "status": "completed"
+  },
+  {
+    "asset_id": 29,
+    "filename": "construction_building_scene_background_04.png",
+    "current_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\excavater\\other images\\construction_building_scene_background_04.png",
+    "verdict": "NEEDS_REVIEW",
+    "confidence": 68.4,
+    "quality_score": 87.4,
+    "active_risk_flags": [
+      "text_cleanup_needs_review",
+      "verdict_needs_review"
+    ],
+    "warnings": [
+      "OCR-confirmed text detected on protected environment; flagged for review"
+    ],
+    "prompt_fix": "",
+    "step_results": {
+      "dedupe": {
+        "processor_name": "dedupe",
+        "output_path": null,
+        "what_changed": "Designated master of duplicate group (duplicates: #159)",
+        "confidence": 97.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "is_master": true,
+          "duplicate_ids": [
+            159
+          ],
+          "sha256": "680ca76ebb9578dc5d237e41ec8a550f8ce7b2dd759e547b2f11f63c20648a30",
+          "dhash": "6370311159531301"
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "classification": {
+        "processor_name": "classification",
+        "output_path": null,
+        "what_changed": "Category: environment | Composition: multiple_objects | Signals: [std=0.6, q_unif=0.25, comps=3] | Definitive",
+        "confidence": 88.6,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "main_category": "environment",
+          "composition_type": "multiple_objects",
+          "has_transparency": false,
+          "border_std": 0.5658674663782849,
+          "border_mean": 254.68506296641792,
+          "q_uniformity": 0.25,
+          "component_count": 3,
+          "aspect_ratio": 1.79,
+          "uncertain_classification": false,
+          "scores": {
+            "background_scene": 0.0,
+            "single_object": 0.55,
+            "multiple_objects": 0.83,
+            "sprite_sheet": 0.1
+          }
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "text_cleanup": {
+        "processor_name": "text_cleanup",
+        "output_path": null,
+        "what_changed": "Check-only: flagged 3 OCR-confirmed text region(s) on protected environment/multiple_objects; preserved without edits",
+        "confidence": 76.0,
+        "warnings": [
+          "OCR-confirmed text detected on protected environment; flagged for review"
+        ],
+        "recommended_verdict": "NEEDS_REVIEW",
+        "metadata": {
+          "ocr_regions": 3,
+          "is_protected": true,
+          "crops": [
+            "reports\\validation\\text_flags\\construction_building_scene_background_04_protected_flag_1.png",
+            "reports\\validation\\text_flags\\construction_building_scene_background_04_protected_flag_2.png",
+            "reports\\validation\\text_flags\\construction_building_scene_background_04_protected_flag_3.png"
+          ]
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "validate": {
+        "processor_name": "validate",
+        "output_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\excavater\\other images\\construction_building_scene_background_04.png",
+        "what_changed": "All quality checks passed: clean, sharp, valid RGBA",
+        "confidence": 100.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "width": 2752,
+          "height": 1536,
+          "blur_score": 739.4,
+          "has_transparency": false,
+          "residual_evaluations": []
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "renaming": {
+        "processor_name": "renaming",
+        "output_path": null,
+        "what_changed": "Standardized snake_case name proposed: 'construction_building_scene.png' (compliance: 99.0%)",
+        "confidence": 99.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "suggested_filename": "construction_building_scene.png",
+          "original_filename": "construction_building_scene_background_04.png",
+          "format_compliance": 99.0
+        },
+        "success": true,
+        "error_message": ""
+      }
+    },
+    "confidence_breakdown": {
+      "dedupe": 97.0,
+      "classification": 88.6,
+      "text_cleanup": 76.0,
+      "validate": 100.0,
+      "renaming": 99.0
+    },
+    "status": "completed"
+  },
+  {
+    "asset_id": 51,
+    "filename": "Gemini_Generated_Image_7jtpcj7jtpcj7jtp.png",
+    "current_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\Gemini_Generated_Image_7jtpcj7jtpcj7jtp_trimmed_12.png",
+    "verdict": "NEEDS_REVIEW",
+    "confidence": 73.1,
+    "quality_score": 85.1,
+    "active_risk_flags": [
+      "classification_needs_review",
+      "verdict_needs_review"
+    ],
+    "warnings": [],
+    "prompt_fix": "",
+    "step_results": {
+      "dedupe": {
+        "processor_name": "dedupe",
+        "output_path": null,
+        "what_changed": "Unique asset verified (integrity OK, no duplicates)",
+        "confidence": 99.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "sha256": "b01611624a9263fac53d112f05906605f7ffbd2d70375ed89ef164fe560b63ac",
+          "dhash": "183970e812921871"
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "classification": {
+        "processor_name": "classification",
+        "output_path": null,
+        "what_changed": "Category: other | Composition: single_object | Signals: [std=5.9, q_unif=0.92, comps=0] | Uncertain",
+        "confidence": 68.6,
+        "warnings": [],
+        "recommended_verdict": "NEEDS_REVIEW",
+        "metadata": {
+          "main_category": "other",
+          "composition_type": "single_object",
+          "has_transparency": true,
+          "border_std": 5.932373846222945,
+          "border_mean": 254.1787704717673,
+          "q_uniformity": 0.92,
+          "component_count": 0,
+          "aspect_ratio": 1.8,
+          "uncertain_classification": true,
+          "scores": {
+            "background_scene": 0.29,
+            "single_object": 0.43,
+            "multiple_objects": 0.4,
+            "sprite_sheet": 0.1
+          }
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "text_cleanup": {
+        "processor_name": "text_cleanup",
+        "output_path": null,
+        "what_changed": "Detection complete: 0 confirmed text detected (0 glyph-only candidates logged; non-blocking)",
+        "confidence": 95.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "glyph_only_count": 0,
+          "glyph_crops": []
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "edge_cleanup": {
+        "processor_name": "edge_cleanup",
+        "output_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\Gemini_Generated_Image_7jtpcj7jtpcj7jtp_trimmed_12.png",
+        "what_changed": "Cleaned halo pixels and trimmed margins from 2631\u00d71460 to 2631\u00d71460 (8px padding, cleanliness: 100.0%)",
+        "confidence": 100.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "new_width": 2631,
+          "new_height": 1460,
+          "trimmed_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\Gemini_Generated_Image_7jtpcj7jtpcj7jtp_trimmed_12.png",
+          "padding": 8,
+          "boundary_cleanliness": 1.0
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "validate": {
+        "processor_name": "validate",
+        "output_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\Gemini_Generated_Image_7jtpcj7jtpcj7jtp_trimmed_12.png",
+        "what_changed": "All quality checks passed: clean, sharp, valid RGBA",
+        "confidence": 100.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "width": 2631,
+          "height": 1460,
+          "blur_score": 1895.0,
+          "has_transparency": true,
+          "residual_evaluations": []
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "renaming": {
+        "processor_name": "renaming",
+        "output_path": null,
+        "what_changed": "Standardized snake_case name proposed: 'construction_building_scene.png' (compliance: 99.0%)",
+        "confidence": 99.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "suggested_filename": "construction_building_scene.png",
+          "original_filename": "Gemini_Generated_Image_7jtpcj7jtpcj7jtp.png",
+          "format_compliance": 99.0
+        },
+        "success": true,
+        "error_message": ""
+      }
+    },
+    "confidence_breakdown": {
+      "dedupe": 99.0,
+      "classification": 68.6,
+      "text_cleanup": 95.0,
+      "edge_cleanup": 100.0,
+      "validate": 100.0,
+      "renaming": 99.0
+    },
+    "status": "completed"
+  },
+  {
+    "asset_id": 52,
+    "filename": "Gemini_Generated_Image_7oyv1t7oyv1t7oyv (1).png",
+    "current_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\Gemini_Generated_Image_7oyv1t7oyv1t7oyv (1)_trimmed_09.png",
+    "verdict": "SPLIT_COMPLETE",
+    "confidence": 92.5,
+    "quality_score": 87.7,
+    "active_risk_flags": [],
+    "warnings": [
+      "Discarded 8 tiny fragments (min-size/aspect/banner filter)"
+    ],
+    "prompt_fix": "",
+    "step_results": {
+      "dedupe": {
+        "processor_name": "dedupe",
+        "output_path": null,
+        "what_changed": "Unique asset verified (integrity OK, no duplicates)",
+        "confidence": 99.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "sha256": "621f992d8909dd47cc29144d242d65a541f991ea1a0137ecfbe9bc102f18defb",
+          "dhash": "90d7d7d750a3e3a3"
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "classification": {
+        "processor_name": "classification",
+        "output_path": null,
+        "what_changed": "Category: other | Composition: multiple_objects | Signals: [std=6.8, q_unif=0.93, comps=16] | Definitive",
+        "confidence": 95.8,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "main_category": "other",
+          "composition_type": "multiple_objects",
+          "has_transparency": true,
+          "border_std": 6.822673503890962,
+          "border_mean": 253.9023733790066,
+          "q_uniformity": 0.93,
+          "component_count": 16,
+          "aspect_ratio": 1.8,
+          "uncertain_classification": false,
+          "scores": {
+            "background_scene": 0.3,
+            "single_object": 0.39,
+            "multiple_objects": 0.87,
+            "sprite_sheet": 0.1
+          }
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "text_cleanup": {
+        "processor_name": "text_cleanup",
+        "output_path": null,
+        "what_changed": "Detection complete: 0 confirmed text detected (0 glyph-only candidates logged; non-blocking)",
+        "confidence": 95.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "glyph_only_count": 0,
+          "glyph_crops": []
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "splitter": {
+        "processor_name": "splitter",
+        "output_path": null,
+        "what_changed": "Split collection into 8 child assets in Gemini_Generated_Image_7oyv1t7oyv1t7oyv (1)/ (8 fragments discarded). All cutouts processed through BG removal & validation.",
+        "confidence": 90.1,
+        "warnings": [
+          "Discarded 8 tiny fragments (min-size/aspect/banner filter)"
+        ],
+        "recommended_verdict": "SPLIT_COMPLETE",
+        "metadata": {
+          "components_count": 8,
+          "discarded_fragments": 8,
+          "output_dir": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\split\\Gemini_Generated_Image_7oyv1t7oyv1t7oyv (1)",
+          "child_assets": [
+            {
+              "index": 1,
+              "child_id": 1261,
+              "raw_cutout_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\split\\Gemini_Generated_Image_7oyv1t7oyv1t7oyv (1)\\Gemini_Generated_Image_7oyv1t7oyv1t7oyv (1)_item_01.png",
+              "final_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\Gemini_Generated_Image_7oyv1t7oyv1t7oyv (1)_item_01_trimmed_15.png",
+              "width": 308,
+              "height": 714,
+              "is_white_bg": true,
+              "bg_removed": true,
+              "verdict": "GAME_READY",
+              "confidence": 89.5,
+              "suggested_name": "Gemini_Generated_Image_7oyv1t7oyv1t7oyv (1)_cutout_01.png",
+              "signals": {
+                "sharpness": 2043.6,
+                "alpha_purity": 0.93,
+                "solidity": 0.75,
+                "fill": 0.59
+              }
+            },
+            {
+              "index": 2,
+              "child_id": 1262,
+              "raw_cutout_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\split\\Gemini_Generated_Image_7oyv1t7oyv1t7oyv (1)\\Gemini_Generated_Image_7oyv1t7oyv1t7oyv (1)_item_02.png",
+              "final_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\Gemini_Generated_Image_7oyv1t7oyv1t7oyv (1)_item_02_trimmed_15.png",
+              "width": 305,
+              "height": 710,
+              "is_white_bg": true,
+              "bg_removed": true,
+              "verdict": "GAME_READY",
+              "confidence": 89.6,
+              "suggested_name": "Gemini_Generated_Image_7oyv1t7oyv1t7oyv (1)_cutout_02.png",
+              "signals": {
+                "sharpness": 1774.5,
+                "alpha_purity": 0.93,
+                "solidity": 0.76,
+                "fill": 0.59
+              }
+            },
+            {
+              "index": 3,
+              "child_id": 1263,
+              "raw_cutout_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\split\\Gemini_Generated_Image_7oyv1t7oyv1t7oyv (1)\\Gemini_Generated_Image_7oyv1t7oyv1t7oyv (1)_item_03.png",
+              "final_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\Gemini_Generated_Image_7oyv1t7oyv1t7oyv (1)_item_03_trimmed_15.png",
+              "width": 289,
+              "height": 712,
+              "is_white_bg": true,
+              "bg_removed": true,
+              "verdict": "GAME_READY",
+              "confidence": 90.6,
+              "suggested_name": "Gemini_Generated_Image_7oyv1t7oyv1t7oyv (1)_cutout_03.png",
+              "signals": {
+                "sharpness": 1951.5,
+                "alpha_purity": 0.95,
+                "solidity": 0.78,
+                "fill": 0.59
+              }
+            },
+            {
+              "index": 4,
+              "child_id": 1264,
+              "raw_cutout_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\split\\Gemini_Generated_Image_7oyv1t7oyv1t7oyv (1)\\Gemini_Generated_Image_7oyv1t7oyv1t7oyv (1)_item_04.png",
+              "final_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\Gemini_Generated_Image_7oyv1t7oyv1t7oyv (1)_item_04_trimmed_15.png",
+              "width": 284,
+              "height": 708,
+              "is_white_bg": true,
+              "bg_removed": true,
+              "verdict": "GAME_READY",
+              "confidence": 90.6,
+              "suggested_name": "Gemini_Generated_Image_7oyv1t7oyv1t7oyv (1)_cutout_04.png",
+              "signals": {
+                "sharpness": 1817.9,
+                "alpha_purity": 0.95,
+                "solidity": 0.78,
+                "fill": 0.59
+              }
+            },
+            {
+              "index": 5,
+              "child_id": 1265,
+              "raw_cutout_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\split\\Gemini_Generated_Image_7oyv1t7oyv1t7oyv (1)\\Gemini_Generated_Image_7oyv1t7oyv1t7oyv (1)_item_05.png",
+              "final_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\Gemini_Generated_Image_7oyv1t7oyv1t7oyv (1)_item_05_trimmed_15.png",
+              "width": 304,
+              "height": 684,
+              "is_white_bg": true,
+              "bg_removed": true,
+              "verdict": "GAME_READY",
+              "confidence": 90.0,
+              "suggested_name": "Gemini_Generated_Image_7oyv1t7oyv1t7oyv (1)_cutout_05.png",
+              "signals": {
+                "sharpness": 2342.4,
+                "alpha_purity": 0.92,
+                "solidity": 0.78,
+                "fill": 0.61
+              }
+            },
+            {
+              "index": 6,
+              "child_id": 1266,
+              "raw_cutout_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\split\\Gemini_Generated_Image_7oyv1t7oyv1t7oyv (1)\\Gemini_Generated_Image_7oyv1t7oyv1t7oyv (1)_item_06.png",
+              "final_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\Gemini_Generated_Image_7oyv1t7oyv1t7oyv (1)_item_06_trimmed_15.png",
+              "width": 296,
+              "height": 683,
+              "is_white_bg": true,
+              "bg_removed": true,
+              "verdict": "GAME_READY",
+              "confidence": 90.4,
+              "suggested_name": "Gemini_Generated_Image_7oyv1t7oyv1t7oyv (1)_cutout_06.png",
+              "signals": {
+                "sharpness": 1930.0,
+                "alpha_purity": 0.93,
+                "solidity": 0.8,
+                "fill": 0.61
+              }
+            },
+            {
+              "index": 7,
+              "child_id": 1267,
+              "raw_cutout_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\split\\Gemini_Generated_Image_7oyv1t7oyv1t7oyv (1)\\Gemini_Generated_Image_7oyv1t7oyv1t7oyv (1)_item_07.png",
+              "final_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\Gemini_Generated_Image_7oyv1t7oyv1t7oyv (1)_item_07_trimmed_15.png",
+              "width": 307,
+              "height": 684,
+              "is_white_bg": true,
+              "bg_removed": true,
+              "verdict": "GAME_READY",
+              "confidence": 90.0,
+              "suggested_name": "Gemini_Generated_Image_7oyv1t7oyv1t7oyv (1)_cutout_07.png",
+              "signals": {
+                "sharpness": 2384.5,
+                "alpha_purity": 0.92,
+                "solidity": 0.78,
+                "fill": 0.61
+              }
+            },
+            {
+              "index": 8,
+              "child_id": 1268,
+              "raw_cutout_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\split\\Gemini_Generated_Image_7oyv1t7oyv1t7oyv (1)\\Gemini_Generated_Image_7oyv1t7oyv1t7oyv (1)_item_08.png",
+              "final_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\Gemini_Generated_Image_7oyv1t7oyv1t7oyv (1)_item_08_trimmed_15.png",
+              "width": 302,
+              "height": 684,
+              "is_white_bg": true,
+              "bg_removed": true,
+              "verdict": "GAME_READY",
+              "confidence": 90.5,
+              "suggested_name": "Gemini_Generated_Image_7oyv1t7oyv1t7oyv (1)_cutout_08.png",
+              "signals": {
+                "sharpness": 2004.2,
+                "alpha_purity": 0.93,
+                "solidity": 0.8,
+                "fill": 0.61
+              }
+            }
+          ]
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "validate": {
+        "processor_name": "validate",
+        "output_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\Gemini_Generated_Image_7oyv1t7oyv1t7oyv (1)_trimmed_09.png",
+        "what_changed": "All quality checks passed: clean, sharp, valid RGBA",
+        "confidence": 100.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "width": 2625,
+          "height": 1462,
+          "blur_score": 1634.4,
+          "has_transparency": true,
+          "residual_evaluations": []
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "renaming": {
+        "processor_name": "renaming",
+        "output_path": null,
+        "what_changed": "Standardized snake_case name proposed: 'construction_building_scene.png' (compliance: 99.0%)",
+        "confidence": 99.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "suggested_filename": "construction_building_scene.png",
+          "original_filename": "Gemini_Generated_Image_7oyv1t7oyv1t7oyv (1).png",
+          "format_compliance": 99.0
+        },
+        "success": true,
+        "error_message": ""
+      }
+    },
+    "confidence_breakdown": {
+      "dedupe": 99.0,
+      "classification": 95.8,
+      "text_cleanup": 95.0,
+      "splitter": 90.1,
+      "validate": 100.0,
+      "renaming": 99.0
+    },
+    "status": "completed"
+  },
+  {
+    "asset_id": 53,
+    "filename": "Gemini_Generated_Image_7oyv1t7oyv1t7oyv.png",
+    "current_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\Gemini_Generated_Image_7oyv1t7oyv1t7oyv_trimmed_09.png",
+    "verdict": "SPLIT_COMPLETE",
+    "confidence": 92.5,
+    "quality_score": 87.7,
+    "active_risk_flags": [],
+    "warnings": [
+      "Discarded 8 tiny fragments (min-size/aspect/banner filter)"
+    ],
+    "prompt_fix": "",
+    "step_results": {
+      "dedupe": {
+        "processor_name": "dedupe",
+        "output_path": null,
+        "what_changed": "Unique asset verified (integrity OK, no duplicates)",
+        "confidence": 99.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "sha256": "791500af53160f1052e3ac324c9edf5ba983efafc6f9185b48f736cbbb576cbc",
+          "dhash": "56301030521010b0"
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "classification": {
+        "processor_name": "classification",
+        "output_path": null,
+        "what_changed": "Category: other | Composition: multiple_objects | Signals: [std=7.2, q_unif=0.94, comps=16] | Definitive",
+        "confidence": 95.9,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "main_category": "other",
+          "composition_type": "multiple_objects",
+          "has_transparency": true,
+          "border_std": 7.245923544136577,
+          "border_mean": 253.69736842105263,
+          "q_uniformity": 0.94,
+          "component_count": 16,
+          "aspect_ratio": 1.78,
+          "uncertain_classification": false,
+          "scores": {
+            "background_scene": 0.31,
+            "single_object": 0.37,
+            "multiple_objects": 0.86,
+            "sprite_sheet": 0.1
+          }
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "text_cleanup": {
+        "processor_name": "text_cleanup",
+        "output_path": null,
+        "what_changed": "Detection complete: 0 confirmed text detected (0 glyph-only candidates logged; non-blocking)",
+        "confidence": 95.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "glyph_only_count": 0,
+          "glyph_crops": []
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "splitter": {
+        "processor_name": "splitter",
+        "output_path": null,
+        "what_changed": "Split collection into 8 child assets in Gemini_Generated_Image_7oyv1t7oyv1t7oyv/ (8 fragments discarded). All cutouts processed through BG removal & validation.",
+        "confidence": 90.0,
+        "warnings": [
+          "Discarded 8 tiny fragments (min-size/aspect/banner filter)"
+        ],
+        "recommended_verdict": "SPLIT_COMPLETE",
+        "metadata": {
+          "components_count": 8,
+          "discarded_fragments": 8,
+          "output_dir": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\split\\Gemini_Generated_Image_7oyv1t7oyv1t7oyv",
+          "child_assets": [
+            {
+              "index": 1,
+              "child_id": 1269,
+              "raw_cutout_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\split\\Gemini_Generated_Image_7oyv1t7oyv1t7oyv\\Gemini_Generated_Image_7oyv1t7oyv1t7oyv_item_01.png",
+              "final_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\Gemini_Generated_Image_7oyv1t7oyv1t7oyv_item_01_trimmed_14.png",
+              "width": 296,
+              "height": 712,
+              "is_white_bg": true,
+              "bg_removed": true,
+              "verdict": "GAME_READY",
+              "confidence": 89.5,
+              "suggested_name": "Gemini_Generated_Image_7oyv1t7oyv1t7oyv_cutout_01.png",
+              "signals": {
+                "sharpness": 2138.6,
+                "alpha_purity": 0.93,
+                "solidity": 0.76,
+                "fill": 0.59
+              }
+            },
+            {
+              "index": 2,
+              "child_id": 1270,
+              "raw_cutout_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\split\\Gemini_Generated_Image_7oyv1t7oyv1t7oyv\\Gemini_Generated_Image_7oyv1t7oyv1t7oyv_item_02.png",
+              "final_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\Gemini_Generated_Image_7oyv1t7oyv1t7oyv_item_02_trimmed_14.png",
+              "width": 294,
+              "height": 707,
+              "is_white_bg": true,
+              "bg_removed": true,
+              "verdict": "GAME_READY",
+              "confidence": 89.9,
+              "suggested_name": "Gemini_Generated_Image_7oyv1t7oyv1t7oyv_cutout_02.png",
+              "signals": {
+                "sharpness": 1891.9,
+                "alpha_purity": 0.93,
+                "solidity": 0.77,
+                "fill": 0.6
+              }
+            },
+            {
+              "index": 3,
+              "child_id": 1271,
+              "raw_cutout_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\split\\Gemini_Generated_Image_7oyv1t7oyv1t7oyv\\Gemini_Generated_Image_7oyv1t7oyv1t7oyv_item_03.png",
+              "final_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\Gemini_Generated_Image_7oyv1t7oyv1t7oyv_item_03_trimmed_14.png",
+              "width": 297,
+              "height": 710,
+              "is_white_bg": true,
+              "bg_removed": true,
+              "verdict": "GAME_READY",
+              "confidence": 89.7,
+              "suggested_name": "Gemini_Generated_Image_7oyv1t7oyv1t7oyv_cutout_03.png",
+              "signals": {
+                "sharpness": 2268.4,
+                "alpha_purity": 0.93,
+                "solidity": 0.76,
+                "fill": 0.59
+              }
+            },
+            {
+              "index": 4,
+              "child_id": 1272,
+              "raw_cutout_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\split\\Gemini_Generated_Image_7oyv1t7oyv1t7oyv\\Gemini_Generated_Image_7oyv1t7oyv1t7oyv_item_04.png",
+              "final_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\Gemini_Generated_Image_7oyv1t7oyv1t7oyv_item_04_trimmed_14.png",
+              "width": 294,
+              "height": 710,
+              "is_white_bg": true,
+              "bg_removed": true,
+              "verdict": "GAME_READY",
+              "confidence": 90.1,
+              "suggested_name": "Gemini_Generated_Image_7oyv1t7oyv1t7oyv_cutout_04.png",
+              "signals": {
+                "sharpness": 2008.9,
+                "alpha_purity": 0.93,
+                "solidity": 0.77,
+                "fill": 0.6
+              }
+            },
+            {
+              "index": 5,
+              "child_id": 1273,
+              "raw_cutout_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\split\\Gemini_Generated_Image_7oyv1t7oyv1t7oyv\\Gemini_Generated_Image_7oyv1t7oyv1t7oyv_item_05.png",
+              "final_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\Gemini_Generated_Image_7oyv1t7oyv1t7oyv_item_05_trimmed_14.png",
+              "width": 289,
+              "height": 705,
+              "is_white_bg": true,
+              "bg_removed": true,
+              "verdict": "GAME_READY",
+              "confidence": 89.8,
+              "suggested_name": "Gemini_Generated_Image_7oyv1t7oyv1t7oyv_cutout_05.png",
+              "signals": {
+                "sharpness": 2240.6,
+                "alpha_purity": 0.93,
+                "solidity": 0.77,
+                "fill": 0.6
+              }
+            },
+            {
+              "index": 6,
+              "child_id": 1274,
+              "raw_cutout_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\split\\Gemini_Generated_Image_7oyv1t7oyv1t7oyv\\Gemini_Generated_Image_7oyv1t7oyv1t7oyv_item_06.png",
+              "final_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\Gemini_Generated_Image_7oyv1t7oyv1t7oyv_item_06_trimmed_14.png",
+              "width": 289,
+              "height": 704,
+              "is_white_bg": true,
+              "bg_removed": true,
+              "verdict": "GAME_READY",
+              "confidence": 90.4,
+              "suggested_name": "Gemini_Generated_Image_7oyv1t7oyv1t7oyv_cutout_06.png",
+              "signals": {
+                "sharpness": 1949.1,
+                "alpha_purity": 0.93,
+                "solidity": 0.79,
+                "fill": 0.61
+              }
+            },
+            {
+              "index": 7,
+              "child_id": 1275,
+              "raw_cutout_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\split\\Gemini_Generated_Image_7oyv1t7oyv1t7oyv\\Gemini_Generated_Image_7oyv1t7oyv1t7oyv_item_07.png",
+              "final_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\Gemini_Generated_Image_7oyv1t7oyv1t7oyv_item_07_trimmed_14.png",
+              "width": 292,
+              "height": 705,
+              "is_white_bg": true,
+              "bg_removed": true,
+              "verdict": "GAME_READY",
+              "confidence": 90.2,
+              "suggested_name": "Gemini_Generated_Image_7oyv1t7oyv1t7oyv_cutout_07.png",
+              "signals": {
+                "sharpness": 2112.8,
+                "alpha_purity": 0.93,
+                "solidity": 0.77,
+                "fill": 0.61
+              }
+            },
+            {
+              "index": 8,
+              "child_id": 1276,
+              "raw_cutout_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\split\\Gemini_Generated_Image_7oyv1t7oyv1t7oyv\\Gemini_Generated_Image_7oyv1t7oyv1t7oyv_item_08.png",
+              "final_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\Gemini_Generated_Image_7oyv1t7oyv1t7oyv_item_08_trimmed_14.png",
+              "width": 290,
+              "height": 704,
+              "is_white_bg": true,
+              "bg_removed": true,
+              "verdict": "GAME_READY",
+              "confidence": 90.7,
+              "suggested_name": "Gemini_Generated_Image_7oyv1t7oyv1t7oyv_cutout_08.png",
+              "signals": {
+                "sharpness": 1893.9,
+                "alpha_purity": 0.93,
+                "solidity": 0.8,
+                "fill": 0.62
+              }
+            }
+          ]
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "validate": {
+        "processor_name": "validate",
+        "output_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\Gemini_Generated_Image_7oyv1t7oyv1t7oyv_trimmed_09.png",
+        "what_changed": "All quality checks passed: clean, sharp, valid RGBA",
+        "confidence": 100.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "width": 2614,
+          "height": 1471,
+          "blur_score": 1643.8,
+          "has_transparency": true,
+          "residual_evaluations": []
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "renaming": {
+        "processor_name": "renaming",
+        "output_path": null,
+        "what_changed": "Standardized snake_case name proposed: 'construction_building_scene.png' (compliance: 99.0%)",
+        "confidence": 99.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "suggested_filename": "construction_building_scene.png",
+          "original_filename": "Gemini_Generated_Image_7oyv1t7oyv1t7oyv.png",
+          "format_compliance": 99.0
+        },
+        "success": true,
+        "error_message": ""
+      }
+    },
+    "confidence_breakdown": {
+      "dedupe": 99.0,
+      "classification": 95.9,
+      "text_cleanup": 95.0,
+      "splitter": 90.0,
+      "validate": 100.0,
+      "renaming": 99.0
+    },
+    "status": "completed"
+  },
+  {
+    "asset_id": 54,
+    "filename": "Gemini_Generated_Image_84bky384bky384bk.png",
+    "current_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\Gemini_Generated_Image_84bky384bky384bk_trimmed_12.png",
+    "verdict": "NEEDS_REVIEW",
+    "confidence": 49.4,
+    "quality_score": 87.4,
+    "active_risk_flags": [
+      "classification_needs_review",
+      "text_machine_edge_overlap",
+      "text_cleanup_needs_review",
+      "verdict_needs_review"
+    ],
+    "warnings": [
+      "OCR-confirmed text 'T114' overlaps machine structural edge; preserved for review"
+    ],
+    "prompt_fix": "",
+    "step_results": {
+      "dedupe": {
+        "processor_name": "dedupe",
+        "output_path": null,
+        "what_changed": "Unique asset verified (integrity OK, no duplicates)",
+        "confidence": 99.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "sha256": "a4b4f4fcff2cbbc9824ff1b63e02f6b7f8a43f00f05feeaea9a791ef80ac59a8",
+          "dhash": "28684d55a294cee6"
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "classification": {
+        "processor_name": "classification",
+        "output_path": null,
+        "what_changed": "Category: other | Composition: single_object | Signals: [std=13.7, q_unif=0.75, comps=1] | Uncertain",
+        "confidence": 70.8,
+        "warnings": [],
+        "recommended_verdict": "NEEDS_REVIEW",
+        "metadata": {
+          "main_category": "other",
+          "composition_type": "single_object",
+          "has_transparency": true,
+          "border_std": 13.699402040832837,
+          "border_mean": 194.86893434823978,
+          "q_uniformity": 0.75,
+          "component_count": 1,
+          "aspect_ratio": 1.84,
+          "uncertain_classification": true,
+          "scores": {
+            "background_scene": 0.44,
+            "single_object": 0.55,
+            "multiple_objects": 0.14,
+            "sprite_sheet": 0.1
+          }
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "text_cleanup": {
+        "processor_name": "text_cleanup",
+        "output_path": null,
+        "what_changed": "OCR-confirmed text overlapping machine edge (4 region(s)); inpaint aborted to protect machinery, routed to review",
+        "confidence": 62.0,
+        "warnings": [
+          "OCR-confirmed text 'T114' overlaps machine structural edge; preserved for review"
+        ],
+        "recommended_verdict": "NEEDS_REVIEW",
+        "metadata": {
+          "edge_overlapping_regions": 4,
+          "crops": [
+            "reports\\validation\\text_edge_review\\Gemini_Generated_Image_84bky384bky384bk_edge_overlap_1.png",
+            "reports\\validation\\text_edge_review\\Gemini_Generated_Image_84bky384bky384bk_edge_overlap_2.png",
+            "reports\\validation\\text_edge_review\\Gemini_Generated_Image_84bky384bky384bk_edge_overlap_3.png",
+            "reports\\validation\\text_edge_review\\Gemini_Generated_Image_84bky384bky384bk_edge_overlap_4.png"
+          ],
+          "active_risk_flag": "text_machine_edge_overlap"
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "edge_cleanup": {
+        "processor_name": "edge_cleanup",
+        "output_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\Gemini_Generated_Image_84bky384bky384bk_trimmed_12.png",
+        "what_changed": "Cleaned halo pixels and trimmed margins from 2724\u00d71480 to 2724\u00d71480 (8px padding, cleanliness: 100.0%)",
+        "confidence": 100.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "new_width": 2724,
+          "new_height": 1480,
+          "trimmed_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\Gemini_Generated_Image_84bky384bky384bk_trimmed_12.png",
+          "padding": 8,
+          "boundary_cleanliness": 1.0
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "validate": {
+        "processor_name": "validate",
+        "output_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\Gemini_Generated_Image_84bky384bky384bk_trimmed_12.png",
+        "what_changed": "All quality checks passed: clean, sharp, valid RGBA",
+        "confidence": 100.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "width": 2724,
+          "height": 1480,
+          "blur_score": 2431.8,
+          "has_transparency": true,
+          "residual_evaluations": []
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "renaming": {
+        "processor_name": "renaming",
+        "output_path": null,
+        "what_changed": "Standardized snake_case name proposed: 'construction_building_scene.png' (compliance: 99.0%)",
+        "confidence": 99.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "suggested_filename": "construction_building_scene.png",
+          "original_filename": "Gemini_Generated_Image_84bky384bky384bk.png",
+          "format_compliance": 99.0
+        },
+        "success": true,
+        "error_message": ""
+      }
+    },
+    "confidence_breakdown": {
+      "dedupe": 99.0,
+      "classification": 70.8,
+      "text_cleanup": 62.0,
+      "edge_cleanup": 100.0,
+      "validate": 100.0,
+      "renaming": 99.0
+    },
+    "status": "completed"
+  },
+  {
+    "asset_id": 55,
+    "filename": "Gemini_Generated_Image_8j4twm8j4twm8j4t (1).png",
+    "current_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\Gemini_Generated_Image_8j4twm8j4twm8j4t (1)_trimmed_09.png",
+    "verdict": "NEEDS_REVIEW",
+    "confidence": 54.5,
+    "quality_score": 86.5,
+    "active_risk_flags": [
+      "text_machine_edge_overlap",
+      "text_cleanup_needs_review",
+      "verdict_needs_review"
+    ],
+    "warnings": [
+      "OCR-confirmed text '24\uff09' overlaps machine structural edge; preserved for review"
+    ],
+    "prompt_fix": "",
+    "step_results": {
+      "dedupe": {
+        "processor_name": "dedupe",
+        "output_path": null,
+        "what_changed": "Unique asset verified (integrity OK, no duplicates)",
+        "confidence": 99.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "sha256": "997603208b33891fac50c2c4b49eeb2c91a9a2f9d20c139d57d875e7791b18cd",
+          "dhash": "4597920060141a98"
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "classification": {
+        "processor_name": "classification",
+        "output_path": null,
+        "what_changed": "Category: other | Composition: multiple_objects | Signals: [std=9.9, q_unif=0.41, comps=7] | Definitive",
+        "confidence": 95.9,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "main_category": "other",
+          "composition_type": "multiple_objects",
+          "has_transparency": true,
+          "border_std": 9.918591221958343,
+          "border_mean": 253.8022136068034,
+          "q_uniformity": 0.41,
+          "component_count": 7,
+          "aspect_ratio": 1.99,
+          "uncertain_classification": false,
+          "scores": {
+            "background_scene": 0.0,
+            "single_object": 0.26,
+            "multiple_objects": 0.77,
+            "sprite_sheet": 0.1
+          }
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "text_cleanup": {
+        "processor_name": "text_cleanup",
+        "output_path": null,
+        "what_changed": "OCR-confirmed text overlapping machine edge (1 region(s)); inpaint aborted to protect machinery, routed to review",
+        "confidence": 74.0,
+        "warnings": [
+          "OCR-confirmed text '24\uff09' overlaps machine structural edge; preserved for review"
+        ],
+        "recommended_verdict": "NEEDS_REVIEW",
+        "metadata": {
+          "edge_overlapping_regions": 1,
+          "crops": [
+            "reports\\validation\\text_edge_review\\Gemini_Generated_Image_8j4twm8j4twm8j4t (1)_edge_overlap_1.png"
+          ],
+          "active_risk_flag": "text_machine_edge_overlap"
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "splitter": {
+        "processor_name": "splitter",
+        "output_path": null,
+        "what_changed": "Split collection into 11 child assets in Gemini_Generated_Image_8j4twm8j4twm8j4t (1)/ (0 fragments discarded). All cutouts processed through BG removal & validation.",
+        "confidence": 91.5,
+        "warnings": [],
+        "recommended_verdict": "SPLIT_COMPLETE",
+        "metadata": {
+          "components_count": 11,
+          "discarded_fragments": 0,
+          "output_dir": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\split\\Gemini_Generated_Image_8j4twm8j4twm8j4t (1)",
+          "child_assets": [
+            {
+              "index": 1,
+              "child_id": 1277,
+              "raw_cutout_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\split\\Gemini_Generated_Image_8j4twm8j4twm8j4t (1)\\Gemini_Generated_Image_8j4twm8j4twm8j4t (1)_item_01.png",
+              "final_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\Gemini_Generated_Image_8j4twm8j4twm8j4t (1)_item_01_trimmed_17.png",
+              "width": 401,
+              "height": 384,
+              "is_white_bg": true,
+              "bg_removed": true,
+              "verdict": "GAME_READY",
+              "confidence": 93.7,
+              "suggested_name": "Gemini_Generated_Image_8j4twm8j4twm8j4t (1)_cutout_01.png",
+              "signals": {
+                "sharpness": 1648.9,
+                "alpha_purity": 0.95,
+                "solidity": 0.85,
+                "fill": 0.7
+              }
+            },
+            {
+              "index": 2,
+              "child_id": 1278,
+              "raw_cutout_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\split\\Gemini_Generated_Image_8j4twm8j4twm8j4t (1)\\Gemini_Generated_Image_8j4twm8j4twm8j4t (1)_item_02.png",
+              "final_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\Gemini_Generated_Image_8j4twm8j4twm8j4t (1)_item_02_trimmed_17.png",
+              "width": 400,
+              "height": 397,
+              "is_white_bg": true,
+              "bg_removed": true,
+              "verdict": "GAME_READY",
+              "confidence": 90.6,
+              "suggested_name": "Gemini_Generated_Image_8j4twm8j4twm8j4t (1)_cutout_02.png",
+              "signals": {
+                "sharpness": 2750.6,
+                "alpha_purity": 0.94,
+                "solidity": 0.78,
+                "fill": 0.62
+              }
+            },
+            {
+              "index": 3,
+              "child_id": 1279,
+              "raw_cutout_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\split\\Gemini_Generated_Image_8j4twm8j4twm8j4t (1)\\Gemini_Generated_Image_8j4twm8j4twm8j4t (1)_item_03.png",
+              "final_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\Gemini_Generated_Image_8j4twm8j4twm8j4t (1)_item_03_trimmed_17.png",
+              "width": 383,
+              "height": 355,
+              "is_white_bg": true,
+              "bg_removed": true,
+              "verdict": "GAME_READY",
+              "confidence": 96.9,
+              "suggested_name": "Gemini_Generated_Image_8j4twm8j4twm8j4t (1)_cutout_03.png",
+              "signals": {
+                "sharpness": 1640.0,
+                "alpha_purity": 0.97,
+                "solidity": 0.96,
+                "fill": 0.76
+              }
+            },
+            {
+              "index": 4,
+              "child_id": 1280,
+              "raw_cutout_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\split\\Gemini_Generated_Image_8j4twm8j4twm8j4t (1)\\Gemini_Generated_Image_8j4twm8j4twm8j4t (1)_item_04.png",
+              "final_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\Gemini_Generated_Image_8j4twm8j4twm8j4t (1)_item_04_trimmed_17.png",
+              "width": 341,
+              "height": 279,
+              "is_white_bg": true,
+              "bg_removed": true,
+              "verdict": "GAME_READY",
+              "confidence": 98.0,
+              "suggested_name": "Gemini_Generated_Image_8j4twm8j4twm8j4t (1)_cutout_04.png",
+              "signals": {
+                "sharpness": 1678.7,
+                "alpha_purity": 0.96,
+                "solidity": 0.96,
+                "fill": 0.83
+              }
+            },
+            {
+              "index": 5,
+              "child_id": 1281,
+              "raw_cutout_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\split\\Gemini_Generated_Image_8j4twm8j4twm8j4t (1)\\Gemini_Generated_Image_8j4twm8j4twm8j4t (1)_item_05.png",
+              "final_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\Gemini_Generated_Image_8j4twm8j4twm8j4t (1)_item_05_trimmed_17.png",
+              "width": 339,
+              "height": 277,
+              "is_white_bg": true,
+              "bg_removed": true,
+              "verdict": "GAME_READY",
+              "confidence": 98.2,
+              "suggested_name": "Gemini_Generated_Image_8j4twm8j4twm8j4t (1)_cutout_05.png",
+              "signals": {
+                "sharpness": 1697.7,
+                "alpha_purity": 0.96,
+                "solidity": 0.97,
+                "fill": 0.84
+              }
+            },
+            {
+              "index": 6,
+              "child_id": 1282,
+              "raw_cutout_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\split\\Gemini_Generated_Image_8j4twm8j4twm8j4t (1)\\Gemini_Generated_Image_8j4twm8j4twm8j4t (1)_item_06.png",
+              "final_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\Gemini_Generated_Image_8j4twm8j4twm8j4t (1)_item_06_trimmed_17.png",
+              "width": 423,
+              "height": 180,
+              "is_white_bg": true,
+              "bg_removed": true,
+              "verdict": "GAME_READY",
+              "confidence": 92.9,
+              "suggested_name": "Gemini_Generated_Image_8j4twm8j4twm8j4t (1)_cutout_06.png",
+              "signals": {
+                "sharpness": 2990.4,
+                "alpha_purity": 0.93,
+                "solidity": 0.89,
+                "fill": 0.66
+              }
+            },
+            {
+              "index": 7,
+              "child_id": 1283,
+              "raw_cutout_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\split\\Gemini_Generated_Image_8j4twm8j4twm8j4t (1)\\Gemini_Generated_Image_8j4twm8j4twm8j4t (1)_item_07.png",
+              "final_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\Gemini_Generated_Image_8j4twm8j4twm8j4t (1)_item_07_trimmed_17.png",
+              "width": 484,
+              "height": 502,
+              "is_white_bg": true,
+              "bg_removed": true,
+              "verdict": "GAME_READY",
+              "confidence": 88.6,
+              "suggested_name": "Gemini_Generated_Image_8j4twm8j4twm8j4t (1)_cutout_07.png",
+              "signals": {
+                "sharpness": 1212.5,
+                "alpha_purity": 0.94,
+                "solidity": 0.78,
+                "fill": 0.49
+              }
+            },
+            {
+              "index": 8,
+              "child_id": 1284,
+              "raw_cutout_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\split\\Gemini_Generated_Image_8j4twm8j4twm8j4t (1)\\Gemini_Generated_Image_8j4twm8j4twm8j4t (1)_item_08.png",
+              "final_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\Gemini_Generated_Image_8j4twm8j4twm8j4t (1)_item_08_trimmed_17.png",
+              "width": 416,
+              "height": 261,
+              "is_white_bg": true,
+              "bg_removed": true,
+              "verdict": "GAME_READY",
+              "confidence": 91.8,
+              "suggested_name": "Gemini_Generated_Image_8j4twm8j4twm8j4t (1)_cutout_08.png",
+              "signals": {
+                "sharpness": 1246.5,
+                "alpha_purity": 0.95,
+                "solidity": 0.86,
+                "fill": 0.59
+              }
+            },
+            {
+              "index": 9,
+              "child_id": 1285,
+              "raw_cutout_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\split\\Gemini_Generated_Image_8j4twm8j4twm8j4t (1)\\Gemini_Generated_Image_8j4twm8j4twm8j4t (1)_item_09.png",
+              "final_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\Gemini_Generated_Image_8j4twm8j4twm8j4t (1)_item_09_trimmed_17.png",
+              "width": 287,
+              "height": 251,
+              "is_white_bg": true,
+              "bg_removed": true,
+              "verdict": "GAME_READY",
+              "confidence": 78.6,
+              "suggested_name": "Gemini_Generated_Image_8j4twm8j4twm8j4t (1)_cutout_09.png",
+              "signals": {
+                "sharpness": 2194.1,
+                "alpha_purity": 0.9,
+                "solidity": 0.4,
+                "fill": 0.3
+              }
+            },
+            {
+              "index": 10,
+              "child_id": 1286,
+              "raw_cutout_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\split\\Gemini_Generated_Image_8j4twm8j4twm8j4t (1)\\Gemini_Generated_Image_8j4twm8j4twm8j4t (1)_item_10.png",
+              "final_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\Gemini_Generated_Image_8j4twm8j4twm8j4t (1)_item_10_trimmed_17.png",
+              "width": 327,
+              "height": 206,
+              "is_white_bg": true,
+              "bg_removed": true,
+              "verdict": "GAME_READY",
+              "confidence": 88.4,
+              "suggested_name": "Gemini_Generated_Image_8j4twm8j4twm8j4t (1)_cutout_10.png",
+              "signals": {
+                "sharpness": 1672.9,
+                "alpha_purity": 0.93,
+                "solidity": 0.98,
+                "fill": 0.15
+              }
+            },
+            {
+              "index": 11,
+              "child_id": 1287,
+              "raw_cutout_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\split\\Gemini_Generated_Image_8j4twm8j4twm8j4t (1)\\Gemini_Generated_Image_8j4twm8j4twm8j4t (1)_item_11.png",
+              "final_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\Gemini_Generated_Image_8j4twm8j4twm8j4t (1)_item_11_trimmed_14.png",
+              "width": 368,
+              "height": 209,
+              "is_white_bg": true,
+              "bg_removed": true,
+              "verdict": "GAME_READY",
+              "confidence": 89.3,
+              "suggested_name": "Gemini_Generated_Image_8j4twm8j4twm8j4t (1)_cutout_11.png",
+              "signals": {
+                "sharpness": 1758.4,
+                "alpha_purity": 0.93,
+                "solidity": 0.8,
+                "fill": 0.54
+              }
+            }
+          ]
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "validate": {
+        "processor_name": "validate",
+        "output_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\Gemini_Generated_Image_8j4twm8j4twm8j4t (1)_trimmed_09.png",
+        "what_changed": "All quality checks passed: clean, sharp, valid RGBA",
+        "confidence": 100.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "width": 2661,
+          "height": 1337,
+          "blur_score": 897.8,
+          "has_transparency": true,
+          "residual_evaluations": []
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "renaming": {
+        "processor_name": "renaming",
+        "output_path": null,
+        "what_changed": "Standardized snake_case name proposed: 'construction_building_scene.png' (compliance: 99.0%)",
+        "confidence": 99.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "suggested_filename": "construction_building_scene.png",
+          "original_filename": "Gemini_Generated_Image_8j4twm8j4twm8j4t (1).png",
+          "format_compliance": 99.0
+        },
+        "success": true,
+        "error_message": ""
+      }
+    },
+    "confidence_breakdown": {
+      "dedupe": 99.0,
+      "classification": 95.9,
+      "text_cleanup": 74.0,
+      "splitter": 91.5,
+      "validate": 100.0,
+      "renaming": 99.0
+    },
+    "status": "completed"
+  },
+  {
+    "asset_id": 65,
+    "filename": "Gemini_Generated_Image_bp9f73bp9f73bp9f.png",
+    "current_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\Gemini_Generated_Image_bp9f73bp9f73bp9f_trimmed_12.png",
+    "verdict": "GAME_READY",
+    "confidence": 92.0,
+    "quality_score": 87.0,
+    "active_risk_flags": [],
+    "warnings": [],
+    "prompt_fix": "",
+    "step_results": {
+      "dedupe": {
+        "processor_name": "dedupe",
+        "output_path": null,
+        "what_changed": "Unique asset verified (integrity OK, no duplicates)",
+        "confidence": 99.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "sha256": "b96b6f16208df4476b69de446fc9a5d74b1a852bec2361f7514c7b0ea0d19e1e",
+          "dhash": "372d9a171d267a5a"
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "classification": {
+        "processor_name": "classification",
+        "output_path": null,
+        "what_changed": "Category: other | Composition: sprite_sheet | Signals: [std=5.3, q_unif=0.75, comps=11] | Definitive",
+        "confidence": 80.6,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "main_category": "other",
+          "composition_type": "sprite_sheet",
+          "has_transparency": true,
+          "border_std": 5.3335887267949875,
+          "border_mean": 253.88498033431662,
+          "q_uniformity": 0.75,
+          "component_count": 11,
+          "aspect_ratio": 1.89,
+          "uncertain_classification": false,
+          "scores": {
+            "background_scene": 0.07,
+            "single_object": 0.45,
+            "multiple_objects": 0.92,
+            "sprite_sheet": 0.95
+          }
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "text_cleanup": {
+        "processor_name": "text_cleanup",
+        "output_path": null,
+        "what_changed": "Detection complete: 0 confirmed text on protected other/sprite_sheet (0 glyph-only candidates non-blocking)",
+        "confidence": 96.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "glyph_only_count": 0,
+          "glyph_crops": []
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "splitter": {
+        "processor_name": "splitter",
+        "output_path": null,
+        "what_changed": "Sprite sheet detected; preserved intact for sprite editor / animation handling",
+        "confidence": 98.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "composition": "Sprite Sheet",
+          "is_sprite_sheet": true
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "edge_cleanup": {
+        "processor_name": "edge_cleanup",
+        "output_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\Gemini_Generated_Image_bp9f73bp9f73bp9f_trimmed_12.png",
+        "what_changed": "Cleaned halo pixels and trimmed margins from 2662\u00d71406 to 2662\u00d71406 (8px padding, cleanliness: 100.0%)",
+        "confidence": 100.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "new_width": 2662,
+          "new_height": 1406,
+          "trimmed_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\Gemini_Generated_Image_bp9f73bp9f73bp9f_trimmed_12.png",
+          "padding": 8,
+          "boundary_cleanliness": 1.0
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "validate": {
+        "processor_name": "validate",
+        "output_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\Gemini_Generated_Image_bp9f73bp9f73bp9f_trimmed_12.png",
+        "what_changed": "All quality checks passed: clean, sharp, valid RGBA",
+        "confidence": 100.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "width": 2662,
+          "height": 1406,
+          "blur_score": 2949.0,
+          "has_transparency": true,
+          "residual_evaluations": []
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "renaming": {
+        "processor_name": "renaming",
+        "output_path": null,
+        "what_changed": "Standardized snake_case name proposed: 'construction_building_scene.png' (compliance: 99.0%)",
+        "confidence": 99.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "suggested_filename": "construction_building_scene.png",
+          "original_filename": "Gemini_Generated_Image_bp9f73bp9f73bp9f.png",
+          "format_compliance": 99.0
+        },
+        "success": true,
+        "error_message": ""
+      }
+    },
+    "confidence_breakdown": {
+      "dedupe": 99.0,
+      "classification": 80.6,
+      "text_cleanup": 96.0,
+      "splitter": 98.0,
+      "edge_cleanup": 100.0,
+      "validate": 100.0,
+      "renaming": 99.0
+    },
+    "status": "completed"
+  },
+  {
+    "asset_id": 159,
+    "filename": "Gemini_Generated_Image_xq0zzxq0zzxq0zzx (2).png",
+    "current_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\Gemini_Generated_Image_xq0zzxq0zzxq0zzx (2)_trimmed_09.png",
+    "verdict": "NEEDS_REVIEW",
+    "confidence": 76.0,
+    "quality_score": 88.0,
+    "active_risk_flags": [
+      "classification_needs_review",
+      "verdict_needs_review"
+    ],
+    "warnings": [],
+    "prompt_fix": "",
+    "step_results": {
+      "dedupe": {
+        "processor_name": "dedupe",
+        "output_path": null,
+        "what_changed": "Unique asset verified (integrity OK, no duplicates)",
+        "confidence": 99.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "sha256": "1e55840d315a1e27a7002c7e2fa14ec901f6aacaaab7fdfcd73acb233d9bed0d",
+          "dhash": "72f4b5015556b319"
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "classification": {
+        "processor_name": "classification",
+        "output_path": null,
+        "what_changed": "Category: other | Composition: multiple_objects | Signals: [std=22.2, q_unif=0.26, comps=3] | Uncertain",
+        "confidence": 70.6,
+        "warnings": [],
+        "recommended_verdict": "NEEDS_REVIEW",
+        "metadata": {
+          "main_category": "other",
+          "composition_type": "multiple_objects",
+          "has_transparency": true,
+          "border_std": 22.248978502059032,
+          "border_mean": 247.66591708542714,
+          "q_uniformity": 0.26,
+          "component_count": 3,
+          "aspect_ratio": 1.98,
+          "uncertain_classification": true,
+          "scores": {
+            "background_scene": 0.23,
+            "single_object": 0.05,
+            "multiple_objects": 0.33,
+            "sprite_sheet": 0.1
+          }
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "text_cleanup": {
+        "processor_name": "text_cleanup",
+        "output_path": null,
+        "what_changed": "Detection complete: 0 confirmed text detected (0 glyph-only candidates logged; non-blocking)",
+        "confidence": 95.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "glyph_only_count": 0,
+          "glyph_crops": []
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "splitter": {
+        "processor_name": "splitter",
+        "output_path": null,
+        "what_changed": "Sprite sheet detected; preserved intact for sprite editor / animation handling",
+        "confidence": 98.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "composition": "Sprite Sheet",
+          "is_sprite_sheet": true
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "validate": {
+        "processor_name": "validate",
+        "output_path": "C:\\Users\\sk\\Desktop\\construction_asset_processor\\output\\pipeline\\edge_cleanup\\Gemini_Generated_Image_xq0zzxq0zzxq0zzx (2)_trimmed_09.png",
+        "what_changed": "All quality checks passed: clean, sharp, valid RGBA",
+        "confidence": 100.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "width": 2644,
+          "height": 1336,
+          "blur_score": 1085.1,
+          "has_transparency": true,
+          "residual_evaluations": []
+        },
+        "success": true,
+        "error_message": ""
+      },
+      "renaming": {
+        "processor_name": "renaming",
+        "output_path": null,
+        "what_changed": "Standardized snake_case name proposed: 'construction_building_scene.png' (compliance: 99.0%)",
+        "confidence": 99.0,
+        "warnings": [],
+        "recommended_verdict": "GAME_READY",
+        "metadata": {
+          "suggested_filename": "construction_building_scene.png",
+          "original_filename": "Gemini_Generated_Image_xq0zzxq0zzxq0zzx (2).png",
+          "format_compliance": 99.0
+        },
+        "success": true,
+        "error_message": ""
+      }
+    },
+    "confidence_breakdown": {
+      "dedupe": 99.0,
+      "classification": 70.6,
+      "text_cleanup": 95.0,
+      "splitter": 98.0,
+      "validate": 100.0,
+      "renaming": 99.0
+    },
+    "status": "completed"
+  }
+]

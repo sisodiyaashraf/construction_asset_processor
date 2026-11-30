@@ -188,6 +188,7 @@ class TransparencyEngine:
         """
         try:
             input_file = Path(input_path).resolve()
+            out_file = Path(output_path).resolve()
             if not input_file.exists():
                 return False, {}, f"Source file does not exist: {input_file}"
 
@@ -234,12 +235,12 @@ class TransparencyEngine:
             rgba = np.dstack([img_rgb, alpha_channel])
 
             # 6. Save as PNG preserving full dimensions
-            output_path.parent.mkdir(parents=True, exist_ok=True)
+            out_file.parent.mkdir(parents=True, exist_ok=True)
             out_pil = Image.fromarray(rgba)
-            out_pil.save(output_path, format="PNG", optimize=True)
+            out_pil.save(out_file, format="PNG", optimize=True)
 
             # 7. Quality Metrics
-            file_size = output_path.stat().st_size
+            file_size = out_file.stat().st_size
             fg_pixels = np.sum(alpha_channel > 20)
             fg_ratio = fg_pixels / (orig_w * orig_h)
 
@@ -250,7 +251,7 @@ class TransparencyEngine:
                 quality_status = "suspicious"  # Background barely removed
 
             result = {
-                "processed_path": str(output_path.resolve()),
+                "processed_path": str(out_file.resolve()),
                 "processed_width": orig_w,
                 "processed_height": orig_h,
                 "processed_file_size": file_size,
@@ -281,14 +282,15 @@ class TransparencyEngine:
 
         try:
             input_file = Path(input_path).resolve()
+            out_file = Path(output_path).resolve()
             with Image.open(input_file) as img_pil:
                 orig_w, orig_h = img_pil.size
                 out_pil = rembg.remove(img_pil)  # type: ignore
 
-            output_path.parent.mkdir(parents=True, exist_ok=True)
-            out_pil.save(output_path, format="PNG")
+            out_file.parent.mkdir(parents=True, exist_ok=True)
+            out_pil.save(out_file, format="PNG")
 
-            file_size = output_path.stat().st_size
+            file_size = out_file.stat().st_size
             alpha_band = out_pil.split()[-1]
             fg_ratio = np.sum(np.array(alpha_band) > 20) / (orig_w * orig_h)
 
@@ -297,7 +299,7 @@ class TransparencyEngine:
                 quality_status = "suspicious"
 
             result = {
-                "processed_path": str(output_path.resolve()),
+                "processed_path": str(out_file.resolve()),
                 "processed_width": orig_w,
                 "processed_height": orig_h,
                 "processed_file_size": file_size,

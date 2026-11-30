@@ -868,6 +868,25 @@ class DatabaseManager:
                 );
             """)
 
+            # Ground truth calibration table (Pass 6)
+            cursor.execute("""
+                CREATE TABLE IF NOT EXISTS ground_truth (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    asset_id INTEGER NOT NULL,
+                    candidate_type TEXT NOT NULL,
+                    crop_path TEXT NOT NULL,
+                    box_x INTEGER DEFAULT 0,
+                    box_y INTEGER DEFAULT 0,
+                    box_w INTEGER DEFAULT 0,
+                    box_h INTEGER DEFAULT 0,
+                    user_label TEXT NOT NULL,
+                    labeled_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    notes TEXT DEFAULT '',
+                    FOREIGN KEY (asset_id) REFERENCES assets(id) ON DELETE CASCADE
+                );
+            """)
+            cursor.execute("CREATE INDEX IF NOT EXISTS idx_gt_asset ON ground_truth(asset_id);")
+
             # Schema migration for Stage 3, Stage 4, Stage 5 & Stage 6 fields on assets table
             cursor.execute("PRAGMA table_info(assets);")
             existing_cols = {row["name"] for row in cursor.fetchall()}
@@ -3337,6 +3356,85 @@ class DatabaseManager:
                 "overall_agreement_pct": overall_pct,
                 "verdict_breakdown": breakdown,
             }
+
+    def set_ground_truth(
+        self,
+        asset_id: int,
+        has_real_text: Optional[bool] = None,
+        has_real_watermark: Optional[bool] = None,
+        class_correct: Optional[bool] = None,
+        split_count_correct: Optional[bool] = None,
+        notes: str = "",
+    ) -> None:
+        """Store or update ground truth labels for detector precision/recall calibration."""
+        with self.get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute("SELECT * FROM ground_truth WHERE asset_id = ?", (asset_id,))
+            row = cursor.fetchone()
+            if row:
+                t_val = (1 if has_real_text else 0) if has_real_text is not None else row["has_real_text"]
+                w_val = (1 if has_real_watermark else 0) if has_real_watermark is not None else row["has_real_watermark"]
+                c_val = (1 if class_correct else 0) if class_correct is not None else row["class_correct"]
+                s_val = (1 if split_count_correct else 0) if split_count_correct is not None else row["split_count_correct"]
+                n_val = notes if notes else row["notes"]
+                cursor.execute("""
+                    UPDATE ground_truth SET
+                        has_real_text = ?,
+                        has_real_watermark = ?,
+                        class_correct = ?,
+                        split_count_correct = ?,
+                        notes = ?,
+                        labeled_at = CURRENT_TIMESTAMP
+                    WHERE asset_id = ?
+                """, (t_val, w_val, c_val, s_val, n_val, asset_id))
+            else:
+                t_val = 1 if has_real_text else 0
+                w_val = 1 if has_real_watermark else 0
+                c_val = 1 if class_correct else 0
+                s_val = 1 if split_count_correct else 0
+                cursor.execute("""
+                    INSERT INTO ground_truth (asset_id, has_real_text, has_real_watermark, class_correct, split_count_correct, notes)
+                    VALUES (?, ?, ?, ?, ?, ?)
+                """, (asset_id, t_val, w_val, c_val, s_val, notes))
+
+    def get_ground_truth(self, asset_id: int) -> Optional[Dict[str, Any]]:
+        """Retrieve ground truth labels for a specific asset."""
+        with self.get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute("SELECT * FROM ground_truth WHERE asset_id = ?", (asset_id,))
+            row = cursor.fetchone()
+            return dict(row) if row else None
+
+    def get_all_ground_truth(self) -> Dict[int, Dict[str, Any]]:
+        """Retrieve all recorded ground truth labels indexed by asset_id."""
+        with self.get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute("SELECT * FROM ground_truth")
+            rows = cursor.fetchall()
+            return {r["asset_id"]: dict(r) for r in rows}
+
+    def accept_all_children(self, parent_asset_id: int) -> int:
+        """Bulk action: marks all child cutout assets for a parent as approved GAME_READY."""
+        with self.get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute("""
+                UPDATE assets SET
+                    filter_verdict = 'GAME_READY',
+                    filter_user_override = 'GAME_READY',
+                    status = 'approved',
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE parent_asset_id = ?
+            """, (parent_asset_id,))
+            updated = cursor.rowcount
+            # Also update parent to SPLIT_COMPLETE if all children are GAME_READY
+            cursor.execute("""
+                UPDATE assets SET
+                    filter_verdict = 'SPLIT_COMPLETE',
+                    pipeline_status = 'completed',
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE id = ?
+            """, (parent_asset_id,))
+            return updated
 
     def get_extracted_assets(self, source_asset_id: Optional[int] = None) -> List[Dict[str, Any]]:
         """Retrieve extracted assets metadata."""
@@ -5921,6 +6019,76 @@ class DatabaseManager:
                 "duplicates": dup,
                 "unreviewed": unrev,
             }
+
+    def record_candidate_review(
+        self,
+        asset_id: int,
+        candidate_type: str,
+        crop_path: str,
+        user_label: str,
+        box: Tuple[int, int, int, int] = (0, 0, 0, 0),
+        notes: str = "",
+    ) -> Dict[str, Any]:
+        """
+        Record user review choice (real / not_real / skip) in ground_truth table.
+        If user_label is 'not_real', clears the candidate flag.
+        If no active flags remain on the asset, promotes verdict to 'GAME_READY'.
+        """
+        bx, by, bw, bh = box
+        with self.get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute("""
+                INSERT INTO ground_truth (
+                    asset_id, candidate_type, crop_path, box_x, box_y, box_w, box_h, user_label, notes
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+            """, (asset_id, candidate_type, crop_path, bx, by, bw, bh, user_label, notes))
+
+            promoted_to_game_ready = False
+            remaining_flags = 0
+
+            if user_label == "not_real":
+                # Check how many unresolved candidate flags remain for this asset
+                cursor.execute("""
+                    SELECT COUNT(*) as active_count
+                    FROM ground_truth
+                    WHERE asset_id = ? AND user_label = 'real';
+                """, (asset_id,))
+                row = cursor.fetchone()
+                active_real_flags = row["active_count"] if row else 0
+
+                # Check if checkpoint exists and has remaining flags
+                cursor.execute("SELECT verdict, step_results_json FROM pipeline_checkpoints WHERE asset_id = ?;", (asset_id,))
+                cp = cursor.fetchone()
+                if cp and active_real_flags == 0:
+                    cursor.execute("""
+                        UPDATE pipeline_checkpoints
+                        SET verdict = 'GAME_READY', confidence = 95.0, updated_at = CURRENT_TIMESTAMP
+                        WHERE asset_id = ?;
+                    """, (asset_id,))
+                    cursor.execute("""
+                        UPDATE assets
+                        SET filter_verdict = 'GAME_READY', pipeline_status = 'GAME_READY', pipeline_confidence = 95.0
+                        WHERE id = ?;
+                    """, (asset_id,))
+                    promoted_to_game_ready = True
+
+            return {
+                "success": True,
+                "asset_id": asset_id,
+                "user_label": user_label,
+                "promoted_to_game_ready": promoted_to_game_ready,
+                "remaining_flags": remaining_flags,
+            }
+
+    def get_ground_truth_records(self, asset_id: Optional[int] = None) -> List[Dict[str, Any]]:
+        """Fetch all ground truth review records."""
+        with self.get_connection() as conn:
+            cursor = conn.cursor()
+            if asset_id:
+                cursor.execute("SELECT * FROM ground_truth WHERE asset_id = ? ORDER BY labeled_at DESC;", (asset_id,))
+            else:
+                cursor.execute("SELECT * FROM ground_truth ORDER BY labeled_at DESC;")
+            return [dict(r) for r in cursor.fetchall()]
 
 
 # Global database instance

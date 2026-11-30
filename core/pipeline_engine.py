@@ -5,7 +5,7 @@ Executes the unified 9-step pipeline across assets with checkpointing and state 
 
 import logging
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from PySide6.QtCore import QObject, QThread, Signal
 
@@ -23,7 +23,8 @@ class PipelineProfile:
     def __init__(self, name: str = "Balanced"):
         self.name = name
         self.step_settings: Dict[str, Dict[str, Any]] = {}
-        self.disabled_steps: List[str] = []
+        # Watermark cleanup is opt-in per profile (default OFF)
+        self.disabled_steps: List[str] = ["watermark_cleanup"]
 
     def is_step_enabled(self, step_name: str, category: str = "") -> bool:
         if step_name in self.disabled_steps:
@@ -187,9 +188,12 @@ class PipelineEngine:
                 current_path = str(res.output_path)
 
             # Check for classification update
-            if step_name == "classification" and res.metadata.get("category"):
-                category = res.metadata["category"]
-                working_asset["main_category"] = category
+            if step_name == "classification":
+                if res.metadata.get("category"):
+                    category = res.metadata["category"]
+                    working_asset["main_category"] = category
+                if res.metadata.get("composition_type"):
+                    working_asset["composition_type"] = res.metadata["composition_type"]
 
             # Update verdict logic
             if res.recommended_verdict == "REJECTED":
@@ -197,7 +201,11 @@ class PipelineEngine:
             elif res.recommended_verdict == "NEEDS_REGENERATE" and final_verdict != "REJECTED":
                 final_verdict = "NEEDS_REGENERATE"
                 prompt_fix = self._generate_prompt_fix(working_asset, all_warnings)
-            elif res.recommended_verdict == "NEEDS_REVIEW" and final_verdict == "GAME_READY":
+            elif res.recommended_verdict == "DUPLICATE_REVIEW" and final_verdict != "REJECTED":
+                final_verdict = "DUPLICATE_REVIEW"
+            elif res.recommended_verdict == "SPLIT_COMPLETE" and final_verdict in ("GAME_READY", "SPLIT_COMPLETE"):
+                final_verdict = "SPLIT_COMPLETE"
+            elif res.recommended_verdict == "NEEDS_REVIEW" and final_verdict in ("GAME_READY", "SPLIT_COMPLETE"):
                 final_verdict = "NEEDS_REVIEW"
 
             # Compute weighted running confidence directly from measured step signals
@@ -221,20 +229,18 @@ class PipelineEngine:
             if step_callback:
                 step_callback(step_name, {"status": "done", "result": res.to_dict()})
 
-        # Calculate final aggregated weighted confidence strictly from measured signals
-        total_weight = sum(step_weights.get(s, 1.0) for s in step_confidences)
-        weighted_conf = sum(conf * step_weights.get(s, 1.0) for s, conf in step_confidences.items())
-        final_confidence = round(weighted_conf / max(1.0, total_weight), 1) if step_confidences else 100.0
+        # Compute physical quality score, active risk flags, and metric-driven confidence
+        final_confidence, quality_score, active_risk_flags = self._compute_confidence_and_quality(
+            current_path=current_path,
+            step_confidences=step_confidences,
+            step_results=step_results,
+            all_warnings=all_warnings,
+            final_verdict=final_verdict,
+        )
 
-        # Verdict derived from checks plus confidence, and confidence reflects unresolved flags
-        if final_verdict == "GAME_READY" and final_confidence < 85.0:
+        # Verdict derived from checks plus confidence strictly from physical signals
+        if final_verdict in ("GAME_READY", "SPLIT_COMPLETE") and final_confidence < 85.0:
             final_verdict = "NEEDS_REVIEW"
-        elif final_verdict == "NEEDS_REVIEW":
-            final_confidence = min(final_confidence, 74.0)
-        elif final_verdict == "NEEDS_REGENERATE":
-            final_confidence = min(final_confidence, 55.0)
-        elif final_verdict == "REJECTED":
-            final_confidence = min(final_confidence, 35.0)
 
         # Final checkpoint save with completed status
         db.save_pipeline_checkpoint(
@@ -255,12 +261,94 @@ class PipelineEngine:
             "current_path": current_path,
             "verdict": final_verdict,
             "confidence": final_confidence,
+            "quality_score": quality_score,
+            "active_risk_flags": active_risk_flags,
             "warnings": all_warnings,
             "prompt_fix": prompt_fix,
             "step_results": step_results,
             "confidence_breakdown": {s: round(c, 1) for s, c in step_confidences.items()},
             "status": "completed",
         }
+
+    def _compute_confidence_and_quality(
+        self,
+        current_path: str,
+        step_confidences: Dict[str, float],
+        step_results: Dict[str, Any],
+        all_warnings: List[str],
+        final_verdict: str,
+    ) -> Tuple[float, float, List[str]]:
+        """
+        Calculates confidence from actual physical metrics and active risk flags.
+        Separates 'quality score' (physical image measurements) from 'risk flags'.
+        Hard Rule: Any image with an active risk flag cannot exceed 85.0% confidence.
+        """
+        quality_score = 88.0
+        p = Path(current_path)
+        if p.exists() and p.is_file():
+            try:
+                import cv2
+                import numpy as np
+                img = cv2.imread(str(p), cv2.IMREAD_UNCHANGED)
+                if img is not None:
+                    gray = cv2.cvtColor(img[:, :, :3], cv2.COLOR_BGR2GRAY) if len(img.shape) >= 3 else img
+                    # 1. Shannon entropy
+                    hist = cv2.calcHist([gray], [0], None, [256], [0, 256]).ravel()
+                    hist_norm = hist / max(1.0, float(hist.sum()))
+                    hist_nz = hist_norm[hist_norm > 0]
+                    entropy = -float(np.sum(hist_nz * np.log2(hist_nz)))
+                    # 2. Tenengrad gradient energy
+                    gx = cv2.Sobel(gray, cv2.CV_32F, 1, 0)
+                    gy = cv2.Sobel(gray, cv2.CV_32F, 0, 1)
+                    tenengrad = float(np.mean(gx**2 + gy**2))
+                    # 3. Noise level via high-frequency residual
+                    blur = cv2.GaussianBlur(gray, (5, 5), 1.0)
+                    noise_sigma = float(np.std(gray.astype(np.float32) - blur.astype(np.float32)))
+
+                    s_ent = 65.0 + 4.5 * entropy
+                    s_shp = 60.0 + 3.2 * np.log(max(10.0, tenengrad))
+                    s_cln = 100.0 - 1.5 * min(20.0, noise_sigma)
+                    quality_score = round(0.35 * s_ent + 0.35 * s_shp + 0.30 * s_cln, 1)
+            except Exception:
+                pass
+
+        risk_flags = []
+        for step_name, s_res in step_results.items():
+            meta = s_res.get("metadata", {})
+            if meta.get("active_risk_flag"):
+                risk_flags.append(str(meta["active_risk_flag"]))
+            if s_res.get("recommended_verdict") in ("NEEDS_REVIEW", "DUPLICATE_REVIEW", "NEEDS_REGENERATE", "REJECTED"):
+                risk_flags.append(f"{step_name}_{s_res['recommended_verdict'].lower()}")
+
+        if final_verdict in ("NEEDS_REVIEW", "DUPLICATE_REVIEW", "NEEDS_REGENERATE", "REJECTED"):
+            risk_flags.append(f"verdict_{final_verdict.lower()}")
+
+        # Measured risk penalties based on specific flags
+        total_risk_penalty = 0.0
+        for rf in risk_flags:
+            if "duplicate" in rf:
+                total_risk_penalty += 16.0
+            elif "text" in rf:
+                total_risk_penalty += 13.0
+            elif "watermark" in rf:
+                total_risk_penalty += 11.0
+            elif "rejected" in rf:
+                total_risk_penalty += 45.0
+            elif "regenerate" in rf:
+                total_risk_penalty += 28.0
+            else:
+                total_risk_penalty += 6.0
+
+        if risk_flags:
+            # Continuous: Quality Score minus measured risk penalties (no hard 80% ceiling)
+            final_conf = round(max(30.0, min(84.5, quality_score - total_risk_penalty)), 1)
+        else:
+            # Clean asset: weighted combination of physical quality score and step confidences
+            import numpy as np
+            step_avg = float(np.mean(list(step_confidences.values()))) if step_confidences else 95.0
+            final_conf = round(min(99.4, max(85.0, 0.45 * quality_score + 0.55 * step_avg)), 1)
+
+        return final_conf, quality_score, risk_flags
 
     def _generate_prompt_fix(self, asset: Dict[str, Any], warnings: List[str]) -> str:
         """Formulate a suggested AI prompt fix based on issues detected."""
@@ -313,7 +401,7 @@ class PipelineWorker(QThread):
 
     def run(self):
         total = len(self.asset_ids)
-        summary = {"processed": 0, "verdicts": {"GAME_READY": 0, "NEEDS_REVIEW": 0, "NEEDS_REGENERATE": 0, "REJECTED": 0}}
+        summary = {"processed": 0, "verdicts": {"GAME_READY": 0, "SPLIT_COMPLETE": 0, "NEEDS_REVIEW": 0, "NEEDS_REGENERATE": 0, "REJECTED": 0, "DUPLICATE_REVIEW": 0}}
 
         for idx, aid in enumerate(self.asset_ids, start=1):
             if self._is_cancelled:

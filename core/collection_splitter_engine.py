@@ -300,6 +300,21 @@ class CollectionSplitterEngine:
             if bw < 25 or bh < 25:
                 continue
 
+            # Task 7 Filter: Exclude text/banners (wide aspect ratio near top/bottom edge)
+            aspect_ratio = float(bw) / float(max(1, bh))
+            is_near_v_edge = (y < 0.15 * h) or ((y + bh) > 0.85 * h)
+            if aspect_ratio >= 3.5 and is_near_v_edge:
+                continue
+
+            # Task 7 Filter: Exclude rubble/splinters (solidity < 0.6, fill < 0.25)
+            cnt_area = cv2.contourArea(cnt)
+            hull = cv2.convexHull(cnt)
+            hull_area = cv2.contourArea(hull)
+            solidity = float(cnt_area) / float(max(1.0, hull_area))
+            fill = float(cnt_area) / float(max(1.0, bw * bh))
+            if solidity < 0.60 and fill < 0.25:
+                continue
+
             conf = 0.70 if is_uniform_bg else 0.55
             candidate_regions.append({
                 "x": int(x),
@@ -308,6 +323,8 @@ class CollectionSplitterEngine:
                 "height": int(bh),
                 "region_type": "object",
                 "confidence_score": conf,
+                "solidity": round(solidity, 2),
+                "fill_ratio": round(fill, 2),
                 "source_method": method,
                 "review_status": "pending",
             })

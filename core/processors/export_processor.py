@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any, Dict, Optional
 
 from app.config import OUTPUT_DIR
-from core.processors.base import BaseProcessor, ProcessorResult, resolve_non_destructive_path
+from core.processors.base import BaseProcessor, ProcessorResult, get_current_input, resolve_non_destructive_path
 
 
 def compute_md5(file_path: Path) -> str:
@@ -39,7 +39,7 @@ class ExportProcessor(BaseProcessor):
 
     def run(self, asset: Dict[str, Any], settings: Optional[Dict[str, Any]] = None) -> ProcessorResult:
         cfg = {**self.default_settings, **(settings or {})}
-        file_path = Path(asset.get("processed_path") or asset.get("current_path") or asset.get("original_path") or "")
+        file_path = get_current_input(asset)
         filename = asset.get("approved_filename") or asset.get("suggested_filename") or asset.get("filename", "")
 
         if not file_path.exists():

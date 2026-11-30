@@ -16,7 +16,7 @@ from app.config import OUTPUT_DIR
 from core.collection_splitter_engine import CollectionSplitterEngine
 from core.database import db
 from core.processors.background_processor import BackgroundProcessor
-from core.processors.base import BaseProcessor, ProcessorResult
+from core.processors.base import BaseProcessor, ProcessorResult, get_current_input
 from core.processors.edge_cleanup_processor import EdgeCleanupProcessor
 from core.processors.renaming_processor import RenamingProcessor
 from core.processors.validation_processor import ValidationProcessor
@@ -53,7 +53,7 @@ class SplitterProcessor(BaseProcessor):
 
     def run(self, asset: Dict[str, Any], settings: Optional[Dict[str, Any]] = None) -> ProcessorResult:
         cfg = {**self.default_settings, **(settings or {})}
-        file_path = Path(asset.get("current_path") or asset.get("original_path") or "")
+        file_path = get_current_input(asset)
         filename = asset.get("filename", "")
         asset_id = asset.get("id", 0)
 
@@ -149,6 +149,17 @@ class SplitterProcessor(BaseProcessor):
                     fill = ca / max(1.0, cw * ch)
                 else:
                     sol, fill = 0.0, 0.0
+
+                # RULE (Task 7): Exclude text/banners (wide aspect ratio near top/bottom edge)
+                is_near_v_edge = (cy < 0.15 * h_p) or ((cy + ch) > 0.85 * h_p)
+                if (aspect >= 3.5 or (cw > 450 and ch < 70)) and is_near_v_edge:
+                    discarded_fragments += 1
+                    continue
+
+                # RULE (Task 7): Exclude rubble/splinters (solidity < 0.6, fill < 0.25)
+                if sol < 0.60 and fill < 0.25:
+                    discarded_fragments += 1
+                    continue
 
                 if fill < 0.08 or (fill < 0.12 and cw < 350 and ch < 200):
                     discarded_fragments += 1
@@ -325,9 +336,9 @@ class SplitterProcessor(BaseProcessor):
         if discarded_fragments > 0:
             warnings.append(f"Discarded {discarded_fragments} tiny fragments (min-size/aspect/banner filter)")
 
-        parent_verdict = "GAME_READY" if all_children_ready else "NEEDS_REVIEW"
+        parent_verdict = "SPLIT_COMPLETE" if all_children_ready else "NEEDS_REVIEW"
         mean_conf = round(float(np.mean(child_confidences)), 1) if child_confidences else 85.0
-        parent_conf = mean_conf if all_children_ready else min(mean_conf, 74.0)
+        parent_conf = mean_conf
 
         what_msg = (
             f"Split collection into {len(child_assets_info)} child assets in {stem}/ "

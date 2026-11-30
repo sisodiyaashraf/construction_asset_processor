@@ -57,6 +57,53 @@ REVIEW_STATUSES = [
 ]
 
 
+class RapidOCRAdapter:
+    """
+    Adapter for RapidOCR neural text recognition (ONNX-powered).
+    Fast, lightweight OCR executing on CPU via onnxruntime.
+    """
+
+    def __init__(self):
+        self._reader = None
+        self._is_importable = False
+        self._import_checked = False
+        self._init_error = None
+
+    def check_availability(self) -> Tuple[bool, str]:
+        if self._import_checked:
+            if self._is_importable:
+                return True, "RapidOCR library is installed and ready."
+            return False, self._init_error or "RapidOCR is not installed in the current environment."
+
+        self._import_checked = True
+        try:
+            from rapidocr_onnxruntime import RapidOCR  # noqa: F401
+            self._is_importable = True
+            return True, "RapidOCR library is installed and ready."
+        except ImportError:
+            self._is_importable = False
+            self._init_error = "RapidOCR is not installed in this environment."
+            return False, self._init_error
+        except Exception as e:
+            self._is_importable = False
+            self._init_error = f"Error importing RapidOCR: {str(e)}"
+            return False, self._init_error
+
+    def get_reader(self):
+        if not self._is_importable:
+            avail, _ = self.check_availability()
+            if not avail:
+                return None
+        if self._reader is None:
+            try:
+                from rapidocr_onnxruntime import RapidOCR
+                self._reader = RapidOCR()
+            except Exception as e:
+                logger.warning("Failed to initialize RapidOCR reader: %s", e)
+                return None
+        return self._reader
+
+
 class EasyOCRAdapter:
     """
     Adapter for EasyOCR neural text recognition.
@@ -100,39 +147,40 @@ class EasyOCRAdapter:
         return self._reader
 
 
-class OpenCVTextDetector:
+class GlyphGeometryDetector:
     """
-    Local Computer Vision text detector with strict geometric filtering
-    and machine structural edge rejection.
+    Local Computer Vision glyph-geometry gate with strict shape and spacing filtering.
+    Does NOT read text characters or semantic strings.
+    Tracks candidates suppressed by machine structural edges to ensure they route to review.
     """
 
     def __init__(self):
         try:
             self._mser = cv2.MSER_create(
                 delta=5,
-                min_area=30,
+                min_area=25,
                 max_area=18000,
-                max_variation=0.25,
+                max_variation=0.35,
             )
         except Exception:
             self._mser = None
 
-    def detect(self, img_bgr: np.ndarray, asset_meta: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
+    def detect(self, img_bgr: np.ndarray, asset_meta: Optional[Dict[str, Any]] = None) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
         """
-        Detect candidate text regions in the image using strict CV geometry.
-        Returns a list of region dictionaries.
+        Detect candidate glyph regions using geometry, stroke analysis, and structural edge filtering.
+        Returns: (candidate_regions, suppressed_candidates)
         """
         if img_bgr is None or img_bgr.size == 0:
-            return []
+            return [], []
 
         h, w = img_bgr.shape[:2]
         gray = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2GRAY)
 
-        # Precompute structural edges to ignore candidates on hydraulic lines, boom, bucket, tracks
+        # Structural edges: hydraulic lines, boom, bucket teeth, tracks, cab rails
         smooth = cv2.bilateralFilter(gray, 7, 50, 50)
         structural_edges = cv2.Canny(smooth, 50, 150)
 
-        # Morphological Gradient
+        # 1. Morphological Gradient
         grad_x = cv2.Sobel(gray, cv2.CV_32F, 1, 0, ksize=3)
         grad_y = cv2.Sobel(gray, cv2.CV_32F, 0, 1, ksize=3)
         gradient = cv2.convertScaleAbs(cv2.addWeighted(cv2.absdiff(grad_x, 0), 0.7, cv2.absdiff(grad_y, 0), 0.3, 0))
@@ -140,18 +188,16 @@ class OpenCVTextDetector:
         blurred = cv2.GaussianBlur(gradient, (3, 3), 0)
         _, thresh = cv2.threshold(blurred, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
 
-        # Moderate horizontal kernel (no giant kernels that bridge entire machines)
         kernel_w = max(7, min(21, int(w * 0.008)))
-        kernel_h = 3
-        kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (kernel_w, kernel_h))
+        kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (kernel_w, 3))
         connected = cv2.morphologyEx(thresh, cv2.MORPH_CLOSE, kernel, iterations=1)
 
         contours, _ = cv2.findContours(connected, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
         candidate_boxes = []
+        suppressed_boxes = []
 
-        # Strict caps per task requirements
-        max_region_w = int(w * 0.25)   # Max 25% image width for a text line
-        max_region_h = 85              # Max 85px height for game label text
+        max_region_w = int(w * 0.25)
+        max_region_h = 85
         min_region_h = 10
         min_region_w = 14
 
@@ -167,79 +213,96 @@ class OpenCVTextDetector:
             if aspect < 0.6 or aspect > 15.0:
                 continue
 
-            # Per-region area cap: max 1.5% of total image
             if (bw * bh) > (w * h * 0.015):
                 continue
 
-            # Check internal text stroke characteristics (must have character-like transitions)
             roi_gray = gray[y : y + bh, x : x + bw]
             if roi_gray.size == 0:
                 continue
 
-            # Adaptive threshold on ROI to check character components
             roi_bin = cv2.adaptiveThreshold(roi_gray, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, 11, 2)
             num_cc, _, stats, centroids = cv2.connectedComponentsWithStats(roi_bin)
 
-            # Filter valid character-like components inside box
             valid_chars = 0
             char_boxes = []
             for k in range(1, num_cc):
                 _, _, cw, ch, ca = stats[k]
-                if (0.25 * bh <= ch <= 0.95 * bh) and (3 <= cw <= bw * 0.45) and ca >= 15:
+                if (0.20 * bh <= ch <= 0.98 * bh) and (3 <= cw <= bw * 0.55) and ca >= 12:
                     fill = ca / float(max(1, cw * ch))
-                    if 0.12 <= fill <= 0.88:
+                    if 0.10 <= fill <= 0.90:
                         valid_chars += 1
                         char_boxes.append((stats[k][0], stats[k][1], cw, ch))
 
-            # Real text contains multiple characters (>= 3 characters per user requirement)
             if valid_chars < 3:
                 continue
 
-            # Check baseline horizontal alignment of characters
             char_boxes.sort(key=lambda b: b[0])
             y_centers = [b[1] + b[3] / 2.0 for b in char_boxes]
             y_std = np.std(y_centers)
             med_h = np.median([b[3] for b in char_boxes])
-            if y_std > 0.45 * med_h:
+            if y_std > 0.50 * med_h:
                 continue
 
-            # Check if this box sits on machine's structural edges (hydraulic lines, boom, bucket teeth)
-            if valid_chars <= 4:
-                roi_struct = structural_edges[y : y + bh, x : x + bw]
-                if roi_struct.size > 0:
-                    edge_density = np.count_nonzero(roi_struct) / float(roi_struct.size)
-                    if edge_density > 0.35:
-                        continue
-                    vert_proj = np.sum(roi_struct > 0, axis=1)
-                    if np.count_nonzero(vert_proj > 0) > (bh * 0.85):
-                        continue
-
-            # Calculate optical text score (0.0 - 1.0)
+            # Calculate optical glyph-geometry score (0.0 - 1.0)
             score = min(0.98, round(0.50 + min(0.48, (valid_chars * 0.04)), 2))
             if score < 0.60:
                 continue
 
-            candidate_boxes.append((x, y, bw, bh, score * 100.0))
+            # Check if this box sits on machine's structural edges (hydraulic lines, boom, bucket teeth)
+            is_suppressed = False
+            suppression_reason = ""
+            roi_struct = structural_edges[y : y + bh, x : x + bw]
+            if roi_struct.size > 0:
+                edge_density = np.count_nonzero(roi_struct) / float(roi_struct.size)
+                if edge_density > 0.35:
+                    is_suppressed = True
+                    suppression_reason = f"Structural edge density ({edge_density:.2f} > 0.35) overlapping machine machinery"
+                else:
+                    vert_proj = np.sum(roi_struct > 0, axis=1)
+                    if np.count_nonzero(vert_proj > 0) > (bh * 0.85):
+                        is_suppressed = True
+                        suppression_reason = f"Structural vertical continuity on machine edge ({np.count_nonzero(vert_proj > 0)} > {bh * 0.85:.0f})"
 
-        # Merge overlapping / adjacent character boxes
-        merged_boxes = self._merge_boxes(candidate_boxes, w, h)
+            if is_suppressed:
+                suppressed_boxes.append((x, y, bw, bh, score * 100.0, suppression_reason))
+            else:
+                candidate_boxes.append((x, y, bw, bh, score * 100.0))
 
+        merged_candidates = self._merge_boxes([(b[0], b[1], b[2], b[3], b[4]) for b in candidate_boxes], w, h)
+        
         detected_regions = []
-        for x, y, bw, bh, score in merged_boxes:
+        for x, y, bw, bh, score in merged_candidates:
             conf = min(0.95, max(0.60, round(score / 100.0, 3)))
             detected_regions.append({
                 "box_x": x,
                 "box_y": y,
                 "box_w": bw,
                 "box_h": bh,
-                "recognized_text": "[Detected Text]",
+                "recognized_text": "[Glyph Candidate - Unverified by OCR]",
                 "confidence": conf,
                 "category": "Vehicle labels" if y > h * 0.3 else "Alphabetic text",
                 "is_watermark_candidate": 0,
-                "model_name": "OpenCV-Strict-CV",
+                "model_name": "Glyph-Geometry-Gate",
+                "ocr_verified": False,
             })
 
-        return detected_regions
+        suppressed_candidates = []
+        for x, y, bw, bh, score, reason in suppressed_boxes:
+            conf = min(0.95, max(0.60, round(score / 100.0, 3)))
+            suppressed_candidates.append({
+                "box_x": x,
+                "box_y": y,
+                "box_w": bw,
+                "box_h": bh,
+                "confidence": conf,
+                "suppression_reason": reason,
+                "category": "Structural edge candidate",
+                "is_suppressed": True,
+                "model_name": "Glyph-Geometry-Gate",
+                "ocr_verified": False,
+            })
+
+        return detected_regions, suppressed_candidates
 
     def _merge_boxes(
         self, boxes: List[Tuple[int, int, int, int, float]], img_w: int, img_h: int
@@ -286,26 +349,31 @@ class OpenCVTextDetector:
 
 class TextDetectionEngine:
     """
-    Unified Text Detection Engine coordinating CV and neural adapters.
+    Unified Text Detection Engine coordinating RapidOCR neural recognition,
+    EasyOCR fallback, and local glyph-geometry gate.
     """
 
     def __init__(self):
+        self.rapidocr_adapter = RapidOCRAdapter()
         self.easyocr_adapter = EasyOCRAdapter()
-        self.cv_detector = OpenCVTextDetector()
+        self.glyph_detector = GlyphGeometryDetector()
 
     def get_engine_info(self) -> Dict[str, Any]:
-        avail, msg = self.easyocr_adapter.check_availability()
+        rapid_avail, rapid_msg = self.rapidocr_adapter.check_availability()
+        easy_avail, easy_msg = self.easyocr_adapter.check_availability()
         return {
             "name": "TextDetectionEngine",
-            "easyocr_available": avail,
-            "status_message": msg,
-            "offline_cv_active": True,
+            "rapidocr_available": rapid_avail,
+            "rapidocr_status": rapid_msg,
+            "easyocr_available": easy_avail,
+            "easyocr_status": easy_msg,
+            "glyph_geometry_active": True,
         }
 
-    def detect_text(self, image_input: Any, asset_meta: Optional[Dict[str, Any]] = None) -> Tuple[List[Dict[str, Any]], str, str]:
+    def detect_text(self, image_input: Any, asset_meta: Optional[Dict[str, Any]] = None) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]], str, str]:
         """
-        Main interface to detect text in an image.
-        Returns: (regions, model_name, model_version)
+        Main interface to detect candidate text regions and structural suppressed candidates.
+        Returns: (candidate_regions, suppressed_candidates, model_name, model_version)
         """
         if isinstance(image_input, (str, Path)):
             img_path = str(image_input)
@@ -315,36 +383,109 @@ class TextDetectionEngine:
         elif isinstance(image_input, Image.Image):
             img_bgr = cv2.cvtColor(np.array(image_input), cv2.COLOR_RGB2BGR)
         else:
-            return [], "None", "0.0"
+            return [], [], "None", "0.0"
 
         if img_bgr is None or img_bgr.size == 0:
-            return [], "None", "0.0"
+            return [], [], "None", "0.0"
 
-        # Run detection across all categories (TextProcessor will handle check-only for protected categories)
-        avail, _ = self.easyocr_adapter.check_availability()
-        if avail:
-            reader = self.easyocr_adapter.get_reader()
+        h, w = img_bgr.shape[:2]
+        ocr_regions: List[Dict[str, Any]] = []
+        active_model = "Glyph-Geometry-Gate"
+        active_version = "3.0.0"
+
+        # 1. Primary Neural OCR: RapidOCR (Fast ONNX Runtime)
+        rapid_avail, _ = self.rapidocr_adapter.check_availability()
+        if rapid_avail:
+            reader = self.rapidocr_adapter.get_reader()
             if reader:
                 try:
-                    res = reader.readtext(img_bgr)
-                    regions = []
-                    for bbox, text, conf in res:
-                        if conf >= 0.60:
-                            x1, y1 = int(bbox[0][0]), int(bbox[0][1])
-                            x2, y2 = int(bbox[2][0]), int(bbox[2][1])
-                            regions.append({
-                                "box_x": x1, "box_y": y1,
-                                "box_w": x2 - x1, "box_h": y2 - y1,
-                                "recognized_text": text,
-                                "confidence": round(float(conf), 3),
-                                "category": "Vehicle labels",
-                                "is_watermark_candidate": 0,
-                                "model_name": "EasyOCR",
-                            })
-                    return regions, "EasyOCR", "1.7.0"
+                    res, _ = reader(img_bgr)
+                    if res:
+                        active_model = "RapidOCR"
+                        active_version = "1.4.4"
+                        for item in res:
+                            pts, text, conf = item[0], str(item[1]).strip(), float(item[2])
+                            # Rule: Text candidate real only if OCR reads >= 3 chars at conf >= 0.50
+                            if len(text) >= 3 and conf >= 0.50:
+                                xs = [p[0] for p in pts]
+                                ys = [p[1] for p in pts]
+                                bx = max(0, int(min(xs)))
+                                by = max(0, int(min(ys)))
+                                bw = min(w - bx, int(max(xs) - bx))
+                                bh = min(h - by, int(max(ys) - by))
+                                if bw >= 10 and bh >= 10:
+                                    ocr_regions.append({
+                                        "box_x": bx,
+                                        "box_y": by,
+                                        "box_w": bw,
+                                        "box_h": bh,
+                                        "recognized_text": text,
+                                        "confidence": round(conf, 3),
+                                        "category": "Vehicle labels" if by > h * 0.3 else "Alphabetic text",
+                                        "is_watermark_candidate": 0,
+                                        "model_name": "RapidOCR",
+                                        "ocr_verified": True,
+                                        "is_glyph_only": False,
+                                    })
                 except Exception as e:
-                    logger.warning("EasyOCR run failed: %s, falling back to CV", e)
+                    logger.warning("RapidOCR run failed: %s, falling back to secondary adapters", e)
 
-        # Offline CV detector with strict geometry
-        regions = self.cv_detector.detect(img_bgr, asset_meta)
-        return regions, "OpenCV-Strict-CV", "2.0.0"
+        # 2. Secondary Neural OCR Fallback: EasyOCR (if RapidOCR produced no results)
+        if not ocr_regions:
+            easy_avail, _ = self.easyocr_adapter.check_availability()
+            if easy_avail:
+                easy_reader = self.easyocr_adapter.get_reader()
+                if easy_reader:
+                    try:
+                        res = easy_reader.readtext(img_bgr)
+                        if res:
+                            active_model = "EasyOCR"
+                            active_version = "1.7.0"
+                            for bbox, text, conf in res:
+                                cleaned = str(text).strip()
+                                if len(cleaned) >= 3 and conf >= 0.50:
+                                    bx = max(0, int(bbox[0][0]))
+                                    by = max(0, int(bbox[0][1]))
+                                    bw = min(w - bx, int(bbox[2][0] - bx))
+                                    bh = min(h - by, int(bbox[2][1] - by))
+                                    if bw >= 10 and bh >= 10:
+                                        ocr_regions.append({
+                                            "box_x": bx,
+                                            "box_y": by,
+                                            "box_w": bw,
+                                            "box_h": bh,
+                                            "recognized_text": cleaned,
+                                            "confidence": round(float(conf), 3),
+                                            "category": "Vehicle labels" if by > h * 0.3 else "Alphabetic text",
+                                            "is_watermark_candidate": 0,
+                                            "model_name": "EasyOCR",
+                                            "ocr_verified": True,
+                                            "is_glyph_only": False,
+                                        })
+                    except Exception as e:
+                        logger.warning("EasyOCR run failed: %s", e)
+
+        # 3. Local Glyph Geometry Gate (checks candidate regions and machine edge suppression)
+        glyph_candidates, suppressed = self.glyph_detector.detect(img_bgr, asset_meta)
+
+        # Merge / identify glyph-only candidates (unverified by neural OCR)
+        all_candidates: List[Dict[str, Any]] = list(ocr_regions)
+        for gc in glyph_candidates:
+            gx, gy, gw, gh = gc["box_x"], gc["box_y"], gc["box_w"], gc["box_h"]
+            # Check overlap with any OCR-confirmed box
+            overlaps_ocr = False
+            for oc in ocr_regions:
+                ox, oy, ow, oh = oc["box_x"], oc["box_y"], oc["box_w"], oc["box_h"]
+                inter_w = max(0, min(gx + gw, ox + ow) - max(gx, ox))
+                inter_h = max(0, min(gy + gh, oy + oh) - max(gy, oy))
+                if (inter_w * inter_h) > 0.20 * min(gw * gh, ow * oh):
+                    overlaps_ocr = True
+                    break
+            if not overlaps_ocr:
+                # Candidate with no OCR reading -> glyph-only candidate
+                gc["ocr_verified"] = False
+                gc["is_glyph_only"] = True
+                gc["recognized_text"] = "[Glyph Candidate - Unverified by OCR]"
+                all_candidates.append(gc)
+
+        return all_candidates, suppressed, active_model, active_version

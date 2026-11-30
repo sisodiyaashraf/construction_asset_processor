@@ -11,7 +11,7 @@ from typing import Any, Dict, Optional
 import cv2
 import numpy as np
 from app.config import OUTPUT_DIR
-from core.processors.base import BaseProcessor, ProcessorResult, resolve_non_destructive_path
+from core.processors.base import BaseProcessor, ProcessorResult, get_current_input, resolve_non_destructive_path
 from core.watermark_engine import WatermarkDetectionEngine
 
 
@@ -36,7 +36,7 @@ class WatermarkProcessor(BaseProcessor):
 
     def run(self, asset: Dict[str, Any], settings: Optional[Dict[str, Any]] = None) -> ProcessorResult:
         cfg = {**self.default_settings, **(settings or {})}
-        file_path = Path(asset.get("current_path") or asset.get("original_path") or "")
+        file_path = get_current_input(asset)
         filename = asset.get("filename", "")
 
         if not file_path.exists():
@@ -144,7 +144,7 @@ class WatermarkProcessor(BaseProcessor):
                 metadata={"detected_candidates": len(candidates), "candidate_crops_dir": str(val_dir), "false_positive_cluster": True},
             )
 
-        # Non-protected category: Inpaint with Safety Guard
+        # HARD RULE (Task 3): When on, it is check-only unless compact (<= 6% width) AND high contrast (>= 35)
         cv_img = cv2.imread(str(file_path), cv2.IMREAD_UNCHANGED)
         if cv_img is None:
             return ProcessorResult(
@@ -156,11 +156,63 @@ class WatermarkProcessor(BaseProcessor):
             )
 
         h, w = cv_img.shape[:2]
+        gray = cv2.cvtColor(cv_img[:, :, :3], cv2.COLOR_BGR2GRAY) if len(cv_img.shape) >= 3 else cv_img
+
+        non_qualifying = []
+        qualifying = []
+        for c in candidates:
+            bx = int(c.get("x", c.get("box_x", 0)))
+            by = int(c.get("y", c.get("box_y", 0)))
+            bw = int(c.get("width", c.get("box_w", 0)))
+            bh = int(c.get("height", c.get("box_h", 0)))
+            roi = gray[by : by + bh, bx : bx + bw]
+            contrast = float(np.max(roi) - np.min(roi)) if roi.size > 0 else float(c.get("contrast", 0.0))
+            is_compact = (bw <= int(w * 0.06)) and (bh <= int(h * 0.06))
+            is_high_contrast = (contrast >= 35.0)
+
+            c["measured_contrast"] = contrast
+            c["is_compact"] = is_compact
+
+            if is_compact and is_high_contrast:
+                qualifying.append(c)
+            else:
+                non_qualifying.append(c)
+
+        # If any candidate does NOT meet compact + high contrast: CHECK-ONLY (no inpaint, route to review)
+        if non_qualifying:
+            val_dir = Path("reports") / "validation" / "wm_check_only"
+            val_dir.mkdir(parents=True, exist_ok=True)
+            stem = Path(filename).stem
+            check_crops = []
+            for idx, c in enumerate(non_qualifying, start=1):
+                bx, by = int(c.get("x", c.get("box_x", 0))), int(c.get("y", c.get("box_y", 0)))
+                bw, bh = int(c.get("width", c.get("box_w", 0))), int(c.get("height", c.get("box_h", 0)))
+                pad = 15
+                cx1, cy1 = max(0, bx - pad), max(0, by - pad)
+                cx2, cy2 = min(w, bx + bw + pad), min(h, by + bh + pad)
+                if cx2 > cx1 and cy2 > cy1:
+                    crop = cv_img[cy1:cy2, cx1:cx2]
+                    cpath = val_dir / f"{stem}_wm_nonqualifying_{idx}.png"
+                    cv2.imwrite(str(cpath), crop)
+                    check_crops.append(str(cpath))
+
+            conf_val = round(max(55.0, min(80.0, 78.0 - len(non_qualifying) * 4.0)), 1)
+            return ProcessorResult(
+                processor_name=self.name,
+                output_path=None,
+                what_changed=f"Check-only rule triggered: candidate watermark not qualifying (width > 6% or contrast < 35); preserved for review without inpainting",
+                confidence=conf_val,
+                warnings=["Candidate watermark does not meet compact (<=6% width) and high contrast (>=35) criteria; preserved for review"],
+                recommended_verdict="NEEDS_REVIEW",
+                metadata={"non_qualifying_candidates": len(non_qualifying), "crops": check_crops, "active_risk_flag": "watermark_non_qualifying"},
+            )
+
+        # Qualifying candidates: Inpaint with Safety Guard
         total_pixels = h * w
         mask = np.zeros((h, w), dtype=np.uint8)
         wm_pixel_count = 0
 
-        for c in candidates:
+        for c in qualifying:
             bx = int(c.get("x", c.get("box_x", 0)))
             by = int(c.get("y", c.get("box_y", 0)))
             bw = int(c.get("width", c.get("box_w", 0)))

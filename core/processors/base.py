@@ -53,6 +53,21 @@ class ProcessorResult:
         }
 
 
+def get_current_input(asset: Any) -> Path:
+    """
+    Single source of truth resolver for the active input file of an asset.
+    Strictly prioritizes 'current_path' (active pipeline working copy),
+    then 'original_path' (pristine original asset), and only falls back
+    to 'processed_path' if neither is set.
+    """
+    if isinstance(asset, (str, Path)):
+        return Path(asset)
+    if isinstance(asset, dict):
+        p = asset.get("current_path") or asset.get("original_path") or asset.get("processed_path") or ""
+        return Path(p)
+    return Path("")
+
+
 def resolve_non_destructive_path(dest_dir: Path, base_filename: str, tag: str = "") -> Path:
     """
     Ensure destination file path is strictly non-destructive.

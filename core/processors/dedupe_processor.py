@@ -12,7 +12,7 @@ import cv2
 import numpy as np
 from core.auto_check_engine import compute_dhash, hamming_distance
 from core.database import db
-from core.processors.base import BaseProcessor, ProcessorResult, compute_file_sha256
+from core.processors.base import BaseProcessor, ProcessorResult, compute_file_sha256, get_current_input
 
 
 def is_better_master(cur: Dict[str, Any], other: Dict[str, Any]) -> bool:
@@ -65,8 +65,7 @@ class DedupeProcessor(BaseProcessor):
     def run(self, asset: Dict[str, Any], settings: Optional[Dict[str, Any]] = None) -> ProcessorResult:
         cfg = {**self.default_settings, **(settings or {})}
         asset_id = asset.get("id")
-        file_path_str = asset.get("current_path") or asset.get("original_path") or ""
-        file_path = Path(file_path_str)
+        file_path = get_current_input(asset)
 
         if not file_path.exists():
             return ProcessorResult(
@@ -194,38 +193,43 @@ class DedupeProcessor(BaseProcessor):
                     )
                 else:
                     # NEAR DUPLICATE (dHash <= 6): Route to NEEDS_REVIEW with suggested master pre-selected
+                    # Active risk flag: near duplicate confidence capped strictly <= 80% (derived from dHash distance)
+                    near_dup_conf = round(max(55.0, min(80.0, 78.0 - best_dist * 2.5)), 1)
                     return ProcessorResult(
                         processor_name=self.name,
                         output_path=None,
                         what_changed=f"Possible near-duplicate of master '{master_fn}' (#{master_id}, dHash dist: {best_dist}); review pair generated",
-                        confidence=70.0,
+                        confidence=near_dup_conf,
                         warnings=[f"Possible near-duplicate of asset #{master_id}; routed to review pair with suggested master"],
-                        recommended_verdict="NEEDS_REVIEW",
+                        recommended_verdict="DUPLICATE_REVIEW",
                         metadata={
                             "duplicate_of_id": master_id,
                             "duplicate_type": dup_type,
                             "suggested_master": master_fn,
                             "dhash_distance": best_dist,
                             "review_pair_path": str(val_dir / f"dup_pair_{asset_id}_vs_master_{master_id}.png"),
+                            "active_risk_flag": "near_duplicate",
                         },
                     )
             else:
                 # Current asset is the designated MASTER!
                 dup_ids = [c["id"] for c, _, _ in duplicate_candidates]
+                master_conf = round(min(98.0, max(90.0, 93.0 + min(4.0, (w * h) / (1024.0 * 1024.0) * 2.0))), 1)
                 return ProcessorResult(
                     processor_name=self.name,
                     output_path=None,
                     what_changed=f"Designated master of duplicate group (duplicates: #{', #'.join(map(str, dup_ids))})",
-                    confidence=96.0,
+                    confidence=master_conf,
                     recommended_verdict="GAME_READY",
                     metadata={"is_master": True, "duplicate_ids": dup_ids, "sha256": sha, "dhash": dhash},
                 )
 
+        unique_conf = round(min(99.0, max(92.0, 95.0 + min(4.0, (w * h) / (1024.0 * 1024.0) * 2.0))), 1)
         return ProcessorResult(
             processor_name=self.name,
             output_path=None,
             what_changed="Unique asset verified (integrity OK, no duplicates)",
-            confidence=100.0,
+            confidence=unique_conf,
             recommended_verdict="GAME_READY",
             metadata={"sha256": sha, "dhash": dhash},
         )

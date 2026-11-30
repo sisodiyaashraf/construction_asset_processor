@@ -10,7 +10,7 @@ from typing import Any, Dict, Optional
 import cv2
 import numpy as np
 from app.config import OUTPUT_DIR
-from core.processors.base import BaseProcessor, ProcessorResult, resolve_non_destructive_path
+from core.processors.base import BaseProcessor, ProcessorResult, get_current_input, resolve_non_destructive_path
 from core.transparency_engine import REMBG_AVAILABLE, TransparencyEngine
 
 
@@ -75,16 +75,20 @@ class BackgroundProcessor(BaseProcessor):
         if cat in ("environment", "background_scene") or comp in ("background_scene", "scene"):
             return False
 
-        file_path = asset.get("current_path") or asset.get("original_path") or ""
-        if not file_path or not Path(file_path).exists():
+        # Protect multi-object collections (splitter handles individual cutouts)
+        if comp in ("multiple_objects", "overlapping_objects"):
+            return False
+
+        file_path = get_current_input(asset)
+        if not file_path or not file_path.exists():
             return False
 
         # If already truly transparent, skip
-        if has_true_transparency(file_path):
+        if has_true_transparency(str(file_path)):
             return False
 
         # If isolated object on a studio backdrop, apply
-        if is_studio_backdrop(file_path):
+        if is_studio_backdrop(str(file_path)):
             return True
 
         # Non-scene object without transparency
@@ -92,7 +96,7 @@ class BackgroundProcessor(BaseProcessor):
 
     def run(self, asset: Dict[str, Any], settings: Optional[Dict[str, Any]] = None) -> ProcessorResult:
         cfg = {**self.default_settings, **(settings or {})}
-        file_path = Path(asset.get("current_path") or asset.get("original_path") or "")
+        file_path = get_current_input(asset)
         filename = asset.get("filename", "")
 
         if not file_path.exists():

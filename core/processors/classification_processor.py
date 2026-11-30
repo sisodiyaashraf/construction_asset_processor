@@ -11,7 +11,7 @@ from typing import Any, Dict, Optional
 import cv2
 import numpy as np
 from core.database import db
-from core.processors.base import BaseProcessor, ProcessorResult
+from core.processors.base import BaseProcessor, ProcessorResult, get_current_input
 
 
 class ClassificationProcessor(BaseProcessor):
@@ -31,7 +31,7 @@ class ClassificationProcessor(BaseProcessor):
 
     def run(self, asset: Dict[str, Any], settings: Optional[Dict[str, Any]] = None) -> ProcessorResult:
         cfg = {**self.default_settings, **(settings or {})}
-        file_path = Path(asset.get("current_path") or asset.get("original_path") or "")
+        file_path = get_current_input(asset)
         filename = asset.get("filename", "")
         asset_id = asset.get("id", 0)
 
@@ -169,10 +169,11 @@ class ClassificationProcessor(BaseProcessor):
             has_alpha = int(np.sum(alpha < 240)) > (h * w * 0.03)
 
         # 4. Signal-Based Confidence (No Constants!)
-        # Confidence derived from top classification score, margin, and border clarity
-        conf = round(65.0 + min(33.0, margin * 40.0 + sorted_scores[0] * 10.0), 1)
+        # Confidence derived strictly from measured signals: classification margin and signal strength
+        conf = round(min(98.0, max(60.0, 72.0 + margin * 35.0 + sorted_scores[0] * 8.0)), 1)
         if uncertain:
-            conf = min(conf, 70.0)
+            # Active risk flag: uncertain classification capped strictly <= 80%
+            conf = round(max(55.0, min(80.0, 68.0 + margin * 25.0)), 1)
 
         # Persist single source of truth to SQLite
         try:
@@ -184,7 +185,7 @@ class ClassificationProcessor(BaseProcessor):
         except Exception:
             pass
 
-        verdict = "NEEDS_REVIEW" if uncertain else ("GAME_READY" if best_comp != "multiple_objects" else "NEEDS_REVIEW")
+        verdict = "NEEDS_REVIEW" if uncertain else "GAME_READY"
         summary = (
             f"Category: {category} | Composition: {best_comp} | "
             f"Signals: [std={border_std:.1f}, q_unif={q_uniformity:.2f}, comps={comp_count}] | "

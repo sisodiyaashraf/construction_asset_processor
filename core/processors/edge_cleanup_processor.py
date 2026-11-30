@@ -10,7 +10,7 @@ from typing import Any, Dict, Optional
 import cv2
 import numpy as np
 from app.config import OUTPUT_DIR
-from core.processors.base import BaseProcessor, ProcessorResult, resolve_non_destructive_path
+from core.processors.base import BaseProcessor, ProcessorResult, get_current_input, resolve_non_destructive_path
 
 
 class EdgeCleanupProcessor(BaseProcessor):
@@ -28,13 +28,13 @@ class EdgeCleanupProcessor(BaseProcessor):
         """Applies to transparent cutout assets (not background scenes)."""
         comp = str(asset.get("composition_type", "")).lower()
         cat = str(asset.get("main_category") or asset.get("category") or "").lower()
-        if comp in ("background_scene", "scene") or cat in ("environment", "background_scene"):
+        if comp in ("background_scene", "scene", "multiple_objects", "overlapping_objects") or cat in ("environment", "background_scene"):
             return False
         return True
 
     def run(self, asset: Dict[str, Any], settings: Optional[Dict[str, Any]] = None) -> ProcessorResult:
         cfg = {**self.default_settings, **(settings or {})}
-        file_path = Path(asset.get("processed_path") or asset.get("current_path") or asset.get("original_path") or "")
+        file_path = get_current_input(asset)
         filename = asset.get("filename", "")
 
         if not file_path.exists():

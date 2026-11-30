@@ -10,7 +10,7 @@ from typing import Any, Dict, Optional
 import cv2
 import numpy as np
 from app.config import OUTPUT_DIR
-from core.processors.base import BaseProcessor, ProcessorResult, resolve_non_destructive_path
+from core.processors.base import BaseProcessor, ProcessorResult, get_current_input, resolve_non_destructive_path
 from core.text_engine import TextDetectionEngine
 
 
@@ -34,9 +34,49 @@ class TextProcessor(BaseProcessor):
         """Applies to all cataloged assets for detection."""
         return True
 
+    def _check_overlaps_machine_edge(self, cv_img: np.ndarray, bx: int, by: int, bw: int, bh: int) -> bool:
+        """
+        Determines whether an OCR-confirmed text box overlaps machine structural edges
+        or sits cleanly on a flat/plain area (backdrop or uniform region).
+        """
+        h, w = cv_img.shape[:2]
+        gray = cv2.cvtColor(cv_img[:, :, :3], cv2.COLOR_BGR2GRAY) if len(cv_img.shape) >= 3 else cv_img
+
+        # Machine structural edges via bilateral filter + Canny
+        smooth = cv2.bilateralFilter(gray, 7, 50, 50)
+        structural_edges = cv2.Canny(smooth, 50, 150)
+
+        # Expand box by 6px to test if machinery contours intersect or enter the region boundary
+        pad = 6
+        x1, y1 = max(0, bx - pad), max(0, by - pad)
+        x2, y2 = min(w, bx + bw + pad), min(h, by + bh + pad)
+
+        roi_edges = structural_edges[y1:y2, x1:x2]
+
+        # Test 1: Perimeter crossing test (edges entering through perimeter of candidate bounding box)
+        perimeter_mask = np.zeros((y2 - y1, x2 - x1), dtype=np.uint8)
+        cv2.rectangle(perimeter_mask, (0, 0), (x2 - x1 - 1, y2 - y1 - 1), 255, 2)
+        edge_crossings = np.count_nonzero((roi_edges > 0) & (perimeter_mask > 0))
+
+        # Test 2: Surrounding margin background variance (flat/plain backdrop has std < 15.0)
+        top_m = gray[max(0, by - 12):by, x1:x2]
+        bot_m = gray[by + bh:min(h, by + bh + 12), x1:x2]
+        left_m = gray[y1:y2, max(0, bx - 12):bx]
+        right_m = gray[y1:y2, bx + bw:min(w, bx + bw + 12)]
+
+        margin_samples = [m.flatten() for m in (top_m, bot_m, left_m, right_m) if m.size > 0]
+        margin_std = float(np.std(np.concatenate(margin_samples))) if margin_samples else 0.0
+
+        if edge_crossings > 14:
+            return True
+        if margin_std > 28.0 and edge_crossings > 6:
+            return True
+
+        return False
+
     def run(self, asset: Dict[str, Any], settings: Optional[Dict[str, Any]] = None) -> ProcessorResult:
         cfg = {**self.default_settings, **(settings or {})}
-        file_path = Path(asset.get("current_path") or asset.get("original_path") or "")
+        file_path = get_current_input(asset)
         filename = asset.get("filename", "")
 
         if not file_path.exists():
@@ -48,108 +88,156 @@ class TextProcessor(BaseProcessor):
                 success=False,
             )
 
-        # 1. Run detection on all assets
+        # 1. Run detection
         detect_res = self.detector.detect_text(file_path, asset)
-        regions = detect_res[0] if isinstance(detect_res, tuple) else detect_res
+        if len(detect_res) == 4:
+            regions, suppressed, model_name, model_ver = detect_res
+        elif len(detect_res) == 3:
+            regions, model_name, model_ver = detect_res
+            suppressed = []
+        else:
+            regions, suppressed = detect_res[0], []
 
         # Check category protection (environment, background scenes, sprite sheets, ui)
         cat = str(asset.get("main_category") or asset.get("category") or "").lower()
         comp = str(asset.get("composition_type") or "").lower()
         is_protected = cat in ("environment", "background_scene", "sprite_sheet", "ui") or comp in ("background_scene", "sprite_sheet")
 
-        if not regions:
-            return ProcessorResult(
-                processor_name=self.name,
-                output_path=None,
-                what_changed=f"Detection complete: 0 text regions detected ({'protected category; clean' if is_protected else 'clean asset'})",
-                confidence=100.0,
-                recommended_verdict="GAME_READY",
-            )
+        # Separate OCR-confirmed candidates from glyph-only candidates
+        ocr_confirmed = [r for r in regions if r.get("ocr_verified", False)]
+        glyph_only = [r for r in regions if not r.get("ocr_verified", False)]
 
-        # If protected category: CHECK-ONLY (Task 2)
-        if is_protected:
-            val_dir = Path("reports") / "validation"
-            val_dir.mkdir(parents=True, exist_ok=True)
-            stem = Path(filename).stem
-            img_bgr = cv2.imread(str(file_path))
-            if img_bgr is not None:
-                h, w = img_bgr.shape[:2]
-                for idx, r in enumerate(regions, start=1):
-                    bx = int(r.get("box_x", r.get("x", 0)))
-                    by = int(r.get("box_y", r.get("y", 0)))
-                    bw = int(r.get("box_w", r.get("width", 0)))
-                    bh = int(r.get("box_h", r.get("height", 0)))
-                    pad = 20
-                    cx1, cy1 = max(0, bx - pad), max(0, by - pad)
-                    cx2, cy2 = min(w, bx + bw + pad), min(h, by + bh + pad)
-                    if cx2 > cx1 and cy2 > cy1:
-                        crop = img_bgr[cy1:cy2, cx1:cx2]
-                        cv2.imwrite(str(val_dir / f"{stem}_text_flag_{idx}.png"), crop)
-
-            return ProcessorResult(
-                processor_name=self.name,
-                output_path=None,
-                what_changed=f"Check-only: flagged {len(regions)} text region(s) on protected {cat}/{comp}; preserved without edits",
-                confidence=74.0,
-                warnings=[f"Text region detected on protected {cat} asset; flagged for review without editing"],
-                recommended_verdict="NEEDS_REVIEW",
-                metadata={"text_regions_count": len(regions), "is_protected": True},
-            )
-
-        # HARD RULE (User Step 2): If more than 2 regions are detected on one image,
-        # treat all detections as false positives. Do not inpaint. Keep original, route to NEEDS_REVIEW, attach crops.
-        if len(regions) > 2:
-            val_dir = Path("reports") / "validation" / "false_positive_caps"
-            val_dir.mkdir(parents=True, exist_ok=True)
-            stem = Path(filename).stem
-            img_bgr = cv2.imread(str(file_path))
-            if img_bgr is not None:
-                h, w = img_bgr.shape[:2]
-                for idx, r in enumerate(regions, start=1):
-                    bx = int(r.get("box_x", r.get("x", 0)))
-                    by = int(r.get("box_y", r.get("y", 0)))
-                    bw = int(r.get("box_w", r.get("width", 0)))
-                    bh = int(r.get("box_h", r.get("height", 0)))
-                    pad = 15
-                    cx1, cy1 = max(0, bx - pad), max(0, by - pad)
-                    cx2, cy2 = min(w, bx + bw + pad), min(h, by + bh + pad)
-                    if cx2 > cx1 and cy2 > cy1:
-                        crop = img_bgr[cy1:cy2, cx1:cx2]
-                        cv2.imwrite(str(val_dir / f"{stem}_text_fp_{idx}.png"), crop)
-
-            return ProcessorResult(
-                processor_name=self.name,
-                output_path=None,
-                what_changed=f"Hard rule triggered: {len(regions)} candidate text regions detected (> 2 cap); treated as false positive cluster. Kept original copy without inpainting.",
-                confidence=72.0,
-                warnings=[f"Detected {len(regions)} candidate text regions (> 2 cap); treated as false positive cluster and preserved for review"],
-                recommended_verdict="NEEDS_REVIEW",
-                metadata={"detected_regions": len(regions), "candidate_crops_dir": str(val_dir), "false_positive_cluster": True},
-            )
-
-        # Non-protected category: Inpaint with Safety Guard
+        stem = Path(filename).stem
         cv_img = cv2.imread(str(file_path), cv2.IMREAD_UNCHANGED)
+        h, w = (cv_img.shape[:2]) if cv_img is not None else (0, 0)
+
+        # Log glyph-only candidates and save crops (does NOT block GAME_READY)
+        glyph_crops = []
+        if glyph_only and cv_img is not None:
+            glyph_dir = Path("reports") / "validation" / "glyph_only"
+            glyph_dir.mkdir(parents=True, exist_ok=True)
+            for idx, gc in enumerate(glyph_only, start=1):
+                bx, by = int(gc.get("box_x", 0)), int(gc.get("box_y", 0))
+                bw, bh = int(gc.get("box_w", 0)), int(gc.get("box_h", 0))
+                pad = 12
+                cx1, cy1 = max(0, bx - pad), max(0, by - pad)
+                cx2, cy2 = min(w, bx + bw + pad), min(h, by + bh + pad)
+                if cx2 > cx1 and cy2 > cy1:
+                    crop = cv_img[cy1:cy2, cx1:cx2]
+                    cpath = glyph_dir / f"{stem}_glyph_{idx}.png"
+                    cv2.imwrite(str(cpath), crop)
+                    glyph_crops.append(str(cpath))
+
+        # Check if suppressed candidate has OCR reading
+        ocr_suppressed = [sc for sc in suppressed if sc.get("ocr_verified", False)]
+
+        # If protected category: CHECK-ONLY on OCR-confirmed text
+        if is_protected:
+            if ocr_confirmed:
+                val_dir = Path("reports") / "validation" / "text_flags"
+                val_dir.mkdir(parents=True, exist_ok=True)
+                flag_crops = []
+                if cv_img is not None:
+                    for idx, r in enumerate(ocr_confirmed, start=1):
+                        bx, by = int(r.get("box_x", 0)), int(r.get("box_y", 0))
+                        bw, bh = int(r.get("box_w", 0)), int(r.get("box_h", 0))
+                        pad = 15
+                        cx1, cy1 = max(0, bx - pad), max(0, by - pad)
+                        cx2, cy2 = min(w, bx + bw + pad), min(h, by + bh + pad)
+                        if cx2 > cx1 and cy2 > cy1:
+                            crop = cv_img[cy1:cy2, cx1:cx2]
+                            cpath = val_dir / f"{stem}_protected_flag_{idx}.png"
+                            cv2.imwrite(str(cpath), crop)
+                            flag_crops.append(str(cpath))
+
+                return ProcessorResult(
+                    processor_name=self.name,
+                    output_path=None,
+                    what_changed=f"Check-only: flagged {len(ocr_confirmed)} OCR-confirmed text region(s) on protected {cat}/{comp}; preserved without edits",
+                    confidence=76.0,
+                    warnings=[f"OCR-confirmed text detected on protected {cat}; flagged for review"],
+                    recommended_verdict="NEEDS_REVIEW",
+                    metadata={"ocr_regions": len(ocr_confirmed), "is_protected": True, "crops": flag_crops},
+                )
+            else:
+                return ProcessorResult(
+                    processor_name=self.name,
+                    output_path=None,
+                    what_changed=f"Detection complete: 0 confirmed text on protected {cat}/{comp} ({len(glyph_only)} glyph-only candidates non-blocking)",
+                    confidence=96.0,
+                    recommended_verdict="GAME_READY",
+                    metadata={"glyph_only_count": len(glyph_only), "glyph_crops": glyph_crops},
+                )
+
+        # Unprotected category: If no OCR-confirmed text, clean asset (glyph candidates non-blocking)
+        if not ocr_confirmed and not ocr_suppressed:
+            return ProcessorResult(
+                processor_name=self.name,
+                output_path=None,
+                what_changed=f"Detection complete: 0 confirmed text detected ({len(glyph_only)} glyph-only candidates logged; non-blocking)",
+                confidence=95.0,
+                recommended_verdict="GAME_READY",
+                metadata={"glyph_only_count": len(glyph_only), "glyph_crops": glyph_crops},
+            )
+
         if cv_img is None:
             return ProcessorResult(
                 processor_name=self.name,
-                what_changed="Unable to decode image for text inpainting",
+                what_changed="Failed to decode image for text processing",
                 confidence=0.0,
                 recommended_verdict="REJECTED",
                 success=False,
             )
 
-        h, w = cv_img.shape[:2]
+        # Classify OCR-confirmed candidates into machine-edge vs flat/plain areas
+        edge_overlapping = []
+        flat_inpaintable = []
+
+        for r in ocr_confirmed:
+            bx, by = int(r["box_x"]), int(r["box_y"])
+            bw, bh = int(r["box_w"]), int(r["box_h"])
+            if self._check_overlaps_machine_edge(cv_img, bx, by, bw, bh):
+                edge_overlapping.append(r)
+            else:
+                flat_inpaintable.append(r)
+
+        # Rule: OCR-confirmed text overlapping a machine edge -> NEEDS_REVIEW (crop attached)
+        if edge_overlapping:
+            val_dir = Path("reports") / "validation" / "text_edge_review"
+            val_dir.mkdir(parents=True, exist_ok=True)
+            edge_crops = []
+            for idx, er in enumerate(edge_overlapping, start=1):
+                bx, by, bw, bh = int(er["box_x"]), int(er["box_y"]), int(er["box_w"]), int(er["box_h"])
+                pad = 20
+                cx1, cy1 = max(0, bx - pad), max(0, by - pad)
+                cx2, cy2 = min(w, bx + bw + pad), min(h, by + bh + pad)
+                if cx2 > cx1 and cy2 > cy1:
+                    crop = cv_img[cy1:cy2, cx1:cx2]
+                    cpath = val_dir / f"{stem}_edge_overlap_{idx}.png"
+                    cv2.imwrite(str(cpath), crop)
+                    edge_crops.append(str(cpath))
+
+            # Active risk flag: confidence capped strictly <= 80.0%
+            conf_val = round(max(55.0, min(80.0, 78.0 - len(edge_overlapping) * 4.0)), 1)
+            return ProcessorResult(
+                processor_name=self.name,
+                output_path=None,
+                what_changed=f"OCR-confirmed text overlapping machine edge ({len(edge_overlapping)} region(s)); inpaint aborted to protect machinery, routed to review",
+                confidence=conf_val,
+                warnings=[f"OCR-confirmed text '{edge_overlapping[0].get('recognized_text')}' overlaps machine structural edge; preserved for review"],
+                recommended_verdict="NEEDS_REVIEW",
+                metadata={"edge_overlapping_regions": len(edge_overlapping), "crops": edge_crops, "active_risk_flag": "text_machine_edge_overlap"},
+            )
+
+        # Rule: OCR-confirmed text on a flat or plain area -> inpaint (with safety guard)
         total_pixels = h * w
         mask = np.zeros((h, w), dtype=np.uint8)
         text_pixel_count = 0
         exceeds_region_cap = False
 
-        for r in regions:
-            bx = int(r.get("box_x", r.get("x", 0)))
-            by = int(r.get("box_y", r.get("y", 0)))
-            bw = int(r.get("box_w", r.get("width", 0)))
-            bh = int(r.get("box_h", r.get("height", 0)))
-
+        for r in flat_inpaintable:
+            bx, by = int(r["box_x"]), int(r["box_y"])
+            bw, bh = int(r["box_w"]), int(r["box_h"])
             reg_area_ratio = (bw * bh) / float(max(1, total_pixels))
             if reg_area_ratio > cfg["max_region_area_ratio"]:
                 exceeds_region_cap = True
@@ -165,41 +253,22 @@ class TextProcessor(BaseProcessor):
             return ProcessorResult(
                 processor_name=self.name,
                 output_path=None,
-                what_changed=f"Candidate text exceeds safety area cap ({total_area_ratio*100:.1f}% total); preserved without inpainting",
+                what_changed=f"OCR text exceeds area safety cap ({total_area_ratio*100:.1f}% total); preserved without inpainting",
                 confidence=72.0,
-                warnings=["Text area exceeds 5% cap or single region cap; preserved for manual review"],
+                warnings=["Text area exceeds 5% cap or single region cap; preserved for review"],
                 recommended_verdict="NEEDS_REVIEW",
-                metadata={"detected_regions": len(regions), "area_ratio": total_area_ratio},
+                metadata={"detected_regions": len(flat_inpaintable), "area_ratio": total_area_ratio, "active_risk_flag": "text_area_cap_exceeded"},
             )
 
         kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (cfg["mask_dilation"] * 2 + 1, cfg["mask_dilation"] * 2 + 1))
         dilated_mask = cv2.dilate(mask, kernel)
-
-        # INPAINT SAFETY GUARD: Structural Edge Check
-        # Detect if machinery structure (hydraulic lines, boom, bucket teeth) enters/crosses the inpaint mask
-        gray = cv2.cvtColor(cv_img[:, :, :3], cv2.COLOR_BGR2GRAY) if len(cv_img.shape) >= 3 else cv_img
-        smooth = cv2.bilateralFilter(gray, 7, 50, 50)
-        structural_edges = cv2.Canny(smooth, 50, 150)
-        mask_boundary = cv2.morphologyEx(dilated_mask, cv2.MORPH_GRADIENT, np.ones((3, 3), np.uint8))
-        boundary_crossings = np.count_nonzero((structural_edges > 0) & (mask_boundary > 0))
-
-        if boundary_crossings > 25:
-            return ProcessorResult(
-                processor_name=self.name,
-                output_path=None,
-                what_changed="Inpaint safety guard triggered: candidate overlaps machinery structure; inpaint aborted to protect machine edges",
-                confidence=72.0,
-                warnings=["Candidate overlaps fine machine edges (hydraulics/tracks/boom); preserved for review"],
-                recommended_verdict="NEEDS_REVIEW",
-                metadata={"structural_overlap_pixels": int(boundary_crossings)},
-            )
 
         has_alpha = len(cv_img.shape) == 3 and cv_img.shape[2] == 4
         bgr = cv_img[:, :, :3] if has_alpha else cv_img
 
         inpainted_bgr = cv2.inpaint(bgr, dilated_mask, cfg["inpaint_radius"], cv2.INPAINT_TELEA)
 
-        # INPAINT SAFETY GUARD: Outside-mask pixel diff check
+        # Inpaint Safety Guard: Outside-mask pixel difference check
         diff_outside = np.abs(inpainted_bgr.astype(np.int16) - bgr.astype(np.int16))
         max_diff_outside = np.max(diff_outside[dilated_mask == 0]) if np.any(dilated_mask == 0) else 0
 
@@ -208,19 +277,18 @@ class TextProcessor(BaseProcessor):
                 processor_name=self.name,
                 output_path=None,
                 what_changed="Inpaint safety guard failed: pixels outside mask were altered; reverted to original copy",
-                confidence=60.0,
+                confidence=65.0,
                 warnings=["Pixels outside inpaint mask were modified; reverted for safety"],
                 recommended_verdict="NEEDS_REVIEW",
+                metadata={"active_risk_flag": "inpaint_outside_diff_exceeded"},
             )
 
+        # Save before/after inspection crops
         val_dir = Path("reports") / "validation"
         val_dir.mkdir(parents=True, exist_ok=True)
-        stem = Path(filename).stem
-        for idx, r in enumerate(regions, start=1):
-            bx = int(r.get("box_x", r.get("x", 0)))
-            by = int(r.get("box_y", r.get("y", 0)))
-            bw = int(r.get("box_w", r.get("width", 0)))
-            bh = int(r.get("box_h", r.get("height", 0)))
+        for idx, r in enumerate(flat_inpaintable, start=1):
+            bx, by = int(r["box_x"]), int(r["box_y"])
+            bw, bh = int(r["box_w"]), int(r["box_h"])
             pad = 20
             cx1, cy1 = max(0, bx - pad), max(0, by - pad)
             cx2, cy2 = min(w, bx + bw + pad), min(h, by + bh + pad)
@@ -239,12 +307,16 @@ class TextProcessor(BaseProcessor):
         out_path = resolve_non_destructive_path(out_dir, filename, "text_cleaned")
         cv2.imwrite(str(out_path), inpainted)
 
+        # Dynamic confidence based on OCR match score and cleanly removed text
+        avg_ocr_conf = float(np.mean([r.get("confidence", 0.90) for r in flat_inpaintable]))
+        conf_val = round(min(97.0, max(88.0, 92.0 + avg_ocr_conf * 4.0)), 1)
+
         return ProcessorResult(
             processor_name=self.name,
             output_path=str(out_path),
-            what_changed=f"Removed {len(regions)} text region(s) via OpenCV inpainting ({total_area_ratio*100:.1f}% area)",
-            confidence=88.0,
+            what_changed=f"Inpainted {len(flat_inpaintable)} flat-area text region(s) via OpenCV Telea ({total_area_ratio*100:.2f}% area)",
+            confidence=conf_val,
             warnings=["Inpainted text copy saved for review"],
             recommended_verdict="GAME_READY",
-            metadata={"text_regions_count": len(regions), "inpaint_path": str(out_path), "regions": regions},
+            metadata={"text_regions_count": len(flat_inpaintable), "inpaint_path": str(out_path), "regions": flat_inpaintable},
         )
