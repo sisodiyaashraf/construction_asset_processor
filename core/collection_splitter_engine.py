@@ -136,7 +136,9 @@ class CollectionSplitterEngine:
             regions, method_desc = self._segment_opaque_image(img_bgr[:, :, :3], w, h)
 
         # 3. Classify composition based on detected regions and spatial arrangement
-        comp_type, explanation = self._classify_regions(regions, w, h, has_actual_alpha, method_desc)
+        comp_type, explanation = self._classify_regions(
+            regions, w, h, has_actual_alpha, method_desc, gray=cv2.cvtColor(img_bgr[:, :, :3], cv2.COLOR_BGR2GRAY)
+        )
 
         return comp_type, regions, explanation, method_desc
 
@@ -280,11 +282,11 @@ class CollectionSplitterEngine:
             _, binary = cv2.threshold(grad, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
             method = "opaque_gradient_contours"
 
-        # Morphological closing to solidify objects
-        k_w = max(7, int(w * 0.01))
-        k_h = max(7, int(h * 0.01))
+        # Tight morphological closing to solidify internal object strokes without bridging separate items across gutters
+        k_w = max(5, int(w * 0.0025))
+        k_h = max(5, int(h * 0.004))
         kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (k_w, k_h))
-        closed = cv2.morphologyEx(binary, cv2.MORPH_CLOSE, kernel, iterations=2)
+        closed = cv2.morphologyEx(binary, cv2.MORPH_CLOSE, kernel, iterations=1)
 
         contours, _ = cv2.findContours(closed, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
 
@@ -470,11 +472,17 @@ class CollectionSplitterEngine:
         return refined
 
     def _classify_regions(
-        self, regions: List[Dict[str, Any]], w: int, h: int, has_alpha: bool, method: str
+        self,
+        regions: List[Dict[str, Any]],
+        w: int,
+        h: int,
+        has_alpha: bool,
+        method: str,
+        gray: Optional[np.ndarray] = None,
     ) -> Tuple[str, str]:
         """
-        Evaluate region count, size consistency, and grid alignment
-        to determine the high-level composition type.
+        Evaluate region count, size consistency, visual frame similarity, and grid alignment
+        to distinguish true Sprite Sheets from Multiple Object Collections.
         """
         count = len(regions)
 
@@ -488,9 +496,9 @@ class CollectionSplitterEngine:
                 return "Background Scene", "Single large region encompassing nearly 100% of canvas"
             return "Single Object", "Single isolated foreground object identified"
 
-        # Check for Sprite Sheet or Animation Frame Grid
-        # Hallmarks: >= 3 regions, uniform widths and heights, and grid row/col alignment
-        if count >= 3:
+        # True Sprite Sheet check: >= 24 frames in >= 4 regular rows with uniform frame height, bounded width variance,
+        # equal-count row regularity, and high visual pose similarity (>= 0.62)
+        if count >= 24:
             widths = [r["width"] for r in regions]
             heights = [r["height"] for r in regions]
             mean_w = np.mean(widths)
@@ -498,17 +506,27 @@ class CollectionSplitterEngine:
             std_w = np.std(widths)
             std_h = np.std(heights)
 
-            is_uniform_size = (std_w / max(1.0, mean_w) < 0.22) and (std_h / max(1.0, mean_h) < 0.22)
+            is_uniform_size = (std_w / max(1.0, mean_w) < 0.38) and (std_h / max(1.0, mean_h) < 0.14)
+            y_coords = sorted(set(r["y"] // max(20, int(mean_h * 0.5)) for r in regions))
 
-            if is_uniform_size:
-                # Check grid alignment (do boxes share similar Y coordinates in rows?)
-                y_coords = sorted(set(r["y"] // 25 for r in regions))
-                x_coords = sorted(set(r["x"] // 25 for r in regions))
-                if len(y_coords) >= 2 or len(x_coords) >= 3:
-                    # Update region_type to sprite_frame
-                    for idx, reg in enumerate(regions):
-                        reg["region_type"] = "sprite_frame"
-                    return "Sprite Sheet", f"Detected {count} uniform frames aligned in grid layout"
+            sim_ok = False
+            if gray is not None and is_uniform_size and len(y_coords) >= 4:
+                patches = []
+                for r in regions:
+                    cr = gray[r["y"] : r["y"] + r["height"], r["x"] : r["x"] + r["width"]]
+                    if cr.size > 0:
+                        v = cv2.resize(cr, (32, 32), interpolation=cv2.INTER_AREA).astype(np.float32).ravel()
+                        v -= np.mean(v)
+                        n = float(np.linalg.norm(v))
+                        if n > 1e-3:
+                            patches.append(v / n)
+                sims = [float(np.dot(patches[i], patches[j])) for i in range(len(patches)) for j in range(i + 1, min(len(patches), i + 4))]
+                sim_ok = (float(np.mean(sims)) if sims else 0.0) >= 0.62
+
+            if is_uniform_size and len(y_coords) >= 4 and sim_ok:
+                for reg in regions:
+                    reg["region_type"] = "sprite_frame"
+                return "Sprite Sheet", f"Detected {count} repeated uniform frames aligned in {len(y_coords)} grid rows"
 
         # Check for Overlapping vs Multiple Object Collection
         # Check if bounding boxes are separated by clean distance

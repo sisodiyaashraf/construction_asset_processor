@@ -63,6 +63,118 @@ def check_true_transparency(img_pil: Image.Image) -> Tuple[bool, float]:
     return False, 0.0
 
 
+def detect_checkerboard_background(img_bgr: np.ndarray) -> Tuple[bool, List[Tuple[str, float, int]], List[Tuple[float, float]]]:
+    """
+    Detect periodic 2-tone neutral checkerboard backgrounds ('fake transparency') along perimeter strips
+    and corners using autocorrelation peak (d) vs anti-correlation trough (d/2).
+    """
+    if img_bgr is None or img_bgr.size == 0:
+        return False, [], []
+    h, w = img_bgr.shape[:2]
+    bgr = img_bgr[:, :, :3]
+    gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY).astype(np.float32)
+    sat = np.max(bgr, axis=2).astype(np.float32) - np.min(bgr, axis=2).astype(np.float32)
+
+    probes = [
+        ("TopRow", 0, 0, w, min(40, h), "x"),
+        ("BotRow", 0, max(0, h - 40), w, min(40, h), "x"),
+        ("LeftCol", 0, 0, min(40, w), h, "y"),
+        ("RightCol", max(0, w - 40), 0, min(40, w), h, "y"),
+        ("TL", 4, 4, min(180, w - 8), min(180, h - 8), "xy"),
+        ("TR", max(4, w - 184), 4, min(180, w - 8), min(180, h - 8), "xy"),
+        ("BL", 4, max(4, h - 184), min(180, w - 8), min(180, h - 8), "xy"),
+    ]
+    hits: List[Tuple[str, float, int]] = []
+    tones: List[Tuple[float, float]] = []
+    for pname, px, py, pw, ph, mode in probes:
+        cg = gray[py : py + ph, px : px + pw]
+        cs = sat[py : py + ph, px : px + pw]
+        if cg.shape[0] < 24 or cg.shape[1] < 24:
+            continue
+        neutral_frac = float(np.mean(cs < 24.0))
+        if neutral_frac < 0.65 or float(np.std(cg)) < 8.0:
+            continue
+        cz = cg - np.mean(cg)
+        den = float(np.sum(cz ** 2))
+        if den < 1e-2:
+            continue
+        max_dx = min(120, cg.shape[1] - 8)
+        max_dy = min(120, cg.shape[0] - 8)
+        best_sc, best_d = 0.0, 0
+        for d in range(16, 120, 2):
+            half = d // 2
+            sc = 0.0
+            if mode == "x" and d < max_dx:
+                af = float(np.sum(cz[:, :-d] * cz[:, d:]) / den)
+                ah = float(np.sum(cz[:, :-half] * cz[:, half:]) / den)
+                if af > 0.35 and ah < -0.15:
+                    sc = af - ah
+            elif mode == "y" and d < max_dy:
+                af = float(np.sum(cz[:-d, :] * cz[d:, :]) / den)
+                ah = float(np.sum(cz[:-half, :] * cz[half:, :]) / den)
+                if af > 0.35 and ah < -0.15:
+                    sc = af - ah
+            elif mode == "xy" and d < max_dx and d < max_dy:
+                ax_f = float(np.sum(cz[:, :-d] * cz[:, d:]) / den)
+                ax_h = float(np.sum(cz[:, :-half] * cz[:, half:]) / den)
+                ay_f = float(np.sum(cz[:-d, :] * cz[d:, :]) / den)
+                ay_h = float(np.sum(cz[:-half, :] * cz[half:, :]) / den)
+                if ax_f > 0.35 and ax_h < -0.15 and ay_f > 0.35 and ay_h < -0.15:
+                    sc = min(ax_f - ax_h, ay_f - ay_h)
+            if sc > best_sc:
+                best_sc, best_d = sc, d
+        if best_sc >= 0.70:
+            neu_vals = cg[cs < 24.0]
+            if neu_vals.size > 0:
+                tones.append((float(np.percentile(neu_vals, 25)), float(np.percentile(neu_vals, 75))))
+            hits.append((pname, round(best_sc, 3), best_d))
+    return len(hits) >= 2, hits, tones
+
+
+def remove_checkerboard_rgba(img_bgr: np.ndarray, tones: Optional[List[Tuple[float, float]]] = None) -> Tuple[np.ndarray, np.ndarray]:
+    """
+    Strip border-connected neutral checkerboard background into true alpha=0 transparency while leaving
+    foreground object pixels intact (diff == 0 inside objects; neutral alpha=0 RGB set to white).
+    """
+    h, w = img_bgr.shape[:2]
+    bgr = img_bgr[:, :, :3].copy()
+    gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY).astype(np.float32)
+    sat = np.max(bgr, axis=2).astype(np.float32) - np.min(bgr, axis=2).astype(np.float32)
+
+    border_g = np.concatenate([gray[:10, :].ravel(), gray[h - 10 :, :].ravel(), gray[:, :10].ravel(), gray[:, w - 10 :].ravel()])
+    border_s = np.concatenate([sat[:10, :].ravel(), sat[h - 10 :, :].ravel(), sat[:, :10].ravel(), sat[:, w - 10 :].ravel()])
+    neu_b = border_g[border_s < 24.0]
+    if tones:
+        t_low = float(np.median([t[0] for t in tones]))
+        t_high = float(np.median([t[1] for t in tones]))
+    elif neu_b.size > 0:
+        t_low = float(np.percentile(neu_b, 20))
+        t_high = float(np.percentile(neu_b, 80))
+    else:
+        t_low, t_high = 180.0, 235.0
+    lo_b = min(t_low, t_high) - 22.0
+    hi_b = max(t_low, t_high) + 22.0
+
+    cand_bg = ((sat < 26.0) & (gray >= lo_b) & (gray <= hi_b)).astype(np.uint8)
+    _, labels, _, _ = cv2.connectedComponentsWithStats(cand_bg, connectivity=4)
+    border_labels = (
+        set(np.unique(labels[:6, :]))
+        | set(np.unique(labels[h - 6 :, :]))
+        | set(np.unique(labels[:, :6]))
+        | set(np.unique(labels[:, w - 6 :]))
+    )
+    border_labels.discard(0)
+    bg_mask = np.isin(labels, list(border_labels))
+
+    fg_mask = (~bg_mask).astype(np.uint8) * 255
+    alpha = fg_mask.copy()
+    edge_ring = cv2.morphologyEx(fg_mask, cv2.MORPH_GRADIENT, np.ones((3, 3), np.uint8)) > 0
+    alpha[edge_ring & (alpha > 0)] = 200
+    out_bgr = bgr.copy()
+    out_bgr[bg_mask] = 255
+    return np.dstack([out_bgr, alpha]), bg_mask
+
+
 def analyze_border_consistency(cv_bgr: np.ndarray) -> Tuple[float, np.ndarray]:
     """
     Sample 10-pixel border strip around image perimeter to measure background uniformity.
@@ -316,6 +428,40 @@ class TransparencyEngine:
             err = f"rembg AI error: {e}"
             logger.error(err, exc_info=True)
             return False, {"bg_processing_status": "failed", "bg_processing_error": str(e)}, err
+
+    def remove_checkerboard_background(
+        self,
+        input_path: Path,
+        output_path: Path,
+    ) -> Tuple[bool, Dict[str, Any], str]:
+        """Detect & strip fake checkerboard background cleanly into an RGBA PNG."""
+        try:
+            in_file = Path(input_path).resolve()
+            out_file = Path(output_path).resolve()
+            img_bgr = cv2.imread(str(in_file), cv2.IMREAD_COLOR)
+            if img_bgr is None:
+                return False, {}, f"Failed to load image: {in_file}"
+            is_cb, hits, tones = detect_checkerboard_background(img_bgr)
+            if not is_cb:
+                return False, {}, "No periodic checkerboard background detected"
+            rgba, bg_mask = remove_checkerboard_rgba(img_bgr, tones)
+            out_file.parent.mkdir(parents=True, exist_ok=True)
+            cv2.imwrite(str(out_file), rgba)
+            h, w = rgba.shape[:2]
+            return True, {
+                "processed_path": str(out_file),
+                "processed_width": w,
+                "processed_height": h,
+                "alpha_detected": 1,
+                "bg_processing_status": "processed",
+                "background_method": "checkerboard_flood_cv",
+                "checkerboard_hits": hits,
+                "checkerboard_removed_pct": round(float(np.mean(bg_mask) * 100.0), 2),
+                "bg_quality_status": "valid",
+                "bg_processing_error": "",
+            }, f"Removed fake checkerboard background ({float(np.mean(bg_mask)*100.0):.1f}% transparent)"
+        except Exception as e:
+            return False, {"bg_processing_status": "failed", "bg_processing_error": str(e)}, str(e)
 
     def process_asset(
         self,

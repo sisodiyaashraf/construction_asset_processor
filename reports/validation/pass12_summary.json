@@ -1,0 +1,230 @@
+{
+  "cold_timing_no_ocr_cache": {
+    "n": 55,
+    "total_sec": 1701.25,
+    "total_min": 28.35,
+    "mean_sec": 30.93,
+    "median_sec": 24.24,
+    "p90_sec": 67.52,
+    "max_sec": 120.21,
+    "extrapolated_161_sec": 4980.03,
+    "extrapolated_161_min": 83.0,
+    "step_shares": {
+      "background_removal": {
+        "sec": 588.37,
+        "share_pct": 34.58
+      },
+      "splitter": {
+        "sec": 478.37,
+        "share_pct": 28.12
+      },
+      "text_cleanup": {
+        "sec": 387.32,
+        "share_pct": 22.77
+      },
+      "watermark_cleanup": {
+        "sec": 63.09,
+        "share_pct": 3.71
+      },
+      "classification": {
+        "sec": 60.73,
+        "share_pct": 3.57
+      },
+      "validate": {
+        "sec": 44.07,
+        "share_pct": 2.59
+      },
+      "dedupe": {
+        "sec": 16.32,
+        "share_pct": 0.96
+      },
+      "edge_cleanup": {
+        "sec": 4.64,
+        "share_pct": 0.27
+      },
+      "renaming": {
+        "sec": 0.09,
+        "share_pct": 0.01
+      }
+    }
+  },
+  "verdicts_15": {
+    "GAME_READY": 3,
+    "SPLIT_COMPLETE": 9,
+    "NEEDS_REVIEW": 2,
+    "DUPLICATE_REVIEW": 1
+  },
+  "verdicts_40": {
+    "SPLIT_COMPLETE": 24,
+    "GAME_READY": 9,
+    "NEEDS_REVIEW": 7
+  },
+  "diffs_vs_pass11": [
+    {
+      "asset_id": 26,
+      "filename": "construction_building_scene_background_01.png",
+      "pass11": "GAME_READY",
+      "pass12": "SPLIT_COMPLETE",
+      "flags": []
+    },
+    {
+      "asset_id": 27,
+      "filename": "construction_building_scene_background_02.png",
+      "pass11": "GAME_READY",
+      "pass12": "SPLIT_COMPLETE",
+      "flags": []
+    },
+    {
+      "asset_id": 51,
+      "filename": "Gemini_Generated_Image_7jtpcj7jtpcj7jtp.png",
+      "pass11": "NEEDS_REVIEW",
+      "pass12": "GAME_READY",
+      "flags": []
+    },
+    {
+      "asset_id": 65,
+      "filename": "Gemini_Generated_Image_bp9f73bp9f73bp9f.png",
+      "pass11": "GAME_READY",
+      "pass12": "SPLIT_COMPLETE",
+      "flags": []
+    },
+    {
+      "asset_id": 20,
+      "filename": "excavator_excavation_site_background_yellow_03.png",
+      "pass11": "GAME_READY",
+      "pass12": "SPLIT_COMPLETE",
+      "flags": []
+    },
+    {
+      "asset_id": 23,
+      "filename": "excavator_excavation_site_background_20.png",
+      "pass11": "GAME_READY",
+      "pass12": "SPLIT_COMPLETE",
+      "flags": []
+    },
+    {
+      "asset_id": 47,
+      "filename": "construction_building_scene_background_19.png",
+      "pass11": "GAME_READY",
+      "pass12": "SPLIT_COMPLETE",
+      "flags": []
+    },
+    {
+      "asset_id": 87,
+      "filename": "Gemini_Generated_Image_h3xne4h3xne4h3xn (1).png",
+      "pass11": "GAME_READY",
+      "pass12": "SPLIT_COMPLETE",
+      "flags": []
+    },
+    {
+      "asset_id": 88,
+      "filename": "Gemini_Generated_Image_h3xne4h3xne4h3xn.png",
+      "pass11": "GAME_READY",
+      "pass12": "SPLIT_COMPLETE",
+      "flags": []
+    }
+  ],
+  "collection_sheets_detail": {
+    "26": {
+      "verdict": "SPLIT_COMPLETE",
+      "confidence": 91.8,
+      "child_count": 9,
+      "child_verdicts": {
+        "GAME_READY": 9
+      }
+    },
+    "27": {
+      "verdict": "SPLIT_COMPLETE",
+      "confidence": 92.0,
+      "child_count": 9,
+      "child_verdicts": {
+        "GAME_READY": 9
+      }
+    },
+    "65": {
+      "verdict": "SPLIT_COMPLETE",
+      "confidence": 91.0,
+      "child_count": 15,
+      "child_verdicts": {
+        "GAME_READY": 15
+      }
+    }
+  },
+  "checkerboard_proofs": [
+    {
+      "asset_id": 3,
+      "bg_removed_pct": 72.7,
+      "core_object_rgb_diff": 0,
+      "split_count": 11,
+      "crop_path": "reports\\validation\\pass12_checkerboard\\id_3_pass12_final_cb.png"
+    },
+    {
+      "asset_id": 20,
+      "bg_removed_pct": 70.8,
+      "core_object_rgb_diff": 0,
+      "split_count": 17,
+      "crop_path": "reports\\validation\\pass12_checkerboard\\id_20_pass12_final_cb.png"
+    },
+    {
+      "asset_id": 23,
+      "bg_removed_pct": 71.5,
+      "core_object_rgb_diff": 0,
+      "split_count": 19,
+      "crop_path": "reports\\validation\\pass12_checkerboard\\id_23_pass12_final_cb.png"
+    },
+    {
+      "asset_id": 37,
+      "bg_removed_pct": 36.51,
+      "core_object_rgb_diff": 0,
+      "split_count": 17,
+      "crop_path": "reports\\validation\\pass12_checkerboard\\id_37_pass12_final_cb.png"
+    },
+    {
+      "asset_id": 86,
+      "bg_removed_pct": 54.53,
+      "core_object_rgb_diff": 0,
+      "split_count": 8,
+      "crop_path": "reports\\validation\\pass12_checkerboard\\id_86_pass12_final_cb.png"
+    },
+    {
+      "asset_id": 141,
+      "bg_removed_pct": 50.17,
+      "core_object_rgb_diff": 0,
+      "split_count": 45,
+      "crop_path": "reports\\validation\\pass12_checkerboard\\id_141_pass12_final_cb.png"
+    }
+  ],
+  "labels_and_queue": {
+    "ground_truth_breakdown": [
+      {
+        "labeled_by": "system",
+        "candidate_type": "text_flat",
+        "user_label": "pending",
+        "count": 930
+      },
+      {
+        "labeled_by": "system",
+        "candidate_type": "text_machine_edge",
+        "user_label": "pending",
+        "count": 306
+      },
+      {
+        "labeled_by": "system",
+        "candidate_type": "Gemini Sparkle Mark",
+        "user_label": "pending",
+        "count": 93
+      }
+    ],
+    "waiting_queues": {
+      "unverified_sparkles": 93,
+      "active_text_inpaints_in_55": 30,
+      "active_scene_text_flags_in_55": 3,
+      "non_ready_children": 0
+    }
+  },
+  "sha256_integrity": {
+    "verified": 161,
+    "total": 161,
+    "bad": []
+  }
+}

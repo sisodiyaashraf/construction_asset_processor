@@ -147,9 +147,11 @@ class PipelineEngine:
             "renaming": 0.5,
         }
 
-        # Execute remaining steps in fixed order
-        for idx in range(resume_index, len(PIPELINE_STEP_ORDER)):
-            step_name = PIPELINE_STEP_ORDER[idx]
+        # Execute remaining steps (reordering background_removal before text_cleanup/splitter if fake checkerboard detected)
+        remaining_steps = list(PIPELINE_STEP_ORDER[resume_index:])
+        reordered_for_checkerboard = False
+        while remaining_steps:
+            step_name = remaining_steps.pop(0)
 
             # Check if step is enabled for profile & category
             if not self.profile.is_step_enabled(step_name, category):
@@ -221,7 +223,7 @@ class PipelineEngine:
                 working_asset["current_path"] = str(res.output_path)
                 current_path = str(res.output_path)
 
-            # Check for classification update
+            # Check for classification update & checkerboard background step ordering
             if step_name == "classification":
                 cls_cat = res.metadata.get("main_category") or res.metadata.get("category")
                 if cls_cat:
@@ -229,6 +231,12 @@ class PipelineEngine:
                     working_asset["main_category"] = category
                 if res.metadata.get("composition_type"):
                     working_asset["composition_type"] = res.metadata["composition_type"]
+                if res.metadata.get("is_checkerboard_background") and not reordered_for_checkerboard:
+                    working_asset["is_checkerboard_background"] = True
+                    reordered_for_checkerboard = True
+                    priority = ["watermark_cleanup", "background_removal", "text_cleanup", "splitter"]
+                    tail = [s for s in remaining_steps if s not in priority]
+                    remaining_steps = [s for s in priority if s in remaining_steps] + tail
 
             # Update verdict logic
             if res.recommended_verdict == "REJECTED":
@@ -263,6 +271,15 @@ class PipelineEngine:
 
             if step_callback:
                 step_callback(step_name, {"status": "done", "result": res.to_dict()})
+
+        # Hard Rule (Pass 12): Multi-object collection sheets can NEVER be GAME_READY as one unsplit asset
+        if working_asset.get("composition_type") in ("multiple_objects", "overlapping_objects") and final_verdict == "GAME_READY":
+            sp_count = int(step_results.get("splitter", {}).get("metadata", {}).get("components_count", 0))
+            if sp_count < 2:
+                final_verdict = "NEEDS_REVIEW"
+                all_warnings.append("Multi-object sheet cannot be GAME_READY as one unsplit asset; routed to NEEDS_REVIEW")
+                step_results.setdefault("splitter", {"processor_name": "splitter", "metadata": {}})
+                step_results["splitter"].setdefault("metadata", {})["active_risk_flag"] = "unsplit_multi_object"
 
         # Compute physical quality score, active risk flags, and metric-driven confidence
         final_confidence, quality_score, active_risk_flags = self._compute_confidence_and_quality(

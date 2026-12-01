@@ -22,7 +22,7 @@ from core.processors.edge_cleanup_processor import EdgeCleanupProcessor
 from core.processors.renaming_processor import RenamingProcessor
 from core.processors.validation_processor import ValidationProcessor
 
-SPLITTER_VERSION = "2.2.0"
+SPLITTER_VERSION = "2.3.0"
 SPLITTER_CHANGELOG = {
     "1.0.0": "Initial contour segmentation and crop export.",
     "2.0.0": "Added narrow-neck vertical valley splitting and full child asset pipeline.",
@@ -32,6 +32,10 @@ SPLITTER_CHANGELOG = {
         "to prevent duplicate accumulation; added continuous physical child metrics."
     ),
     "2.2.0": "Removed asset_id/filename fragment-merging hacks (#10/'09' and #55/'8j4twm') so segmentation is purely geometric.",
+    "2.3.0": (
+        "Never skip multi-object collections (#26/#27/#65) via Sprite Sheet heuristic; unsplit multi-object "
+        "assets route to NEEDS_REVIEW instead of GAME_READY; preserve bbox metadata per cutout."
+    ),
 }
 
 
@@ -100,8 +104,11 @@ class SplitterProcessor(BaseProcessor):
             candidates = res.get("candidates", [])
             explanation = res.get("explanation", "")
 
-        # Route sprite sheets directly without splitting
-        if comp_type in ("Sprite Sheet", "sprite_sheet") or "sprite" in str(comp_type).lower():
+        # Only preserve as kept-for-editor Sprite Sheet when BOTH visual frame-grid checks or Classifier confirm sprite_sheet
+        is_confirmed_sprite = (comp_type_asset == "sprite_sheet" and comp_type in ("Sprite Sheet", "sprite_sheet")) or (
+            comp_type == "Sprite Sheet" and comp_type_asset not in ("multiple_objects", "overlapping_objects")
+        )
+        if is_confirmed_sprite:
             return ProcessorResult(
                 processor_name=self.name,
                 output_path=None,
@@ -111,8 +118,23 @@ class SplitterProcessor(BaseProcessor):
                 metadata={"composition": "Sprite Sheet", "is_sprite_sheet": True, "splitter_version": SPLITTER_VERSION},
             )
 
-        is_multi = ("multiple" in str(comp_type).lower()) or ("overlapping" in str(comp_type).lower()) or (len(candidates) >= 2)
+        is_multi = (
+            ("multiple" in str(comp_type).lower())
+            or ("overlapping" in str(comp_type).lower())
+            or (len(candidates) >= 2)
+            or comp_type_asset in ("multiple_objects", "overlapping_objects")
+        )
         if not is_multi or len(candidates) < 2:
+            if comp_type_asset in ("multiple_objects", "overlapping_objects"):
+                return ProcessorResult(
+                    processor_name=self.name,
+                    output_path=None,
+                    what_changed=f"Multi-object sheet could not be split into child cutouts (candidates={len(candidates)}); routed to review",
+                    confidence=72.0,
+                    warnings=["Multi-object collection was not split into child cutouts"],
+                    recommended_verdict="NEEDS_REVIEW",
+                    metadata={"composition": comp_type, "active_risk_flag": "unsplit_multi_object"},
+                )
             return ProcessorResult(
                 processor_name=self.name,
                 output_path=None,
@@ -372,6 +394,7 @@ class SplitterProcessor(BaseProcessor):
                 "child_id": child_id,
                 "raw_cutout_path": str(raw_out_file),
                 "final_path": child_working["current_path"],
+                "bbox": [cx, cy, cw, ch],
                 "width": cw,
                 "height": ch,
                 "is_white_bg": is_white_bg,

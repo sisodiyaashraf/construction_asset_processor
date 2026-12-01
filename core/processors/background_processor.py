@@ -11,7 +11,7 @@ import cv2
 import numpy as np
 from app.config import OUTPUT_DIR
 from core.processors.base import BaseProcessor, ProcessorResult, get_current_input, resolve_non_destructive_path
-from core.transparency_engine import REMBG_AVAILABLE, TransparencyEngine
+from core.transparency_engine import REMBG_AVAILABLE, TransparencyEngine, detect_checkerboard_background
 
 
 def has_true_transparency(img_path: str) -> bool:
@@ -75,9 +75,13 @@ class BackgroundProcessor(BaseProcessor):
         if cat in ("environment", "background_scene") or comp in ("background_scene", "scene"):
             return False
 
-        # Protect multi-object collections (splitter handles individual cutouts)
-        if comp in ("multiple_objects", "overlapping_objects"):
-            return False
+        # Protect multi-object collections UNLESS stripping a fake checkerboard background prior to splitting
+        if comp in ("multiple_objects", "overlapping_objects") and not asset.get("is_checkerboard_background"):
+            file_p_chk = get_current_input(asset)
+            im_chk = cv2.imread(str(file_p_chk), cv2.IMREAD_COLOR) if file_p_chk and file_p_chk.exists() else None
+            is_cb_chk, _, _ = detect_checkerboard_background(im_chk) if im_chk is not None else (False, [], [])
+            if not is_cb_chk:
+                return False
 
         file_path = get_current_input(asset)
         if not file_path or not file_path.exists():
@@ -121,16 +125,26 @@ class BackgroundProcessor(BaseProcessor):
         out_dir = Path(OUTPUT_DIR) / "pipeline" / "transparent"
         out_path = resolve_non_destructive_path(out_dir, filename, "transparent")
 
-        # Choose engine
-        method = cfg["method"]
-        use_rembg = (method == "rembg" or (method == "auto" and REMBG_AVAILABLE))
+        # Check fake checkerboard background first so periodic squares become crisp alpha=0 cleanly
+        cv_chk = cv2.imread(str(file_path), cv2.IMREAD_COLOR)
+        is_cb_bg = False
+        use_rembg = False
+        if cv_chk is not None:
+            is_cb_bg, _, _ = detect_checkerboard_background(cv_chk)
 
-        if use_rembg:
-            success, meta, msg = self.engine.remove_background_rembg(file_path, out_path)
-            if not success:
-                success, meta, msg = self.engine.remove_background_local_cv(file_path, out_path)
+        if is_cb_bg:
+            success, meta, msg = self.engine.remove_checkerboard_background(file_path, out_path)
         else:
-            success, meta, msg = self.engine.remove_background_local_cv(file_path, out_path)
+            # Choose engine
+            method = cfg["method"]
+            use_rembg = (method == "rembg" or (method == "auto" and REMBG_AVAILABLE))
+
+            if use_rembg:
+                success, meta, msg = self.engine.remove_background_rembg(file_path, out_path)
+                if not success:
+                    success, meta, msg = self.engine.remove_background_local_cv(file_path, out_path)
+            else:
+                success, meta, msg = self.engine.remove_background_local_cv(file_path, out_path)
 
         if not success:
             return ProcessorResult(
@@ -163,11 +177,16 @@ class BackgroundProcessor(BaseProcessor):
         if not has_alpha:
             conf = min(conf, 70.0)
 
+        method_label = "checkerboard CV" if is_cb_bg else ("rembg neural" if use_rembg else "local CV")
+        out_meta = {"has_transparency": has_alpha, "transparent_path": str(out_path), "alpha_purity": round(alpha_purity, 3)}
+        if isinstance(meta, dict):
+            out_meta.update({k: meta[k] for k in ("background_method", "checkerboard_removed_pct", "checkerboard_hits") if k in meta})
+
         return ProcessorResult(
             processor_name=self.name,
             output_path=str(out_path),
-            what_changed=f"Removed studio background using {'rembg neural' if use_rembg else 'local CV'} (RGBA verified, purity: {alpha_purity*100:.1f}%)",
+            what_changed=f"Removed studio background using {method_label} (RGBA verified, purity: {alpha_purity*100:.1f}%)",
             confidence=conf,
             recommended_verdict="GAME_READY" if has_alpha else "NEEDS_REVIEW",
-            metadata={"has_transparency": has_alpha, "transparent_path": str(out_path), "alpha_purity": round(alpha_purity, 3)},
+            metadata=out_meta,
         )
