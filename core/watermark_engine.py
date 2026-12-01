@@ -19,14 +19,17 @@ import numpy as np
 
 logger = logging.getLogger("AssetProcessor.WatermarkEngine")
 
-ENGINE_VERSION = "3.0.0"
+ENGINE_VERSION = "3.1.0"
 
-# Calibrated from Pass 8 measured distribution across 200 random non-sparkle corners:
-# - 200 Random Non-BR Corners (white-clip-aware masked NCC):
-#   min=0.0000, median=0.1596, mean=0.1590, P95=0.4051, P99=0.5133, max_BL=0.4916, max_all=0.6128
-# - Empirical thresholds set cleanly in the separation gap:
-SPARKLE_NCC_THRESHOLD_BOTTOM = 0.55  # BL & BR allowed >= 0.55 (> P99=0.5133, > max_BL=0.4916)
-SPARKLE_NCC_THRESHOLD_TOP = 0.65     # TL & TR disallowed unless beating max random corner (0.6128)
+# Calibrated from Pass 9 measured distributions across 200 random non-BR corners (excl. fresh 40):
+# - 200 non-BR corners: 52 flat corners rejected (std < 4 or edge < 4)
+# - Unmasked NCC (all 200): min=0.0000, med=0.0000, P95=0.3289, P99=0.4138, max=0.4212
+# - Unmasked NCC (60 structured negatives): min=0.1102, med=0.2762, P95=0.3801, max=0.4212
+# - Masked NCC   (49 structured negatives): min=0.1102, med=0.2286, P95=0.5062, max=0.5700
+# Thresholds placed strictly above empirical structured negative maxima:
+SPARKLE_NCC_THRESHOLD_BOTTOM = 0.58  # BR masked threshold (> max masked structured neg 0.5700)
+SPARKLE_NCC_THRESHOLD_TOP = 0.55     # TL/TR/BL unmasked threshold (> max unmasked structured neg 0.4212)
+SPARKLE_NCC_THRESHOLD_NON_BR = 0.55
 
 CANONICAL_TEMPLATE_PATH = Path(__file__).resolve().parent / "assets" / "gemini_sparkle_template.png"
 
@@ -148,8 +151,8 @@ class WatermarkDetectionEngine:
             ],
         }
 
-    def score_sparkle_box(self, img_bgr: np.ndarray, bx: int, by: int, bw: int, bh: int) -> float:
-        """Measure exact sparkle template NCC inside an existing bounding box."""
+    def score_sparkle_box(self, img_bgr: np.ndarray, bx: int, by: int, bw: int, bh: int, corner_name: str = "Bottom-Right") -> float:
+        """Measure exact sparkle template NCC inside an existing bounding box with structure/contrast gate."""
         if img_bgr is None or img_bgr.size == 0 or bw < 20 or bh < 20:
             return 0.0
         h, w = img_bgr.shape[:2]
@@ -159,9 +162,74 @@ class WatermarkDetectionEngine:
         if patch.size == 0:
             return 0.0
         gray = cv2.cvtColor(patch[:, :, :3], cv2.COLOR_BGR2GRAY).astype(np.float32) if len(patch.shape) >= 3 else patch.astype(np.float32)
+        if float(np.std(gray)) < 4.0:
+            return 0.0
         tpl_resized = cv2.resize(self._sparkle_tpl, (gray.shape[1], gray.shape[0]), interpolation=cv2.INTER_AREA)
-        nmap = compute_masked_ncc_map(gray, tpl_resized)
+        if corner_name != "Bottom-Right":
+            nmap = cv2.matchTemplate(gray, tpl_resized, cv2.TM_CCOEFF_NORMED)
+        else:
+            nmap = compute_masked_ncc_map(gray, tpl_resized)
         return round(float(np.max(nmap)) if nmap.size > 0 else 0.0, 4)
+
+    def evaluate_patch_gates(self, patch_bgr: np.ndarray, corner_name: str) -> Tuple[bool, float, Dict[str, Any]]:
+        """
+        Enforce structure (std >= 4.0, Sobel edge energy >= 4.0) and Gemini sparkle contrast/color
+        signature inside the template footprint. Flat white/gray corners always return (False, 0.0).
+        """
+        if patch_bgr is None or patch_bgr.size == 0:
+            return False, 0.0, {"reason": "empty"}
+        gray = cv2.cvtColor(patch_bgr[:, :, :3], cv2.COLOR_BGR2GRAY).astype(np.float32) if len(patch_bgr.shape) >= 3 else patch_bgr.astype(np.float32)
+        ph, pw = gray.shape
+        tpl_r = cv2.resize(self._sparkle_tpl, (pw, ph), interpolation=cv2.INTER_AREA)
+        yy, xx = np.mgrid[0:ph, 0:pw]
+        star_core = tpl_r > 0.55
+        star_full = tpl_r > 0.25
+        notches = (~star_full) & (tpl_r < 0.05) & (np.abs(xx - pw / 2.0) < pw * 0.39) & (np.abs(yy - ph / 2.0) < ph * 0.39)
+
+        patch_std = float(np.std(gray))
+        gx = cv2.Sobel(gray, cv2.CV_32F, 1, 0, ksize=3)
+        gy = cv2.Sobel(gray, cv2.CV_32F, 0, 1, ksize=3)
+        edge_energy = float(np.mean(np.hypot(gx, gy)[star_full])) if np.any(star_full) else 0.0
+
+        if patch_std < 4.0 or edge_energy < 4.0:
+            return False, 0.0, {"reason": "flat_corner", "std": round(patch_std, 2), "edge": round(edge_energy, 2)}
+
+        core_vals = gray[star_core]
+        notch_vals = gray[notches]
+        dL_all = float(np.mean(core_vals) - np.mean(notch_vals)) if (core_vals.size > 0 and notch_vals.size > 0) else 0.0
+        nw_c = core_vals < 248.0
+        nw_n = notch_vals < 248.0
+        dL_nw = float(np.mean(core_vals[nw_c]) - np.mean(notch_vals[nw_n])) if (np.any(nw_c) and np.any(nw_n)) else dL_all
+        dark_core = float(np.mean(core_vals < 65.0)) if core_vals.size > 0 else 1.0
+        nw_core_frac = float(np.mean(nw_c)) if core_vals.size > 0 else 0.0
+
+        chroma = 0.0
+        if len(patch_bgr.shape) == 3 and patch_bgr.shape[2] >= 3 and np.any(star_core):
+            b = patch_bgr[:, :, 0][star_core].astype(np.float32)
+            g = patch_bgr[:, :, 1][star_core].astype(np.float32)
+            r = patch_bgr[:, :, 2][star_core].astype(np.float32)
+            chroma = float(np.mean(np.maximum(np.maximum(r, g), b) - np.minimum(np.minimum(r, g), b)))
+
+        u_ncc = float(cv2.matchTemplate(gray, tpl_r, cv2.TM_CCOEFF_NORMED)[0, 0])
+        m_ncc = float(compute_masked_ncc_map(gray, tpl_r)[0, 0])
+
+        if dL_all < 6.0 and dL_nw < 25.0:
+            return False, 0.0, {"reason": "no_positive_contrast", "dL_all": round(dL_all, 1), "dL_nw": round(dL_nw, 1)}
+        if dark_core > 0.12:
+            return False, 0.0, {"reason": "dark_ink_object", "dark_core": round(dark_core, 3)}
+        # Allow clipped sparkles on bright machine parts overlapping white margins when non-white contrast is strong
+        allow_clipped_neg_u = (corner_name == "Bottom-Right") and (nw_core_frac >= 0.40) and (dL_nw >= 45.0) and (dark_core <= 0.05) and (u_ncc >= -0.10)
+        if u_ncc < 0.05 and not allow_clipped_neg_u:
+            return False, 0.0, {"reason": "negative_unmasked_ncc", "u_ncc": round(u_ncc, 3)}
+        if chroma > 65.0 and u_ncc < 0.25:
+            return False, 0.0, {"reason": "chromatic_object", "chroma": round(chroma, 1), "u_ncc": round(u_ncc, 3)}
+
+        if corner_name != "Bottom-Right":
+            return True, round(u_ncc, 4), {"u_ncc": round(u_ncc, 4), "m_ncc": round(m_ncc, 4), "std": round(patch_std, 2), "edge": round(edge_energy, 2), "dL_all": round(dL_all, 1)}
+
+        if nw_core_frac < 0.20 and u_ncc < 0.30:
+            return False, round(u_ncc, 4), {"reason": "tiny_nonwhite_sliver", "nw_core": round(nw_core_frac, 2), "u_ncc": round(u_ncc, 3)}
+        return True, round(m_ncc, 4), {"u_ncc": round(u_ncc, 4), "m_ncc": round(m_ncc, 4), "std": round(patch_std, 2), "edge": round(edge_energy, 2), "dL_all": round(dL_all, 1)}
 
     def get_sparkle_inpaint_mask(self, img_shape: Tuple[int, int], bx: int, by: int, bw: int, bh: int, dilate_px: int = 3) -> np.ndarray:
         """Build tight 4-pointed star mask aligned to the candidate box."""
@@ -183,9 +251,10 @@ class WatermarkDetectionEngine:
         self, img_bgr: np.ndarray, scales: Tuple[float, ...] = (1.0,)
     ) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
         """
-        Detect Gemini sparkle logos in corner regions using calibrated NCC thresholds:
-        - BL & BR corners: NCC >= 0.55
-        - TL & TR corners: NCC >= 0.65
+        Detect Gemini sparkle logos in corner regions using calibrated NCC + structure/contrast gates:
+        - BR corner: white-clip-aware masked NCC >= 0.58 with structure & contrast checks
+        - TL/TR/BL corners: full unmasked NCC >= 0.55 with structure & contrast checks
+        Every returned hit carries review_status='unverified' until labeled by a human.
         """
         h, w = img_bgr.shape[:2]
         gray = cv2.cvtColor(img_bgr[:, :, :3], cv2.COLOR_BGR2GRAY).astype(np.float32) if len(img_bgr.shape) >= 3 else img_bgr.astype(np.float32)
@@ -193,9 +262,9 @@ class WatermarkDetectionEngine:
         roi_size = 220
         corners = [
             ("Bottom-Right", max(0, w - roi_size), max(0, h - roi_size), w, h, SPARKLE_NCC_THRESHOLD_BOTTOM),
-            ("Bottom-Left", 0, max(0, h - roi_size), min(w, roi_size), h, SPARKLE_NCC_THRESHOLD_BOTTOM),
-            ("Top-Right", max(0, w - roi_size), 0, w, min(h, roi_size), SPARKLE_NCC_THRESHOLD_TOP),
-            ("Top-Left", 0, 0, min(w, roi_size), min(h, roi_size), SPARKLE_NCC_THRESHOLD_TOP),
+            ("Bottom-Left", 0, max(0, h - roi_size), min(w, roi_size), h, SPARKLE_NCC_THRESHOLD_NON_BR),
+            ("Top-Right", max(0, w - roi_size), 0, w, min(h, roi_size), SPARKLE_NCC_THRESHOLD_NON_BR),
+            ("Top-Left", 0, 0, min(w, roi_size), min(h, roi_size), SPARKLE_NCC_THRESHOLD_NON_BR),
         ]
 
         raw_hits: List[Dict[str, Any]] = []
@@ -205,17 +274,25 @@ class WatermarkDetectionEngine:
             roi = gray[y1:y2, x1:x2]
             best_sc = 0.0
             best_rect = None
+            best_diag: Dict[str, Any] = {}
             for sc in scales:
                 th = max(24, int(round(self._sparkle_tpl.shape[0] * sc)))
                 tw = max(24, int(round(self._sparkle_tpl.shape[1] * sc)))
                 if roi.shape[0] < th or roi.shape[1] < tw:
                     continue
                 tpl = cv2.resize(self._sparkle_tpl, (tw, th), interpolation=cv2.INTER_AREA) if sc != 1.0 else self._sparkle_tpl
-                nmap = compute_masked_ncc_map(roi, tpl)
+                if cname != "Bottom-Right":
+                    nmap = cv2.matchTemplate(roi, tpl, cv2.TM_CCOEFF_NORMED)
+                else:
+                    nmap = compute_masked_ncc_map(roi, tpl)
                 _, mv, _, ml = cv2.minMaxLoc(nmap)
-                if mv > best_sc:
-                    best_sc = float(mv)
-                    best_rect = (x1 + int(ml[0]), y1 + int(ml[1]), tw, th)
+                gx, gy = x1 + int(ml[0]), y1 + int(ml[1])
+                patch = img_bgr[gy : gy + th, gx : gx + tw]
+                ok_g, eff_sc, diag = self.evaluate_patch_gates(patch, cname)
+                if ok_g and eff_sc > best_sc:
+                    best_sc = float(eff_sc)
+                    best_rect = (gx, gy, tw, th)
+                    best_diag = diag
 
             corner_max_scores[cname] = round(best_sc, 4)
             if best_rect is not None and best_sc >= thresh:
@@ -233,11 +310,16 @@ class WatermarkDetectionEngine:
                     "candidate_score": round(best_sc, 4),
                     "detection_method": "gemini_sparkle_ncc",
                     "detection_reason": f"Calibrated sparkle NCC={best_sc:.4f} >= {thresh:.2f} in {cname}",
-                    "review_status": "pending",
+                    "review_status": "unverified",
+                    "structure_diag": best_diag,
                 })
 
         merged = _merge_overlapping_candidates(raw_hits)
-        return merged, {"corner_max_scores": corner_max_scores, "threshold_bottom": SPARKLE_NCC_THRESHOLD_BOTTOM, "threshold_top": SPARKLE_NCC_THRESHOLD_TOP}
+        return merged, {
+            "corner_max_scores": corner_max_scores,
+            "threshold_br": SPARKLE_NCC_THRESHOLD_BOTTOM,
+            "threshold_non_br": SPARKLE_NCC_THRESHOLD_NON_BR,
+        }
 
     def detect_watermarks(
         self, asset: Any, include_generic: bool = False

@@ -8,9 +8,12 @@ Supports local OpenCV computer-vision detection and optional neural EasyOCR adap
 Enforces strict geometry rules and structural machine edge avoidance when EasyOCR is unavailable.
 """
 
+import hashlib
+import json
 import logging
 import math
 import os
+import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -402,6 +405,35 @@ class TextDetectionEngine:
         self.rapidocr_adapter = RapidOCRAdapter()
         self.easyocr_adapter = EasyOCRAdapter()
         self.glyph_detector = GlyphGeometryDetector()
+        self._cache_path = Path("data") / "ocr_cache.json"
+        self._ocr_cache = self._load_ocr_cache()
+
+    def _load_ocr_cache(self) -> Dict[str, Any]:
+        if self._cache_path.exists():
+            try:
+                return json.loads(self._cache_path.read_text(encoding="utf-8"))
+            except Exception:
+                return {}
+        return {}
+
+    def _save_ocr_cache(self):
+        try:
+            self._cache_path.parent.mkdir(parents=True, exist_ok=True)
+            self._cache_path.write_text(json.dumps(self._ocr_cache), encoding="utf-8")
+        except Exception as e:
+            logger.warning("Failed to persist OCR cache: %s", e)
+
+    @staticmethod
+    def _compute_image_sha256(image_input: Any, img_bgr: np.ndarray) -> str:
+        h = hashlib.sha256()
+        if isinstance(image_input, (str, Path)) and os.path.exists(str(image_input)):
+            with open(str(image_input), "rb") as f:
+                while chunk := f.read(65536):
+                    h.update(chunk)
+        else:
+            h.update(str(img_bgr.shape).encode("utf-8"))
+            h.update(img_bgr.tobytes())
+        return h.hexdigest()
 
     def get_engine_info(self) -> Dict[str, Any]:
         rapid_avail, rapid_msg = self.rapidocr_adapter.check_availability()
@@ -438,43 +470,65 @@ class TextDetectionEngine:
         active_model = "Glyph-Geometry-Gate"
         active_version = "3.0.0"
 
-        # 1. Primary Neural OCR: RapidOCR (Fast ONNX Runtime)
+        # 1. Primary Neural OCR: RapidOCR (Fast ONNX Runtime, safely cached per exact image SHA-256)
         rapid_avail, _ = self.rapidocr_adapter.check_availability()
         if rapid_avail:
-            reader = self.rapidocr_adapter.get_reader()
-            if reader:
-                try:
-                    res, _ = reader(img_bgr)
-                    if res:
-                        active_model = "RapidOCR"
-                        active_version = "1.4.4"
-                        for item in res:
-                            pts, text, conf = item[0], str(item[1]).strip(), float(item[2])
-                            xs = [p[0] for p in pts]
-                            ys = [p[1] for p in pts]
-                            bx = max(0, int(min(xs)))
-                            by = max(0, int(min(ys)))
-                            bw = min(w - bx, int(max(xs) - bx))
-                            bh = min(h - by, int(max(ys) - by))
-                            if bw >= 10 and bh >= 10 and conf >= 0.50:
-                                plausible, p_reason = check_ocr_plausibility(text, conf, bw, bh, near_machine_edge=False)
-                                ocr_regions.append({
-                                    "box_x": bx,
-                                    "box_y": by,
-                                    "box_w": bw,
-                                    "box_h": bh,
-                                    "recognized_text": text if plausible else f"[Glyph Candidate - Failed Plausibility: {text}]",
-                                    "raw_ocr_text": text,
-                                    "confidence": round(conf, 3),
-                                    "category": "Vehicle labels" if by > h * 0.3 else "Alphabetic text",
-                                    "is_watermark_candidate": 0,
-                                    "model_name": "RapidOCR",
-                                    "ocr_verified": bool(plausible),
-                                    "is_glyph_only": not plausible,
-                                    "plausibility_reason": p_reason,
-                                })
-                except Exception as e:
-                    logger.warning("RapidOCR run failed: %s, falling back to secondary adapters", e)
+            img_sha = self._compute_image_sha256(image_input, img_bgr)
+            cache_key = f"RapidOCR:1.4.4:{img_sha}"
+            cached_res = self._ocr_cache.get(cache_key)
+            if cached_res is not None:
+                active_model = "RapidOCR"
+                active_version = "1.4.4"
+                res = cached_res
+            else:
+                reader = self.rapidocr_adapter.get_reader()
+                res = None
+                if reader:
+                    try:
+                        res, _ = reader(img_bgr)
+                        serializable = [
+                            [
+                                [[float(pt[0]), float(pt[1])] for pt in item[0]],
+                                str(item[1]),
+                                float(item[2]),
+                            ]
+                            for item in (res or [])
+                        ]
+                        self._ocr_cache[cache_key] = serializable
+                        self._save_ocr_cache()
+                        res = serializable
+                    except Exception as e:
+                        logger.warning("RapidOCR run failed: %s, falling back to secondary adapters", e)
+                        res = None
+
+            if res:
+                active_model = "RapidOCR"
+                active_version = "1.4.4"
+                for item in res:
+                    pts, text, conf = item[0], str(item[1]).strip(), float(item[2])
+                    xs = [p[0] for p in pts]
+                    ys = [p[1] for p in pts]
+                    bx = max(0, int(min(xs)))
+                    by = max(0, int(min(ys)))
+                    bw = min(w - bx, int(max(xs) - bx))
+                    bh = min(h - by, int(max(ys) - by))
+                    if bw >= 10 and bh >= 10 and conf >= 0.50:
+                        plausible, p_reason = check_ocr_plausibility(text, conf, bw, bh, near_machine_edge=False)
+                        ocr_regions.append({
+                            "box_x": bx,
+                            "box_y": by,
+                            "box_w": bw,
+                            "box_h": bh,
+                            "recognized_text": text if plausible else f"[Glyph Candidate - Failed Plausibility: {text}]",
+                            "raw_ocr_text": text,
+                            "confidence": round(conf, 3),
+                            "category": "Vehicle labels" if by > h * 0.3 else "Alphabetic text",
+                            "is_watermark_candidate": 0,
+                            "model_name": "RapidOCR",
+                            "ocr_verified": bool(plausible),
+                            "is_glyph_only": not plausible,
+                            "plausibility_reason": p_reason,
+                        })
 
         # 2. Secondary Neural OCR Fallback: EasyOCR (if RapidOCR produced no results)
         if not ocr_regions:
@@ -495,18 +549,21 @@ class TextDetectionEngine:
                                     bw = min(w - bx, int(bbox[2][0] - bx))
                                     bh = min(h - by, int(bbox[2][1] - by))
                                     if bw >= 10 and bh >= 10:
+                                        plausible, p_reason = check_ocr_plausibility(cleaned, float(conf), bw, bh, near_machine_edge=False)
                                         ocr_regions.append({
                                             "box_x": bx,
                                             "box_y": by,
                                             "box_w": bw,
                                             "box_h": bh,
-                                            "recognized_text": cleaned,
+                                            "recognized_text": cleaned if plausible else f"[Glyph Candidate - Failed Plausibility: {cleaned}]",
+                                            "raw_ocr_text": cleaned,
                                             "confidence": round(float(conf), 3),
                                             "category": "Vehicle labels" if by > h * 0.3 else "Alphabetic text",
                                             "is_watermark_candidate": 0,
                                             "model_name": "EasyOCR",
-                                            "ocr_verified": True,
-                                            "is_glyph_only": False,
+                                            "ocr_verified": bool(plausible),
+                                            "is_glyph_only": not plausible,
+                                            "plausibility_reason": p_reason,
                                         })
                     except Exception as e:
                         logger.warning("EasyOCR run failed: %s", e)

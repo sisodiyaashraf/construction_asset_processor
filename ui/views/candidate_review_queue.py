@@ -135,6 +135,11 @@ class CandidateReviewQueueWidget(QWidget):
         hdr_row.addWidget(title)
         hdr_row.addStretch()
 
+        self.btn_load_sparkles = QPushButton("Load Unverified Sparkles")
+        self.btn_load_sparkles.setStyleSheet("background-color: #7c3aed; color: white; padding: 6px 10px; border-radius: 4px; font-size: 11px;")
+        self.btn_load_sparkles.clicked.connect(self.load_unverified_sparkles)
+        hdr_row.addWidget(self.btn_load_sparkles)
+
         self.btn_load_children = QPushButton("Load Non-Ready Child Tiles")
         self.btn_load_children.setStyleSheet("background-color: #2563eb; color: white; padding: 6px 10px; border-radius: 4px; font-size: 11px;")
         self.btn_load_children.clicked.connect(self.load_non_ready_children)
@@ -274,6 +279,29 @@ class CandidateReviewQueueWidget(QWidget):
                     "box_x": 0, "box_y": 0, "box_w": r["width"], "box_h": r["height"],
                     "score": f"{r['pipeline_confidence'] or 0:.1f}% ({r['filter_verdict']})",
                 })
+        self.history.clear()
+        self.load_candidates(tiles)
+
+    def load_unverified_sparkles(self):
+        """Populate tile review queue with unverified sparkle sweep candidates (human-labeled only on clicks)."""
+        rows = db.get_unverified_sparkle_queue()
+        tiles = []
+        for r in rows:
+            tiles.append({
+                "asset_id": r["asset_id"],
+                "candidate_type": r.get("candidate_type", "Gemini Sparkle Mark"),
+                "filename": r.get("filename", f"asset_{r['asset_id']}.png"),
+                "crop_path": r.get("crop_path", ""),
+                "box_x": r.get("box_x", 0),
+                "box_y": r.get("box_y", 0),
+                "box_w": r.get("box_w", 0),
+                "box_h": r.get("box_h", 0),
+                "score": r.get("notes", "unverified"),
+            })
+        p_stats = db.get_sparkle_precision_stats()
+        prec_txt = f"Precision: {p_stats['precision']*100:.1f}%" if p_stats.get("precision") is not None else "Precision: not measured"
+        self.status_lbl.setText(f"Loaded {len(tiles)} unverified sparkle tile(s) ({prec_txt}).")
+        self.status_lbl.setStyleSheet("color: #c4b5fd;")
         self.history.clear()
         self.load_candidates(tiles)
 

@@ -4,6 +4,7 @@ Executes the unified 9-step pipeline across assets with checkpointing and state 
 """
 
 import logging
+import time
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
@@ -114,6 +115,8 @@ class PipelineEngine:
         step_results: Dict[str, Any] = checkpoint.get("step_results", {}) if (checkpoint and not force) else {}
         all_warnings: List[str] = list(checkpoint.get("warnings", [])) if (checkpoint and not force) else []
         step_confidences: Dict[str, float] = {}
+        step_timings: Dict[str, float] = {}
+        t_asset_start = time.perf_counter()
         final_verdict = "GAME_READY"
         prompt_fix = ""
 
@@ -152,9 +155,11 @@ class PipelineEngine:
                 step_callback(step_name, {"status": "starting", "asset": working_asset})
 
             settings = self.profile.step_settings.get(step_name, {})
+            t_step0 = time.perf_counter()
             try:
                 res = processor.run(working_asset, settings=settings)
             except Exception as step_err:
+                step_timings[step_name] = round(time.perf_counter() - t_step0, 4)
                 logger.error("Processor [%s] failed on asset %s: %s", step_name, filename, step_err)
                 res_dict = {
                     "processor_name": step_name,
@@ -168,6 +173,19 @@ class PipelineEngine:
                 all_warnings.append(f"Step {step_name} error: {step_err}")
                 continue
 
+            step_elapsed = round(time.perf_counter() - t_step0, 4)
+            step_timings[step_name] = step_elapsed
+            if step_name == "text_cleanup":
+                step_timings["ocr"] = round(float(getattr(processor, "_last_ocr_sec", step_elapsed)), 4)
+                step_timings["text_inpaint"] = round(float(getattr(processor, "_last_inpaint_sec", 0.0)), 4)
+            elif step_name == "splitter" and isinstance(res.metadata, dict):
+                if "splitter_detect_sec" in res.metadata:
+                    step_timings["splitter_detect"] = round(float(res.metadata["splitter_detect_sec"]), 4)
+                if "children_processing_sec" in res.metadata:
+                    step_timings["children_processing"] = round(float(res.metadata["children_processing_sec"]), 4)
+
+            if isinstance(res.metadata, dict):
+                res.metadata["duration_sec"] = step_elapsed
             step_results[step_name] = res.to_dict()
             step_confidences[step_name] = res.confidence
             if res.warnings:
@@ -260,6 +278,9 @@ class PipelineEngine:
             prompt_fix=prompt_fix,
         )
 
+        total_elapsed = round(time.perf_counter() - t_asset_start, 4)
+        step_timings["total_sec"] = total_elapsed
+
         return {
             "asset_id": asset_id,
             "filename": filename,
@@ -271,6 +292,7 @@ class PipelineEngine:
             "warnings": all_warnings,
             "prompt_fix": prompt_fix,
             "step_results": step_results,
+            "timings": step_timings,
             "confidence_breakdown": {s: round(c, 1) for s, c in step_confidences.items()},
             "status": "completed",
         }

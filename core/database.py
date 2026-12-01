@@ -6119,6 +6119,82 @@ class DatabaseManager:
                     cursor.execute("SELECT * FROM ground_truth ORDER BY labeled_at DESC;")
             return [dict(r) for r in cursor.fetchall()]
 
+    def enqueue_unverified_sparkle_candidates(self, hits: List[Dict[str, Any]]) -> int:
+        """
+        Store unverified sparkle sweep hits in ground_truth (labeled_by='system', user_label='pending')
+        after clearing prior sparkle_sweep_unverified pending rows, without ever setting human labels.
+        """
+        with self.get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute(
+                "DELETE FROM ground_truth WHERE source = 'sparkle_sweep_unverified' AND labeled_by = 'system';"
+            )
+            inserted = 0
+            for h in hits:
+                cursor.execute(
+                    """
+                    INSERT INTO ground_truth (
+                        asset_id, candidate_type, crop_path, box_x, box_y, box_w, box_h,
+                        user_label, labeled_by, source, notes
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', 'system', 'sparkle_sweep_unverified', ?);
+                    """,
+                    (
+                        int(h["asset_id"]),
+                        h.get("candidate_type", "Gemini Sparkle Mark"),
+                        str(h.get("crop_path", "")),
+                        int(h.get("box_x", 0)),
+                        int(h.get("box_y", 0)),
+                        int(h.get("box_w", 0)),
+                        int(h.get("box_h", 0)),
+                        f"unverified|corner={h.get('corner','')}|ncc={h.get('ncc_score',0.0):.4f}",
+                    ),
+                )
+                inserted += 1
+            return inserted
+
+    def get_unverified_sparkle_queue(self) -> List[Dict[str, Any]]:
+        """Fetch unverified sparkle sweep tiles waiting for human labeling."""
+        with self.get_connection() as conn:
+            rows = conn.execute(
+                """
+                SELECT g.*, a.filename
+                FROM ground_truth g
+                JOIN assets a ON a.id = g.asset_id
+                WHERE g.source = 'sparkle_sweep_unverified'
+                  AND g.labeled_by = 'system'
+                  AND g.user_label = 'pending'
+                ORDER BY g.id ASC;
+                """
+            ).fetchall()
+            return [dict(r) for r in rows]
+
+    def get_sparkle_precision_stats(self) -> Dict[str, Any]:
+        """Report sparkle precision strictly against human clicks (labeled_by='human')."""
+        with self.get_connection() as conn:
+            rows = conn.execute(
+                """
+                SELECT user_label, COUNT(*) as cnt
+                FROM ground_truth
+                WHERE (candidate_type = 'Gemini Sparkle Mark' OR source IN ('sparkle_sweep_unverified', 'one_key_tile_review', 'ui_review'))
+                  AND labeled_by = 'human'
+                  AND user_label IN ('real', 'not_real', 'flagged_watermark')
+                GROUP BY user_label;
+                """
+            ).fetchall()
+            counts = {r["user_label"]: r["cnt"] for r in rows}
+            tp = counts.get("real", 0) + counts.get("flagged_watermark", 0)
+            fp = counts.get("not_real", 0)
+            total = tp + fp
+            if total == 0:
+                return {"status": "not measured", "human_labeled_count": 0, "precision": None}
+            return {
+                "status": "measured",
+                "human_labeled_count": total,
+                "true_positives": tp,
+                "false_positives": fp,
+                "precision": round(tp / float(total), 4),
+            }
+
     def get_ground_truth_hygiene_summary(self) -> Dict[str, Any]:
         """Return schema and counts per user_label, source, and labeled_by."""
         with self.get_connection() as conn:

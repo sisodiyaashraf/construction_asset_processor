@@ -4,6 +4,7 @@ Detects embedded text/labels and removes them via non-destructive OpenCV inpaint
 Includes check-only mode on protected categories and inpaint safety guards to protect machinery structure.
 """
 
+import time
 from pathlib import Path
 from typing import Any, Dict, Optional
 
@@ -89,7 +90,11 @@ class TextProcessor(BaseProcessor):
             )
 
         # 1. Run detection
+        t_ocr_start = time.perf_counter()
         detect_res = self.detector.detect_text(file_path, asset)
+        ocr_elapsed = round(time.perf_counter() - t_ocr_start, 4)
+        self._last_ocr_sec = ocr_elapsed
+        self._last_inpaint_sec = 0.0
         if len(detect_res) == 4:
             regions, suppressed, model_name, model_ver = detect_res
         elif len(detect_res) == 3:
@@ -307,7 +312,10 @@ class TextProcessor(BaseProcessor):
         has_alpha = len(cv_img.shape) == 3 and cv_img.shape[2] == 4
         bgr = cv_img[:, :, :3] if has_alpha else cv_img
 
+        t_inp_start = time.perf_counter()
         inpainted_bgr = cv2.inpaint(bgr, dilated_mask, cfg["inpaint_radius"], cv2.INPAINT_TELEA)
+        inpaint_elapsed = round(time.perf_counter() - t_inp_start, 4)
+        self._last_inpaint_sec = inpaint_elapsed
 
         # Inpaint Safety Guard: Outside-mask pixel difference check
         diff_outside = np.abs(inpainted_bgr.astype(np.int16) - bgr.astype(np.int16))
@@ -359,5 +367,11 @@ class TextProcessor(BaseProcessor):
             confidence=conf_val,
             warnings=["Inpainted text copy saved for review"],
             recommended_verdict="GAME_READY",
-            metadata={"text_regions_count": len(flat_inpaintable), "inpaint_path": str(out_path), "regions": flat_inpaintable},
+            metadata={
+                "text_regions_count": len(flat_inpaintable),
+                "inpaint_path": str(out_path),
+                "regions": flat_inpaintable,
+                "ocr_sec": self._last_ocr_sec,
+                "text_inpaint_sec": self._last_inpaint_sec,
+            },
         )

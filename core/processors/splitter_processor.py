@@ -5,6 +5,7 @@ Every cutout is a distinct child asset processed through background removal, edg
 quality validation, and standardized renaming.
 """
 
+import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -88,7 +89,9 @@ class SplitterProcessor(BaseProcessor):
                 metadata={"composition": "background_scene"},
             )
 
+        t_detect0 = time.perf_counter()
         res = self.engine.analyze_image_file(str(file_path))
+        t_detect_sec = round(time.perf_counter() - t_detect0, 4)
         if isinstance(res, tuple):
             comp_type, candidates, explanation = res[0], res[1], res[2]
         else:
@@ -239,6 +242,7 @@ class SplitterProcessor(BaseProcessor):
         sibling_areas: List[int] = []
         all_children_ready = True
         warnings = []
+        t_children0 = time.perf_counter()
 
         for idx, cand in enumerate(valid_candidates, start=1):
             cx = int(cand.get("x", 0))
@@ -426,6 +430,7 @@ class SplitterProcessor(BaseProcessor):
                 },
             })
 
+        child_proc_sec = round(time.perf_counter() - t_children0, 4)
         if discarded_fragments > 0:
             warnings.append(f"Discarded {discarded_fragments} tiny fragments (min-size/aspect/banner filter)")
 
@@ -450,6 +455,8 @@ class SplitterProcessor(BaseProcessor):
                 "discarded_fragments": discarded_fragments,
                 "output_dir": str(out_dir),
                 "child_assets": child_assets_info,
+                "splitter_detect_sec": t_detect_sec,
+                "children_processing_sec": child_proc_sec,
             },
         )
 

@@ -1,9 +1,9 @@
 {
-  "timestamp": "2026-12-01T11:37:47.929732+05:30",
-  "tag_target": "pre-fresh-test-v2",
+  "timestamp": "2026-12-01T13:04:56.489353+05:30",
+  "tag_target": "pre-fresh-test-v3",
   "git": {
     "branch": "main",
-    "head_commit": "6dcc7bbd917695c0eeae3e5494aff0a2e84efc63"
+    "head_commit": "e9898e4a90b89faff1cd8bf730811f9b11354640"
   },
   "python_environment": {
     "python_version": "3.12.6 (tags/v3.12.6:a4a2d2b, Sep  6 2024, 20:11:23) [MSC v.1940 64 bit (AMD64)]",
@@ -37,7 +37,7 @@
     },
     "classifier_version": "2.1.0",
     "splitter_version": "2.1.0",
-    "watermark_engine_version": "3.0.0"
+    "watermark_engine_version": "3.1.0"
   },
   "processor_thresholds": {
     "dedupe": {
@@ -60,6 +60,7 @@
       "min_ocr_confidence": 0.5,
       "min_ocr_confidence_near_edge": 0.8,
       "edge_crossing_pixel_cap": 14,
+      "easyocr_plausibility_checked": true,
       "protected_categories": [
         "environment",
         "background_scene",
@@ -70,12 +71,17 @@
     "watermark_processor": {
       "gemini_sparkle_detector_active": true,
       "generic_watermark_opt_in_default": false,
-      "sparkle_ncc_threshold_bottom": 0.55,
-      "sparkle_ncc_threshold_top": 0.65,
+      "sparkle_ncc_threshold_br_masked": 0.58,
+      "sparkle_ncc_threshold_non_br_unmasked": 0.55,
+      "min_patch_std": 4.0,
+      "min_edge_energy": 4.0,
+      "min_contrast_dL_all": 6.0,
+      "max_dark_ink_fraction": 0.12,
       "min_residual_reduction": 0.5,
       "max_outside_mask_diff": 1,
       "cluster_hard_cap": 2,
-      "sparkle_allowed_all_categories": true
+      "sparkle_allowed_all_categories": true,
+      "sweep_default_label": "unverified"
     },
     "confidence_calculation": {
       "hard_80_ceiling_removed": true,
