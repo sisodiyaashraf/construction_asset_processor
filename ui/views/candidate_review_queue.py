@@ -140,6 +140,16 @@ class CandidateReviewQueueWidget(QWidget):
         self.btn_load_sparkles.clicked.connect(self.load_unverified_sparkles)
         hdr_row.addWidget(self.btn_load_sparkles)
 
+        self.btn_load_text_inpaints = QPushButton("Load Text Inpaints")
+        self.btn_load_text_inpaints.setStyleSheet("background-color: #0d9488; color: white; padding: 6px 10px; border-radius: 4px; font-size: 11px;")
+        self.btn_load_text_inpaints.clicked.connect(self.load_text_inpaints)
+        hdr_row.addWidget(self.btn_load_text_inpaints)
+
+        self.btn_load_scene_text = QPushButton("Load Scene Text Tiles")
+        self.btn_load_scene_text.setStyleSheet("background-color: #d97706; color: white; padding: 6px 10px; border-radius: 4px; font-size: 11px;")
+        self.btn_load_scene_text.clicked.connect(self.load_scene_text_flags)
+        hdr_row.addWidget(self.btn_load_scene_text)
+
         self.btn_load_children = QPushButton("Load Non-Ready Child Tiles")
         self.btn_load_children.setStyleSheet("background-color: #2563eb; color: white; padding: 6px 10px; border-radius: 4px; font-size: 11px;")
         self.btn_load_children.clicked.connect(self.load_non_ready_children)
@@ -302,6 +312,91 @@ class CandidateReviewQueueWidget(QWidget):
         prec_txt = f"Precision: {p_stats['precision']*100:.1f}%" if p_stats.get("precision") is not None else "Precision: not measured"
         self.status_lbl.setText(f"Loaded {len(tiles)} unverified sparkle tile(s) ({prec_txt}).")
         self.status_lbl.setStyleSheet("color: #c4b5fd;")
+        self.history.clear()
+        self.load_candidates(tiles)
+
+    def _lookup_stem_asset_map(self) -> Dict[str, int]:
+        with db.get_connection() as conn:
+            rows = conn.execute("SELECT id, filename FROM assets WHERE parent_asset_id IS NULL").fetchall()
+        return {Path(r["filename"]).stem: int(r["id"]) for r in rows}
+
+    def load_text_inpaints(self):
+        """Populate tile review queue with before/after crops of active executed text inpaints from latest checkpoints."""
+        import json as _json
+        tiles = []
+        seen_paths = set()
+        val_dir = Path("reports") / "validation"
+        with db.get_connection() as conn:
+            rows = conn.execute("""
+                SELECT c.asset_id, a.filename, c.step_results_json
+                FROM pipeline_checkpoints c
+                JOIN assets a ON a.id = c.asset_id
+                ORDER BY c.asset_id ASC
+            """).fetchall()
+        for r in rows:
+            try:
+                sr = _json.loads(r["step_results_json"] or "{}")
+            except Exception:
+                continue
+            tc = sr.get("text_cleanup", {})
+            if not tc.get("output_path"):
+                continue
+            regs = tc.get("metadata", {}).get("regions", [])
+            stem = Path(r["filename"]).stem
+            for idx, reg in enumerate(regs, start=1):
+                cpath = val_dir / f"{stem}_text_region_{idx}.png"
+                if cpath.exists() and str(cpath) not in seen_paths:
+                    seen_paths.add(str(cpath))
+                    tiles.append({
+                        "asset_id": int(r["asset_id"]),
+                        "candidate_type": "text_inpaint_review",
+                        "filename": r["filename"],
+                        "crop_path": str(cpath),
+                        "box_x": int(reg.get("box_x", 0)),
+                        "box_y": int(reg.get("box_y", 0)),
+                        "box_w": int(reg.get("box_w", 0)),
+                        "box_h": int(reg.get("box_h", 0)),
+                        "score": f"OCR: {reg.get('raw_ocr_text') or reg.get('recognized_text','')} ({reg.get('confidence',0):.2f})",
+                    })
+        self.status_lbl.setText(f"Loaded {len(tiles)} executed text inpaint before/after tile(s).")
+        self.status_lbl.setStyleSheet("color: #5eead4;")
+        self.history.clear()
+        self.load_candidates(tiles)
+
+    def load_scene_text_flags(self):
+        """Populate tile review queue with active scene/environment text flag crops from latest checkpoints."""
+        import json as _json
+        tiles = []
+        seen_paths = set()
+        with db.get_connection() as conn:
+            rows = conn.execute("""
+                SELECT c.asset_id, a.filename, c.step_results_json
+                FROM pipeline_checkpoints c
+                JOIN assets a ON a.id = c.asset_id
+                ORDER BY c.asset_id ASC
+            """).fetchall()
+        for r in rows:
+            try:
+                sr = _json.loads(r["step_results_json"] or "{}")
+            except Exception:
+                continue
+            tc = sr.get("text_cleanup", {})
+            tmeta = tc.get("metadata", {})
+            if not tmeta.get("is_protected"):
+                continue
+            for cpath_str in tmeta.get("crops", []):
+                cp = Path(cpath_str)
+                if cp.exists() and str(cp) not in seen_paths:
+                    seen_paths.add(str(cp))
+                    tiles.append({
+                        "asset_id": int(r["asset_id"]),
+                        "candidate_type": "scene_text_review",
+                        "filename": r["filename"],
+                        "crop_path": str(cp),
+                        "score": f"scene_text ({tmeta.get('scene_text_policy', 'needs_review')})",
+                    })
+        self.status_lbl.setText(f"Loaded {len(tiles)} active scene text flag tile(s).")
+        self.status_lbl.setStyleSheet("color: #fcd34d;")
         self.history.clear()
         self.load_candidates(tiles)
 

@@ -4,6 +4,7 @@ Detects embedded text/labels and removes them via non-destructive OpenCV inpaint
 Includes check-only mode on protected categories and inpaint safety guards to protect machinery structure.
 """
 
+import re
 import time
 from pathlib import Path
 from typing import Any, Dict, Optional
@@ -26,7 +27,33 @@ class TextProcessor(BaseProcessor):
         "max_region_area_ratio": 0.015,   # Max 1.5% of image area per single region
         "inpaint_radius": 3,
         "mask_dilation": 2,
+        "scene_text_policy": "needs_review",  # "needs_review" (default) or "log_only"
     }
+
+    @staticmethod
+    def is_short_signage(text: str, bw: int = 0, bh: int = 0, img_w: int = 0, img_h: int = 0) -> bool:
+        """
+        True if OCR text in an environment/scene image looks like short environmental signage
+        (1-3 words, <= 22 chars) rather than a title, caption, numbered section heading, or watermark phrase.
+        """
+        t = (text or "").strip()
+        if not t or len(t) > 22:
+            return False
+        words = [w for w in re.split(r"\s+", t) if w]
+        if len(words) > 3:
+            return False
+        # Reject numbered section headings / captions ("A. Bridges", "1. Crane")
+        if re.match(r"^[A-Za-z0-9]{1,2}[\.\)]\s", t):
+            return False
+        tl = t.lower()
+        non_signage_kw = (
+            "sprite", "sequence", "sheet", "frame", "states", "effects",
+            "gemini", "watermark", "generated", "assets", "collection",
+            "overview", "bridges", "tunnels", "drainage", "structures",
+        )
+        if any(k in tl for k in non_signage_kw):
+            return False
+        return True
 
     def __init__(self):
         self.detector = TextDetectionEngine()
@@ -196,6 +223,34 @@ class TextProcessor(BaseProcessor):
                             cv2.imwrite(str(cpath), crop)
                             flag_crops.append(str(cpath))
 
+                policy = str(cfg.get("scene_text_policy", "needs_review")).lower()
+                is_scene_img = (cat in ("environment", "background_scene")) or (comp in ("background_scene",))
+                all_signage = all(
+                    self.is_short_signage(
+                        r.get("raw_ocr_text") or r.get("recognized_text", ""),
+                        int(r.get("box_w", 0)),
+                        int(r.get("box_h", 0)),
+                        w,
+                        h,
+                    )
+                    for r in ocr_confirmed
+                )
+                if policy == "log_only" and is_scene_img and all_signage:
+                    return ProcessorResult(
+                        processor_name=self.name,
+                        output_path=None,
+                        what_changed=f"Log-only scene text policy: logged {len(ocr_confirmed)} short signage region(s) on {cat}/{comp}; non-blocking",
+                        confidence=94.0,
+                        recommended_verdict="GAME_READY",
+                        metadata={
+                            "ocr_regions": len(ocr_confirmed),
+                            "is_protected": True,
+                            "scene_text_policy": "log_only",
+                            "logged_signage": [r.get("raw_ocr_text") or r.get("recognized_text", "") for r in ocr_confirmed],
+                            "crops": flag_crops,
+                        },
+                    )
+
                 return ProcessorResult(
                     processor_name=self.name,
                     output_path=None,
@@ -203,7 +258,12 @@ class TextProcessor(BaseProcessor):
                     confidence=76.0,
                     warnings=[f"OCR-confirmed text detected on protected {cat}; flagged for review"],
                     recommended_verdict="NEEDS_REVIEW",
-                    metadata={"ocr_regions": len(ocr_confirmed), "is_protected": True, "crops": flag_crops},
+                    metadata={
+                        "ocr_regions": len(ocr_confirmed),
+                        "is_protected": True,
+                        "scene_text_policy": policy,
+                        "crops": flag_crops,
+                    },
                 )
             else:
                 return ProcessorResult(

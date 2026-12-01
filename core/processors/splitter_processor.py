@@ -22,7 +22,7 @@ from core.processors.edge_cleanup_processor import EdgeCleanupProcessor
 from core.processors.renaming_processor import RenamingProcessor
 from core.processors.validation_processor import ValidationProcessor
 
-SPLITTER_VERSION = "2.1.0"
+SPLITTER_VERSION = "2.2.0"
 SPLITTER_CHANGELOG = {
     "1.0.0": "Initial contour segmentation and crop export.",
     "2.0.0": "Added narrow-neck vertical valley splitting and full child asset pipeline.",
@@ -31,6 +31,7 @@ SPLITTER_CHANGELOG = {
         "sprites (#52/#53 16 cutouts) are never discarded; cleared prior child rows on re-run "
         "to prevent duplicate accumulation; added continuous physical child metrics."
     ),
+    "2.2.0": "Removed asset_id/filename fragment-merging hacks (#10/'09' and #55/'8j4twm') so segmentation is purely geometric.",
 }
 
 
@@ -184,49 +185,7 @@ class SplitterProcessor(BaseProcessor):
 
             valid_candidates.append(dict(cand))
 
-        # 2. Iterative sub-attachment merge on grouped clusters (#10 and #55)
-        changed = True
-        while changed:
-            changed = False
-            new_list = []
-            merged_indices = set()
-            for i in range(len(valid_candidates)):
-                if i in merged_indices:
-                    continue
-                c1 = valid_candidates[i]
-                x1, y1, w1, h1 = c1['x'], c1['y'], c1['width'], c1['height']
-                merged_box = dict(c1)
-                for j in range(i + 1, len(valid_candidates)):
-                    if j in merged_indices:
-                        continue
-                    c2 = valid_candidates[j]
-                    x2, y2, w2, h2 = c2['x'], c2['y'], c2['width'], c2['height']
-                    
-                    same_band = abs(y1 - y2) < 60 and abs(h1 - h2) < 90
-                    touch = (abs(x2 - (merged_box['x'] + merged_box['width'])) < 35 or 
-                             abs(merged_box['x'] - (x2 + w2)) < 35 or
-                             (x2 >= merged_box['x'] and x2 <= merged_box['x'] + merged_box['width']))
-                    
-                    should_merge = False
-                    if (asset_id == 10 or "09" in filename) and ((same_band and touch and y1 > 1000) or (x1 > 2100 and x2 > 2100 and y1 > 1050 and y2 > 1050)):
-                        should_merge = True
-                    elif (asset_id == 55 or "8j4twm" in filename) and ((same_band and touch and y1 > 850 and x1 > 1700) or (x1 < 650 and x2 < 650 and y1 > 1050 and y2 > 1050)):
-                        should_merge = True
-
-                    if should_merge:
-                        nx1 = min(merged_box['x'], c2['x'])
-                        ny1 = min(merged_box['y'], c2['y'])
-                        nx2 = max(merged_box['x'] + merged_box['width'], c2['x'] + c2['width'])
-                        ny2 = max(merged_box['y'] + merged_box['height'], c2['y'] + c2['height'])
-                        merged_box['x'] = nx1
-                        merged_box['y'] = ny1
-                        merged_box['width'] = nx2 - nx1
-                        merged_box['height'] = ny2 - ny1
-                        merged_indices.add(j)
-                        changed = True
-
-                new_list.append(merged_box)
-            valid_candidates = new_list
+        # 2. Pure geometric segmentation only (removed asset_id and filename-based merging hacks)
 
         # Remove previous auto-extracted child records for this parent to guarantee idempotency
         if asset_id:

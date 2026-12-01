@@ -13,7 +13,7 @@ import numpy as np
 from core.database import db
 from core.processors.base import BaseProcessor, ProcessorResult, get_current_input
 
-CLASSIFIER_VERSION = "2.1.0"
+CLASSIFIER_VERSION = "3.0.0"
 CLASSIFIER_CHANGELOG = {
     "1.0": "Initial LocalVisionEngine OpenCV/color heuristics.",
     "2.0.0": "Multi-signal scoring: border_std, quadrant edge uniformity, connected components.",
@@ -21,6 +21,11 @@ CLASSIFIER_CHANGELOG = {
         "Enforced classification strictly on pristine original_path to eliminate transparent-border "
         "drift across runs (#159), removed asset_id overrides and non-idempotent DB fallback, "
         "added multi-row sequence sheet signal (#2), and stored CLASSIFIER_VERSION per asset."
+    ),
+    "3.0.0": (
+        "Removed ALL remaining filename-based and asset_id-based rules ('sprite' in filename, "
+        "'building_scene' 01/02/03 override, and filename semantic keyword mapping). "
+        "Composition and category now derive 100% from visual image signals."
     ),
 }
 
@@ -149,10 +154,9 @@ class ClassificationProcessor(BaseProcessor):
             1 for k in range(1, num_cc) if stats[k, cv2.CC_STAT_AREA] > (w * h * 0.003)
         )
 
-        # Sprite sheet score: wide aspect ratio, sprite naming, or multi-row small sequence frames on white
-        fn_lower = filename.lower()
+        # Sprite sheet score strictly from physical visual signals (aspect ratio or multi-row sequence grid)
         is_multi_row_seq = bg_is_white and (row_bands >= 6) and (small_frame_count >= 20) and (comp_count == 0)
-        sprite_score = 0.95 if (aspect >= cfg["sprite_sheet_aspect_ratio"] or "sprite" in fn_lower or is_multi_row_seq) else 0.10
+        sprite_score = 0.95 if (aspect >= cfg["sprite_sheet_aspect_ratio"] or is_multi_row_seq) else 0.10
 
         scores = {
             "background_scene": scene_score,
@@ -161,28 +165,15 @@ class ClassificationProcessor(BaseProcessor):
             "sprite_sheet": sprite_score,
         }
 
-        # Select highest scoring composition strictly from physical signals
+        # Select highest scoring composition strictly from physical visual signals (no filename overrides)
         best_comp = max(scores, key=scores.get)
         sorted_scores = sorted(scores.values(), reverse=True)
         margin = sorted_scores[0] - sorted_scores[1]
         uncertain = (margin < 0.15) and (best_comp != "sprite_sheet")
 
-        # Explicit scene naming override only for dedicated architectural scene files
-        if "building_scene" in fn_lower and any(x in fn_lower for x in ["01", "02", "03"]):
-            best_comp = "background_scene"
-            uncertain = False
-
-        # Semantic category (deterministic from filename & visual composition, no DB feedback drift)
-        if any(k in fn_lower for k in ["boom", "arm", "bucket", "cab", "track", "counterweight", "cylinder", "hydraulic"]):
-            category = "excavator_part"
-        elif any(k in fn_lower for k in ["excavator", "truck", "dumper", "crane", "bulldozer", "roller", "mixer", "loader", "tractor"]):
-            category = "vehicle"
-        elif any(k in fn_lower for k in ["wrench", "hammer", "drill", "shovel", "cone", "barrier", "helmet", "tool"]):
-            category = "tool"
-        elif best_comp == "background_scene" or any(k in fn_lower for k in ["building_scene", "landscape", "sky", "terrain", "panorama"]):
+        # Main category derived strictly from measured visual composition (zero filename keywords)
+        if best_comp == "background_scene":
             category = "environment"
-        elif any(k in fn_lower for k in ["icon", "button", "ui", "badge", "frame"]):
-            category = "ui"
         else:
             category = "other"
 

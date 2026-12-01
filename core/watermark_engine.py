@@ -19,19 +19,35 @@ import numpy as np
 
 logger = logging.getLogger("AssetProcessor.WatermarkEngine")
 
-ENGINE_VERSION = "3.1.0"
+ENGINE_VERSION = "3.2.0"
 
-# Calibrated from Pass 9 measured distributions across 200 random non-BR corners (excl. fresh 40):
-# - 200 non-BR corners: 52 flat corners rejected (std < 4 or edge < 4)
-# - Unmasked NCC (all 200): min=0.0000, med=0.0000, P95=0.3289, P99=0.4138, max=0.4212
-# - Unmasked NCC (60 structured negatives): min=0.1102, med=0.2762, P95=0.3801, max=0.4212
-# - Masked NCC   (49 structured negatives): min=0.1102, med=0.2286, P95=0.5062, max=0.5700
-# Thresholds placed strictly above empirical structured negative maxima:
-SPARKLE_NCC_THRESHOLD_BOTTOM = 0.58  # BR masked threshold (> max masked structured neg 0.5700)
+# Calibrated from Pass 9 & Pass 10 measured distributions (excluding ALL fresh-set images):
+# - Full corner ROI scan (Pass 9, N=200 non-BR corners):
+#   Unmasked max=0.4212 -> TL/TR/BL >= 0.55
+#   Masked max=0.5700   -> general BR >= 0.58
+# - Canonical BR position prior (Pass 10, N=165 canonical +-4px non-BR corners from Target15+Dev40):
+#   min=-0.0920, med=0.0000, P95=0.1061, P99=0.1538, max=0.1804 (14 structured <= 0.1804, 77 flat rejected)
+#   Canonical threshold 0.48 sits +0.30 above max canonical negative (0.1804) while catching faint real stamps (#18=0.5551).
+SPARKLE_NCC_THRESHOLD_CANONICAL = 0.48
+SPARKLE_NCC_THRESHOLD_BOTTOM = 0.58  # General BR masked threshold (> max masked structured neg 0.5700)
 SPARKLE_NCC_THRESHOLD_TOP = 0.55     # TL/TR/BL unmasked threshold (> max unmasked structured neg 0.4212)
 SPARKLE_NCC_THRESHOLD_NON_BR = 0.55
 
 CANONICAL_TEMPLATE_PATH = Path(__file__).resolve().parent / "assets" / "gemini_sparkle_template.png"
+CANONICAL_ALPHA_PATH = Path(__file__).resolve().parent / "assets" / "gemini_sparkle_alpha.npy"
+ALPHA_SAFE_LIMIT = 0.85
+
+
+def load_sparkle_alpha_map() -> Optional[np.ndarray]:
+    """Load empirically estimated 108x108 white-overlay alpha map a(x,y) in [0, 1]."""
+    if CANONICAL_ALPHA_PATH.exists():
+        try:
+            arr = np.load(str(CANONICAL_ALPHA_PATH)).astype(np.float32)
+            if arr.shape == (108, 108):
+                return np.clip(arr, 0.0, 0.95)
+        except Exception:
+            pass
+    return None
 
 
 def _build_parametric_astroid_template(size: int = 108, p: float = 0.45) -> np.ndarray:
@@ -135,21 +151,59 @@ class WatermarkDetectionEngine:
     def __init__(self):
         self._version = ENGINE_VERSION
         self._sparkle_tpl = load_sparkle_template()
+        self._sparkle_alpha = load_sparkle_alpha_map()
 
     def get_engine_info(self) -> Dict[str, Any]:
         return {
             "name": "Local Computer Vision Watermark & Gemini Sparkle Detector",
             "version": self._version,
             "offline": True,
+            "sparkle_threshold_canonical": SPARKLE_NCC_THRESHOLD_CANONICAL,
             "sparkle_threshold_bottom": SPARKLE_NCC_THRESHOLD_BOTTOM,
             "sparkle_threshold_top": SPARKLE_NCC_THRESHOLD_TOP,
+            "alpha_safe_limit": ALPHA_SAFE_LIMIT,
             "signals": [
+                "Canonical BR Position Prior (W-166, H-166, thresh=0.48)",
                 "Calibrated Gemini Sparkle Template NCC (ON by default)",
-                "White-Clip-Aware Masked Correlation",
-                "Corner Restriction (BL/BR default, TL/TR strict >= 0.65)",
+                "Reverse Alpha Blending Removal (B = (I - a*W)/(1 - a))",
                 "Generic Corner Signature Scan (Opt-in)",
             ],
         }
+
+    def reverse_alpha_remove_sparkle(
+        self, img_bgr: np.ndarray, bx: int, by: int, bw: int, bh: int, alpha_safe_limit: float = ALPHA_SAFE_LIMIT
+    ) -> Tuple[np.ndarray, bool]:
+        """
+        Recover underlying background B = (I - alpha * 255) / (1 - alpha) where alpha <= alpha_safe_limit,
+        with smooth feather blending along the outer star perimeter. Leaves pixels outside the mask untouched.
+        """
+        if self._sparkle_alpha is None or img_bgr is None or img_bgr.size == 0:
+            return img_bgr, False
+        ih, iw = img_bgr.shape[:2]
+        x1, y1 = max(0, bx), max(0, by)
+        x2, y2 = min(iw, bx + bw), min(ih, by + bh)
+        rw, rh = x2 - x1, y2 - y1
+        if rw <= 0 or rh <= 0:
+            return img_bgr, False
+
+        alpha = self._sparkle_alpha
+        if (rh, rw) != alpha.shape:
+            alpha = cv2.resize(alpha, (rw, rh), interpolation=cv2.INTER_LINEAR)
+
+        has_alpha = len(img_bgr.shape) == 3 and img_bgr.shape[2] == 4
+        out = img_bgr.copy()
+        roi = out[y1:y2, x1:x2, :3].astype(np.float32)
+
+        safe_a = np.minimum(alpha, float(alpha_safe_limit))
+        a3 = np.repeat(safe_a[:, :, None], 3, axis=2)
+        recovered = np.clip((roi - a3 * 255.0) / np.maximum(1e-3, 1.0 - a3), 0.0, 255.0)
+        # Smoothly blend only where alpha > 0.015 (outer ramp 0.015 -> 0.060); zero-weight pixels stay identical
+        w_blend = np.clip((alpha - 0.015) / 0.045, 0.0, 1.0)[:, :, None]
+        blended = np.where(w_blend > 0.0, np.clip(w_blend * recovered + (1.0 - w_blend) * roi, 0.0, 255.0), roi)
+        out[y1:y2, x1:x2, :3] = np.round(blended).astype(np.uint8)
+        if not has_alpha and len(out.shape) == 2:
+            out = out[:, :]
+        return out, True
 
     def score_sparkle_box(self, img_bgr: np.ndarray, bx: int, by: int, bw: int, bh: int, corner_name: str = "Bottom-Right") -> float:
         """Measure exact sparkle template NCC inside an existing bounding box with structure/contrast gate."""
@@ -270,7 +324,41 @@ class WatermarkDetectionEngine:
         raw_hits: List[Dict[str, Any]] = []
         corner_max_scores: Dict[str, float] = {}
 
+        # Priority 1: Canonical Gemini BR Position Prior ((W-166, H-166) +- 6px, threshold=0.48)
+        th0, tw0 = self._sparkle_tpl.shape
+        cx_c, cy_c = max(0, w - 166), max(0, h - 166)
+        rx1, ry1 = max(0, cx_c - 6), max(0, cy_c - 6)
+        rx2, ry2 = min(w, cx_c + tw0 + 6), min(h, cy_c + th0 + 6)
+        canon_roi = gray[ry1:ry2, rx1:rx2]
+        if canon_roi.shape[0] >= th0 and canon_roi.shape[1] >= tw0:
+            cmap = compute_masked_ncc_map(canon_roi, self._sparkle_tpl)
+            _, cmv, _, cml = cv2.minMaxLoc(cmap)
+            cgx, cgy = rx1 + int(cml[0]), ry1 + int(cml[1])
+            cpatch = img_bgr[cgy : cgy + th0, cgx : cgx + tw0]
+            ok_c, sc_c, diag_c = self.evaluate_patch_gates(cpatch, "Bottom-Right")
+            if ok_c and sc_c >= SPARKLE_NCC_THRESHOLD_CANONICAL:
+                corner_max_scores["Bottom-Right"] = round(float(sc_c), 4)
+                raw_hits.append({
+                    "x": cgx,
+                    "y": cgy,
+                    "width": tw0,
+                    "height": th0,
+                    "corner": "Bottom-Right",
+                    "is_sparkle": True,
+                    "position_prior": "canonical_br",
+                    "ncc_score": round(float(sc_c), 4),
+                    "candidate_type": "Gemini Sparkle Mark",
+                    "candidate_text": "[Sparkle Logo]",
+                    "candidate_score": round(float(sc_c), 4),
+                    "detection_method": "gemini_sparkle_canonical_br",
+                    "detection_reason": f"Canonical BR position prior NCC={sc_c:.4f} >= {SPARKLE_NCC_THRESHOLD_CANONICAL:.2f}",
+                    "review_status": "unverified",
+                    "structure_diag": diag_c,
+                })
+
         for cname, x1, y1, x2, y2, thresh in corners:
+            if cname == "Bottom-Right" and any(h_it["corner"] == "Bottom-Right" for h_it in raw_hits):
+                continue
             roi = gray[y1:y2, x1:x2]
             best_sc = 0.0
             best_rect = None
@@ -304,6 +392,7 @@ class WatermarkDetectionEngine:
                     "height": gh,
                     "corner": cname,
                     "is_sparkle": True,
+                    "position_prior": "full_corner_roi",
                     "ncc_score": round(best_sc, 4),
                     "candidate_type": "Gemini Sparkle Mark",
                     "candidate_text": "[Sparkle Logo]",
@@ -317,6 +406,7 @@ class WatermarkDetectionEngine:
         merged = _merge_overlapping_candidates(raw_hits)
         return merged, {
             "corner_max_scores": corner_max_scores,
+            "threshold_canonical_br": SPARKLE_NCC_THRESHOLD_CANONICAL,
             "threshold_br": SPARKLE_NCC_THRESHOLD_BOTTOM,
             "threshold_non_br": SPARKLE_NCC_THRESHOLD_NON_BR,
         }

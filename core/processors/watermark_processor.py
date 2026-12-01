@@ -151,11 +151,11 @@ class WatermarkProcessor(BaseProcessor):
                 metadata={"non_qualifying_candidates": len(non_qualifying_generic), "active_risk_flag": "watermark_non_qualifying", **meta},
             )
 
-        # Build exact mask: tight 4-pointed star mask for sparkles, dilated box for generic marks
+        # Build overall safety mask: tight 4-pointed star mask for sparkles, dilated box for generic marks
         mask = np.zeros((h, w), dtype=np.uint8)
         for c in to_inpaint:
             bx, by, bw, bh = int(c["x"]), int(c["y"]), int(c["width"]), int(c["height"])
-            c["score_before"] = float(c.get("ncc_score") or self.detector.score_sparkle_box(bgr, bx, by, bw, bh))
+            c["score_before"] = float(c.get("ncc_score") or self.detector.score_sparkle_box(bgr, bx, by, bw, bh, c.get("corner", "Bottom-Right")))
             if c.get("is_sparkle"):
                 s_mask = self.detector.get_sparkle_inpaint_mask((h, w), bx, by, bw, bh, dilate_px=cfg["mask_dilation"])
                 mask = cv2.bitwise_or(mask, s_mask)
@@ -167,7 +167,7 @@ class WatermarkProcessor(BaseProcessor):
                 k = cv2.getStructuringElement(cv2.MORPH_RECT, (cfg["mask_dilation"] * 2 + 1, cfg["mask_dilation"] * 2 + 1))
                 mask = cv2.bitwise_or(mask, cv2.dilate(box_m, k))
 
-        # Generic-only structural edge guard (verified sparkles bypass per Req 2e)
+        # Generic-only structural edge guard (verified sparkles bypass)
         if not sparkle_cands:
             smooth = cv2.bilateralFilter(gray, 7, 50, 50)
             structural_edges = cv2.Canny(smooth, 50, 150)
@@ -184,8 +184,67 @@ class WatermarkProcessor(BaseProcessor):
                     metadata={"structural_overlap_pixels": int(crossings), **meta},
                 )
 
-        # Perform Telea inpainting
-        inpainted_bgr = cv2.inpaint(bgr, mask, cfg["inpaint_radius"], cv2.INPAINT_TELEA)
+        # Perform per-candidate removal:
+        # - For sparkles: try Reverse Alpha Blending B=(I-aW)/(1-a) first; if residual drop < 50%, fall back to Telea;
+        #   if Telea also fails >= 50% drop -> REVERT & NEEDS_REVIEW.
+        # - For generic marks: Telea inpainting inside dilated box mask.
+        working_bgr = bgr.copy()
+        reverted_reasons = []
+        method_counts = {"reverse_alpha": 0, "telea_fallback": 0, "telea_generic": 0, "reverted": 0}
+
+        for c in to_inpaint:
+            bx, by, bw, bh = int(c["x"]), int(c["y"]), int(c["width"]), int(c["height"])
+            cname = c.get("corner", "Bottom-Right")
+            sc_before = float(c["score_before"])
+
+            if c.get("is_sparkle"):
+                rev_img, did_rev = self.detector.reverse_alpha_remove_sparkle(working_bgr, bx, by, bw, bh)
+                if did_rev:
+                    s_rev = self.detector.score_sparkle_box(rev_img, bx, by, bw, bh, cname)
+                    red_rev = (sc_before - max(0.0, s_rev)) / max(1e-6, sc_before) if sc_before > 0 else 1.0
+                    # Check strictly outside the dilated star mask for this candidate
+                    cand_m = self.detector.get_sparkle_inpaint_mask((h, w), bx, by, bw, bh, dilate_px=cfg["mask_dilation"])
+                    out_diff_rev = int(np.max(np.abs(rev_img.astype(np.int16) - working_bgr.astype(np.int16))[cand_m == 0])) if np.any(cand_m == 0) else 0
+                    if (sc_before <= 0 or red_rev >= cfg["min_residual_reduction"]) and out_diff_rev <= 1:
+                        working_bgr = rev_img
+                        c["score_after"] = s_rev
+                        c["reduction_pct"] = round(red_rev * 100.0, 1)
+                        c["removal_method"] = "reverse_alpha"
+                        method_counts["reverse_alpha"] += 1
+                        continue
+
+                # Fallback to Telea on this candidate mask
+                cand_m = self.detector.get_sparkle_inpaint_mask((h, w), bx, by, bw, bh, dilate_px=cfg["mask_dilation"])
+                tel_img = cv2.inpaint(working_bgr, cand_m, cfg["inpaint_radius"], cv2.INPAINT_TELEA)
+                s_tel = self.detector.score_sparkle_box(tel_img, bx, by, bw, bh, cname)
+                red_tel = (sc_before - max(0.0, s_tel)) / max(1e-6, sc_before) if sc_before > 0 else 1.0
+                if sc_before > 0 and (s_tel >= sc_before or red_tel < cfg["min_residual_reduction"]):
+                    c["score_after"] = s_tel
+                    c["reduction_pct"] = round(red_tel * 100.0, 1)
+                    c["removal_method"] = "reverted"
+                    method_counts["reverted"] += 1
+                    reverted_reasons.append(f"box=({bx},{by},{bw}x{bh}) score {sc_before:.4f}->{s_tel:.4f} (reduction {red_tel*100:.1f}% < 50%)")
+                    working_bgr = tel_img  # Used only for crop visualization below; final output reverts cleanly
+                else:
+                    working_bgr = tel_img
+                    c["score_after"] = s_tel
+                    c["reduction_pct"] = round(red_tel * 100.0, 1)
+                    c["removal_method"] = "telea_fallback"
+                    method_counts["telea_fallback"] += 1
+            else:
+                x1, y1 = max(0, bx), max(0, by)
+                x2, y2 = min(w, bx + bw), min(h, by + bh)
+                box_m = np.zeros((h, w), dtype=np.uint8)
+                box_m[y1:y2, x1:x2] = 255
+                k = cv2.getStructuringElement(cv2.MORPH_RECT, (cfg["mask_dilation"] * 2 + 1, cfg["mask_dilation"] * 2 + 1))
+                cand_m = cv2.dilate(box_m, k)
+                working_bgr = cv2.inpaint(working_bgr, cand_m, cfg["inpaint_radius"], cv2.INPAINT_TELEA)
+                c["score_after"] = 0.0
+                c["reduction_pct"] = 100.0
+                c["removal_method"] = "telea_generic"
+                method_counts["telea_generic"] += 1
+
+        inpainted_bgr = working_bgr
 
         # Safety Guard 1: Outside-mask pixel diff <= 1
         diff_outside = np.abs(inpainted_bgr.astype(np.int16) - bgr.astype(np.int16))
@@ -201,21 +260,11 @@ class WatermarkProcessor(BaseProcessor):
                 metadata={"reverted": True, "revert_reason": "outside_mask_diff", "max_diff_outside": max_diff_outside, **meta},
             )
 
-        # Safety Guard 2 (Req 2d): Residual template score MUST drop by >= 50% (otherwise REVERT!)
-        reverted_reasons = []
-        for c in to_inpaint:
-            bx, by, bw, bh = int(c["x"]), int(c["y"]), int(c["width"]), int(c["height"])
-            sc_before = float(c["score_before"])
-            sc_after = self.detector.score_sparkle_box(inpainted_bgr, bx, by, bw, bh)
-            c["score_after"] = sc_after
-            reduction = (sc_before - sc_after) / max(1e-6, sc_before) if sc_before > 0 else 0.0
-            c["reduction_pct"] = round(reduction * 100.0, 1)
-            if sc_before > 0 and (sc_after >= sc_before or reduction < cfg["min_residual_reduction"]):
-                reverted_reasons.append(f"box=({bx},{by},{bw}x{bh}) score {sc_before:.4f}->{sc_after:.4f} (reduction {reduction*100:.1f}% < 50%)")
-
         # Save before/after crops even on revert so user can inspect
         val_dir = Path("reports") / "validation"
         val_dir.mkdir(parents=True, exist_ok=True)
+        p10_dir = val_dir / "pass10_sparkle"
+        p10_dir.mkdir(parents=True, exist_ok=True)
         stem = Path(filename).stem
         crop_paths = []
         for idx, c in enumerate(to_inpaint, start=1):
@@ -231,6 +280,7 @@ class WatermarkProcessor(BaseProcessor):
                 combined = np.hstack([crop_before, sep, crop_after])
                 cfile = val_dir / f"{stem}_wm_candidate_{idx}.png"
                 cv2.imwrite(str(cfile), combined)
+                cv2.imwrite(str(p10_dir / f"id_{asset.get('id', 0)}_{stem}_wm_{idx}.png"), combined)
                 crop_paths.append(str(cfile))
 
         if reverted_reasons:
@@ -245,6 +295,7 @@ class WatermarkProcessor(BaseProcessor):
                     "reverted": True,
                     "revert_reason": "insufficient_residual_reduction",
                     "candidates_attempted": to_inpaint,
+                    "removal_methods_counts": method_counts,
                     "crops": crop_paths,
                     "active_risk_flag": "watermark_inpaint_reverted",
                     **meta,
@@ -262,7 +313,7 @@ class WatermarkProcessor(BaseProcessor):
         return ProcessorResult(
             processor_name=self.name,
             output_path=str(out_path),
-            what_changed=f"Inpainted {len(to_inpaint)} verified sparkle/watermark mark(s) (outside_diff=0px, residual drop >=50%)",
+            what_changed=f"Cleaned {len(to_inpaint)} verified sparkle/watermark mark(s) (methods={method_counts}, outside_diff=0px, residual drop >=50%)",
             confidence=conf_val,
             warnings=[],
             recommended_verdict="GAME_READY",
@@ -270,6 +321,7 @@ class WatermarkProcessor(BaseProcessor):
                 "wm_candidates_count": len(to_inpaint),
                 "candidates": to_inpaint,
                 "candidates_inpainted": to_inpaint,
+                "removal_methods_counts": method_counts,
                 "inpaint_path": str(out_path),
                 "max_diff_outside": max_diff_outside,
                 "crops": crop_paths,

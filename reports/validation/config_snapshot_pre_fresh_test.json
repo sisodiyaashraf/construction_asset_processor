@@ -1,9 +1,9 @@
 {
-  "timestamp": "2026-12-01T13:04:56.489353+05:30",
-  "tag_target": "pre-fresh-test-v3",
+  "timestamp": "2026-12-01T14:07:53.698914+05:30",
+  "tag_target": "pre-fresh-test-v4",
   "git": {
     "branch": "main",
-    "head_commit": "e9898e4a90b89faff1cd8bf730811f9b11354640"
+    "head_commit": "883e6f0846a004f918f8b96ca28f2ee006919f63"
   },
   "python_environment": {
     "python_version": "3.12.6 (tags/v3.12.6:a4a2d2b, Sep  6 2024, 20:11:23) [MSC v.1940 64 bit (AMD64)]",
@@ -19,6 +19,7 @@
   },
   "pipeline_configuration": {
     "profile_name": "Balanced",
+    "scene_text_policy_default": "needs_review",
     "disabled_steps_default": [],
     "step_settings": {
       "text_cleanup": {
@@ -35,9 +36,9 @@
         "suppress_halo": true
       }
     },
-    "classifier_version": "2.1.0",
-    "splitter_version": "2.1.0",
-    "watermark_engine_version": "3.1.0"
+    "classifier_version": "3.0.0",
+    "splitter_version": "2.2.0",
+    "watermark_engine_version": "3.2.0"
   },
   "processor_thresholds": {
     "dedupe": {
@@ -61,6 +62,7 @@
       "min_ocr_confidence_near_edge": 0.8,
       "edge_crossing_pixel_cap": 14,
       "easyocr_plausibility_checked": true,
+      "scene_text_policy": "needs_review",
       "protected_categories": [
         "environment",
         "background_scene",
@@ -71,8 +73,12 @@
     "watermark_processor": {
       "gemini_sparkle_detector_active": true,
       "generic_watermark_opt_in_default": false,
+      "sparkle_ncc_threshold_canonical_br": 0.48,
       "sparkle_ncc_threshold_br_masked": 0.58,
       "sparkle_ncc_threshold_non_br_unmasked": 0.55,
+      "reverse_alpha_primary": true,
+      "alpha_safe_limit": 0.85,
+      "telea_fallback_enabled": true,
       "min_patch_std": 4.0,
       "min_edge_energy": 4.0,
       "min_contrast_dL_all": 6.0,
@@ -150,7 +156,7 @@
       145,
       152
     ],
-    "fresh_40_unseen_ids_FROZEN_DO_NOT_RUN": [
+    "seed_11_CONTAMINATED_DO_NOT_USE": [
       5,
       8,
       9,
@@ -191,6 +197,15 @@
       156,
       157,
       161
+    ],
+    "seed_23_fresh_untouched_ids_FROZEN_DO_NOT_RUN": [
+      83,
+      92,
+      93,
+      110,
+      129,
+      140,
+      148
     ]
   }
 }

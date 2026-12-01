@@ -21,9 +21,12 @@ logger = logging.getLogger("AssetProcessor.PipelineEngine")
 class PipelineProfile:
     """User-configurable settings and profile definitions for the pipeline."""
 
-    def __init__(self, name: str = "Balanced"):
+    def __init__(self, name: str = "Balanced", scene_text_policy: str = "needs_review"):
         self.name = name
-        self.step_settings: Dict[str, Dict[str, Any]] = {}
+        self.scene_text_policy = scene_text_policy  # "needs_review" (default) or "log_only"
+        self.step_settings: Dict[str, Dict[str, Any]] = {
+            "text_cleanup": {"scene_text_policy": scene_text_policy}
+        }
         # Gemini sparkle detector is ON by default; generic watermark detector stays opt-in inside WatermarkProcessor
         self.disabled_steps: List[str] = []
 
