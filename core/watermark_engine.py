@@ -2,15 +2,9 @@
 Watermark Detection & Review Engine (Stage 7 / Pipeline Engine)
 Construction Asset Processor
 
-Identifies suspected watermark candidates, attribution marks, logos,
-and platform attribution signatures in corners of game assets.
-
-Strictly non-destructive:
-- Focuses strictly on corner regions (bottom-right, bottom-left, top-right, top-left).
-- Caps mark size at <= 6% of image width and height.
-- Rejects candidates that sit on large foreground tool/machine components.
-- Tracks and flags cluster rejections (10+ candidates or >=6 per corner) as natural textures.
-- Detects Gemini sparkle logo by position/size/shape without requiring text.
+Detects Gemini sparkle attribution logos via calibrated canonical template matching (ON by default),
+plus opt-in generic corner watermark candidate detection.
+Thresholds are calibrated against measured 200-corner random background distributions.
 """
 
 from __future__ import annotations
@@ -25,41 +19,239 @@ import numpy as np
 
 logger = logging.getLogger("AssetProcessor.WatermarkEngine")
 
-ENGINE_VERSION = "2.1.0"
+ENGINE_VERSION = "3.0.0"
+
+# Calibrated from Pass 8 measured distribution across 200 random non-sparkle corners:
+# - 200 Random Non-BR Corners (white-clip-aware masked NCC):
+#   min=0.0000, median=0.1596, mean=0.1590, P95=0.4051, P99=0.5133, max_BL=0.4916, max_all=0.6128
+# - Empirical thresholds set cleanly in the separation gap:
+SPARKLE_NCC_THRESHOLD_BOTTOM = 0.55  # BL & BR allowed >= 0.55 (> P99=0.5133, > max_BL=0.4916)
+SPARKLE_NCC_THRESHOLD_TOP = 0.65     # TL & TR disallowed unless beating max random corner (0.6128)
+
+CANONICAL_TEMPLATE_PATH = Path(__file__).resolve().parent / "assets" / "gemini_sparkle_template.png"
+
+
+def _build_parametric_astroid_template(size: int = 108, p: float = 0.45) -> np.ndarray:
+    """Fallback 4-pointed concave astroid star template if asset PNG is missing."""
+    pad = 6
+    inner = size - 2 * pad
+    tpl = np.zeros((size, size), dtype=np.float32)
+    mid = (inner - 1) / 2.0
+    r = inner * 0.48
+    for y in range(inner):
+        for x in range(inner):
+            dx = abs(x - mid) / max(1.0, r)
+            dy = abs(y - mid) / max(1.0, r)
+            if (dx**p + dy**p) <= 1.0:
+                tpl[pad + y, pad + x] = 1.0
+    return cv2.GaussianBlur(tpl, (3, 3), 0.5)
+
+
+def load_sparkle_template() -> np.ndarray:
+    """Load canonical 108x108 Gemini sparkle template (extracted from confirmed hit)."""
+    if CANONICAL_TEMPLATE_PATH.exists():
+        im = cv2.imread(str(CANONICAL_TEMPLATE_PATH), cv2.IMREAD_GRAYSCALE)
+        if im is not None and im.size > 0:
+            return im.astype(np.float32) / 255.0
+    return _build_parametric_astroid_template(108)
+
+
+def compute_masked_ncc_map(
+    roi_gray: np.ndarray, tpl: np.ndarray, min_nonwhite_frac: float = 0.25
+) -> np.ndarray:
+    """
+    Compute white-clip-aware Normalized Cross-Correlation over non-white (< 248) pixels.
+    Falls back to standard TM_CCOEFF_NORMED when >= 95% of pixels are non-white,
+    and masks out positions with < 25% non-white pixels or negligible local contrast.
+    """
+    valid = (roi_gray < 248.0).astype(np.float32)
+    t_ones = np.ones_like(tpl, dtype=np.float32)
+    n_pix = float(tpl.size)
+    n_valid = cv2.matchTemplate(valid, t_ones, cv2.TM_CCORR)
+    std_ncc = cv2.matchTemplate(roi_gray, tpl, cv2.TM_CCOEFF_NORMED)
+
+    img_v = roi_gray * valid
+    sum_i = cv2.matchTemplate(img_v, t_ones, cv2.TM_CCORR)
+    sum_ii = cv2.matchTemplate(img_v * img_v, t_ones, cv2.TM_CCORR)
+    sum_t = cv2.matchTemplate(valid, tpl, cv2.TM_CCORR)
+    sum_tt = cv2.matchTemplate(valid, tpl * tpl, cv2.TM_CCORR)
+    sum_it = cv2.matchTemplate(img_v, tpl, cv2.TM_CCORR)
+
+    nv = np.maximum(1.0, n_valid)
+    num = sum_it - (sum_i * sum_t) / nv
+    var_i = np.maximum(0.0, sum_ii - (sum_i * sum_i) / nv)
+    var_t = np.maximum(0.0, sum_tt - (sum_t * sum_t) / nv)
+    denom = np.sqrt(var_i * var_t)
+
+    masked_ncc = np.where(denom > 1e-3, num / np.maximum(1e-3, denom), 0.0)
+    std_i = np.sqrt(var_i / nv)
+    use_std = n_valid >= 0.95 * n_pix
+    out = np.where(use_std, std_ncc, masked_ncc)
+    out[(n_valid < min_nonwhite_frac * n_pix) | (std_i < 4.0)] = 0.0
+    return out.astype(np.float32)
+
+
+def _merge_overlapping_candidates(cands: List[Dict[str, Any]], dist_thresh: float = 50.0, iou_thresh: float = 0.25) -> List[Dict[str, Any]]:
+    """Non-Maximum Suppression: merge overlapping corner hits so one logo = one region."""
+    if len(cands) <= 1:
+        return cands
+    ordered = sorted(cands, key=lambda c: float(c.get("candidate_score", 0.0)), reverse=True)
+    kept: List[Dict[str, Any]] = []
+    for c in ordered:
+        cx = c["x"] + c["width"] / 2.0
+        cy = c["y"] + c["height"] / 2.0
+        x1, y1, x2, y2 = c["x"], c["y"], c["x"] + c["width"], c["y"] + c["height"]
+        area_c = max(1, c["width"] * c["height"])
+        overlaps = False
+        for k in kept:
+            kx = k["x"] + k["width"] / 2.0
+            ky = k["y"] + k["height"] / 2.0
+            if np.hypot(cx - kx, cy - ky) < dist_thresh:
+                overlaps = True
+                break
+            kx1, ky1, kx2, ky2 = k["x"], k["y"], k["x"] + k["width"], k["y"] + k["height"]
+            iw = max(0, min(x2, kx2) - max(x1, kx1))
+            ih = max(0, min(y2, ky2) - max(y1, ky1))
+            inter = iw * ih
+            union = area_c + max(1, k["width"] * k["height"]) - inter
+            if (inter / float(max(1, union))) >= iou_thresh:
+                overlaps = True
+                break
+        if not overlaps:
+            kept.append(c)
+    return kept
 
 
 class WatermarkDetectionEngine:
     """
-    Modular local watermark candidate detection engine.
-    Analyzes corner signatures and platform attribution badges.
+    Modular local watermark & Gemini sparkle candidate detection engine.
+    - Gemini Sparkle Detector: Calibrated NCC template match (ON by default).
+    - Generic Watermark Detector: Corner edge/contrast heuristic (OPT-IN only).
     """
 
     def __init__(self):
         self._version = ENGINE_VERSION
+        self._sparkle_tpl = load_sparkle_template()
 
     def get_engine_info(self) -> Dict[str, Any]:
         return {
-            "name": "Local Computer Vision Watermark Detector",
+            "name": "Local Computer Vision Watermark & Gemini Sparkle Detector",
             "version": self._version,
             "offline": True,
+            "sparkle_threshold_bottom": SPARKLE_NCC_THRESHOLD_BOTTOM,
+            "sparkle_threshold_top": SPARKLE_NCC_THRESHOLD_TOP,
             "signals": [
-                "Corner Signature Scan",
-                "Gemini Sparkle Attribution Geometry",
-                "Foreground Component Overlap Guard",
-                "Cluster Rejection for Ground/Shadow Textures",
+                "Calibrated Gemini Sparkle Template NCC (ON by default)",
+                "White-Clip-Aware Masked Correlation",
+                "Corner Restriction (BL/BR default, TL/TR strict >= 0.65)",
+                "Generic Corner Signature Scan (Opt-in)",
             ],
         }
 
-    def detect_watermarks(self, asset: Any) -> Tuple[List[Dict[str, Any]], str, str, Dict[str, Any]]:
+    def score_sparkle_box(self, img_bgr: np.ndarray, bx: int, by: int, bw: int, bh: int) -> float:
+        """Measure exact sparkle template NCC inside an existing bounding box."""
+        if img_bgr is None or img_bgr.size == 0 or bw < 20 or bh < 20:
+            return 0.0
+        h, w = img_bgr.shape[:2]
+        x1, y1 = max(0, bx), max(0, by)
+        x2, y2 = min(w, bx + bw), min(h, by + bh)
+        patch = img_bgr[y1:y2, x1:x2]
+        if patch.size == 0:
+            return 0.0
+        gray = cv2.cvtColor(patch[:, :, :3], cv2.COLOR_BGR2GRAY).astype(np.float32) if len(patch.shape) >= 3 else patch.astype(np.float32)
+        tpl_resized = cv2.resize(self._sparkle_tpl, (gray.shape[1], gray.shape[0]), interpolation=cv2.INTER_AREA)
+        nmap = compute_masked_ncc_map(gray, tpl_resized)
+        return round(float(np.max(nmap)) if nmap.size > 0 else 0.0, 4)
+
+    def get_sparkle_inpaint_mask(self, img_shape: Tuple[int, int], bx: int, by: int, bw: int, bh: int, dilate_px: int = 3) -> np.ndarray:
+        """Build tight 4-pointed star mask aligned to the candidate box."""
+        h, w = img_shape[:2]
+        mask = np.zeros((h, w), dtype=np.uint8)
+        x1, y1 = max(0, bx), max(0, by)
+        x2, y2 = min(w, bx + bw), min(h, by + bh)
+        if x2 <= x1 or y2 <= y1:
+            return mask
+        tpl_resized = cv2.resize(self._sparkle_tpl, (x2 - x1, y2 - y1), interpolation=cv2.INTER_LINEAR)
+        star_bin = (tpl_resized > 0.20).astype(np.uint8) * 255
+        mask[y1:y2, x1:x2] = star_bin
+        if dilate_px > 0:
+            k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (dilate_px * 2 + 1, dilate_px * 2 + 1))
+            mask = cv2.dilate(mask, k)
+        return mask
+
+    def detect_gemini_sparkles(
+        self, img_bgr: np.ndarray, scales: Tuple[float, ...] = (1.0,)
+    ) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
         """
-        Analyze an asset for candidate watermark regions.
+        Detect Gemini sparkle logos in corner regions using calibrated NCC thresholds:
+        - BL & BR corners: NCC >= 0.55
+        - TL & TR corners: NCC >= 0.65
+        """
+        h, w = img_bgr.shape[:2]
+        gray = cv2.cvtColor(img_bgr[:, :, :3], cv2.COLOR_BGR2GRAY).astype(np.float32) if len(img_bgr.shape) >= 3 else img_bgr.astype(np.float32)
+
+        roi_size = 220
+        corners = [
+            ("Bottom-Right", max(0, w - roi_size), max(0, h - roi_size), w, h, SPARKLE_NCC_THRESHOLD_BOTTOM),
+            ("Bottom-Left", 0, max(0, h - roi_size), min(w, roi_size), h, SPARKLE_NCC_THRESHOLD_BOTTOM),
+            ("Top-Right", max(0, w - roi_size), 0, w, min(h, roi_size), SPARKLE_NCC_THRESHOLD_TOP),
+            ("Top-Left", 0, 0, min(w, roi_size), min(h, roi_size), SPARKLE_NCC_THRESHOLD_TOP),
+        ]
+
+        raw_hits: List[Dict[str, Any]] = []
+        corner_max_scores: Dict[str, float] = {}
+
+        for cname, x1, y1, x2, y2, thresh in corners:
+            roi = gray[y1:y2, x1:x2]
+            best_sc = 0.0
+            best_rect = None
+            for sc in scales:
+                th = max(24, int(round(self._sparkle_tpl.shape[0] * sc)))
+                tw = max(24, int(round(self._sparkle_tpl.shape[1] * sc)))
+                if roi.shape[0] < th or roi.shape[1] < tw:
+                    continue
+                tpl = cv2.resize(self._sparkle_tpl, (tw, th), interpolation=cv2.INTER_AREA) if sc != 1.0 else self._sparkle_tpl
+                nmap = compute_masked_ncc_map(roi, tpl)
+                _, mv, _, ml = cv2.minMaxLoc(nmap)
+                if mv > best_sc:
+                    best_sc = float(mv)
+                    best_rect = (x1 + int(ml[0]), y1 + int(ml[1]), tw, th)
+
+            corner_max_scores[cname] = round(best_sc, 4)
+            if best_rect is not None and best_sc >= thresh:
+                gx, gy, gw, gh = best_rect
+                raw_hits.append({
+                    "x": gx,
+                    "y": gy,
+                    "width": gw,
+                    "height": gh,
+                    "corner": cname,
+                    "is_sparkle": True,
+                    "ncc_score": round(best_sc, 4),
+                    "candidate_type": "Gemini Sparkle Mark",
+                    "candidate_text": "[Sparkle Logo]",
+                    "candidate_score": round(best_sc, 4),
+                    "detection_method": "gemini_sparkle_ncc",
+                    "detection_reason": f"Calibrated sparkle NCC={best_sc:.4f} >= {thresh:.2f} in {cname}",
+                    "review_status": "pending",
+                })
+
+        merged = _merge_overlapping_candidates(raw_hits)
+        return merged, {"corner_max_scores": corner_max_scores, "threshold_bottom": SPARKLE_NCC_THRESHOLD_BOTTOM, "threshold_top": SPARKLE_NCC_THRESHOLD_TOP}
+
+    def detect_watermarks(
+        self, asset: Any, include_generic: bool = False
+    ) -> Tuple[List[Dict[str, Any]], str, str, Dict[str, Any]]:
+        """
+        Analyze an asset for Gemini sparkle marks (ON by default) and optional generic corner marks.
         Does NOT modify the image file on disk.
-        Returns: (candidate_regions, engine_version, detection_method, metadata)
         """
         meta_info: Dict[str, Any] = {
             "cluster_rejected": False,
             "cluster_count": 0,
             "cluster_reason": "",
+            "sparkle_detector_active": True,
+            "generic_detector_active": include_generic,
         }
 
         if isinstance(asset, (str, Path)):
@@ -81,133 +273,87 @@ class WatermarkDetectionEngine:
             logger.error("Failed to read image for watermark detection '%s': %s", file_path, read_err)
             return [], self._version, "error_decode_failed", meta_info
 
+        # 1. Calibrated Gemini Sparkle Detection (ON by default)
+        sparkle_hits, sparkle_meta = self.detect_gemini_sparkles(img)
+        meta_info.update(sparkle_meta)
+
+        if not include_generic:
+            return sparkle_hits, self._version, "gemini_sparkle_ncc", meta_info
+
+        # 2. Opt-in Generic Corner Signature Scan (Bottom corners only)
         h, w = img.shape[:2]
         gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-
-        # 1. Background and Foreground Component Analysis
-        # Determine background level by sampling corners
         corner_samples = [gray[0:10, 0:10], gray[0:10, -10:], gray[-10:, 0:10], gray[-10:, -10:]]
         bg_val = int(np.median([np.median(s) for s in corner_samples]))
         diff_from_bg = cv2.absdiff(gray, bg_val)
         _, fg_bin = cv2.threshold(diff_from_bg, 25, 255, cv2.THRESH_BINARY)
-        num_cc, labels, stats, centroids = cv2.connectedComponentsWithStats(fg_bin)
+        _, labels, stats, _ = cv2.connectedComponentsWithStats(fg_bin)
 
-        candidates: List[Dict[str, Any]] = []
+        generic_cands: List[Dict[str, Any]] = []
         total_clusters_discarded = 0
+        max_wm_w = int(w * 0.06)
+        max_wm_h = int(h * 0.06)
 
-        # 2. Strict Corner Definitions
-        max_wm_w = int(w * 0.06)  # Cap at 6% of image width (~165px at 2752)
-        max_wm_h = int(h * 0.06)  # Cap at 6% of image height (~92px at 1536)
-
+        # Only BL and BR corners allowed for generic watermark heuristic (Req 2c)
         corner_zones = [
-            ("Bottom-Right Corner", int(w * 0.85), int(h * 0.82), w, h, True),
-            ("Bottom-Left Corner", 0, int(h * 0.82), int(w * 0.15), h, False),
-            ("Top-Right Corner", int(w * 0.85), 0, w, int(h * 0.18), False),
-            ("Top-Left Corner", 0, 0, int(w * 0.15), int(h * 0.18), False),
+            ("Bottom-Right Corner", int(w * 0.85), int(h * 0.82), w, h),
+            ("Bottom-Left Corner", 0, int(h * 0.82), int(w * 0.15), h),
         ]
 
-        for cname, cx1, cy1, cx2, cy2, is_br in corner_zones:
+        for cname, cx1, cy1, cx2, cy2 in corner_zones:
             roi = gray[cy1:cy2, cx1:cx2]
             if roi.size == 0 or roi.shape[0] < 12 or roi.shape[1] < 12:
                 continue
-
-            # Natural ground gradient check in bottom corners
-            if "Bottom" in cname:
-                row_means = np.mean(roi, axis=1)
-                if np.std(row_means) > 35.0:
-                    continue
+            row_means = np.mean(roi, axis=1)
+            if np.std(row_means) > 35.0:
+                continue
 
             grad_x = cv2.Sobel(roi, cv2.CV_32F, 1, 0, ksize=3)
             grad_y = cv2.Sobel(roi, cv2.CV_32F, 0, 1, ksize=3)
             grad_mag = cv2.magnitude(grad_x, grad_y)
-
             _, thresh = cv2.threshold(grad_mag.astype(np.uint8), 60, 255, cv2.THRESH_BINARY)
-            kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (3, 3))
-            closed = cv2.morphologyEx(thresh, cv2.MORPH_CLOSE, kernel)
-
+            closed = cv2.morphologyEx(thresh, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_RECT, (3, 3)))
             cnts, _ = cv2.findContours(closed, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-            corner_cands = []
 
+            corner_cands = []
             for cnt in cnts:
                 bx, by, bw, bh = cv2.boundingRect(cnt)
-                if bw < 14 or bh < 14:
+                if bw < 14 or bh < 14 or bw > max_wm_w or bh > max_wm_h:
                     continue
-                if bw > max_wm_w or bh > max_wm_h:
-                    continue
-
                 aspect = bw / float(bh)
                 if aspect < 0.5 or aspect > 2.0:
                     continue
-
-                abs_x = cx1 + bx
-                abs_y = cy1 + by
-
-                # FOREGROUND OBJECT OVERLAP GUARD:
-                # Check whether (abs_x, abs_y, bw, bh) falls inside a large foreground component
-                # (e.g. tool handle, excavator boom, track link)
+                abs_x, abs_y = cx1 + bx, cy1 + by
                 roi_labels = labels[abs_y : abs_y + bh, abs_x : abs_x + bw]
                 fg_lbls = np.unique(roi_labels[roi_labels > 0])
-                is_part_of_large_object = False
-                for fl in fg_lbls:
-                    _, _, comp_w, comp_h, comp_area = stats[fl]
-                    if comp_w > 100 or comp_h > 100 or comp_area > 1500:
-                        is_part_of_large_object = True
-                        break
-
-                if is_part_of_large_object:
-                    # Sits on a large foreground object (like a tool or vehicle) -> not a watermark!
+                if any(stats[fl][2] > 100 or stats[fl][3] > 100 or stats[fl][4] > 1500 for fl in fg_lbls):
                     continue
-
-                # Watermark Signature Check (Task 3: semi-transparent overlay or uniform light stroke)
-                roi_bgr = img[abs_y : abs_y + bh, abs_x : abs_x + bw]
-                if roi_bgr.size > 0:
-                    hsv = cv2.cvtColor(roi_bgr, cv2.COLOR_BGR2HSV)
-                    s_mean = float(np.mean(hsv[:, :, 1]))
-                    v_mean = float(np.mean(hsv[:, :, 2]))
-                    # Opaque soil, dirt mound, rock pebbles have high earthy saturation and dark value
-                    if s_mean > 55.0 and v_mean < 160.0:
-                        continue
-                    # Check RGB brown tone
-                    r_mean = float(np.mean(roi_bgr[:, :, 2]))
-                    g_mean = float(np.mean(roi_bgr[:, :, 1]))
-                    b_mean = float(np.mean(roi_bgr[:, :, 0]))
-                    if r_mean > 1.25 * b_mean and r_mean > 1.10 * g_mean and v_mean < 180.0:
-                        continue
-
-                is_sparkle = is_br and (0.75 <= aspect <= 1.33) and (20 <= bw <= 65) and (20 <= bh <= 65)
-                cand_type = "Possible Gemini Sparkle Mark" if is_sparkle else "Possible Watermark Mark"
-                score = 0.90 if is_sparkle else 0.75
-
                 corner_cands.append({
                     "x": abs_x,
                     "y": abs_y,
                     "width": bw,
                     "height": bh,
-                    "candidate_type": cand_type,
-                    "candidate_text": "[Sparkle Logo]" if is_sparkle else "[Watermark]",
-                    "candidate_score": score,
-                    "detection_method": "corner_sparkle_cv" if is_sparkle else "corner_signature_cv",
-                    "detection_reason": f"Compact artificial mark in {cname} ({bw}×{bh}px, aspect: {aspect:.2f})",
+                    "is_sparkle": False,
+                    "candidate_type": "Possible Watermark Mark",
+                    "candidate_text": "[Watermark]",
+                    "candidate_score": 0.75,
+                    "detection_method": "corner_signature_cv",
+                    "detection_reason": f"Compact artificial mark in {cname} ({bw}x{bh}px)",
                     "review_status": "pending",
                 })
-
-            # Cluster rejection: 6+ candidates in a single corner are natural textures
             if len(corner_cands) >= 6:
                 total_clusters_discarded += len(corner_cands)
                 continue
+            generic_cands.extend(corner_cands)
 
-            candidates.extend(corner_cands)
-
-        # Global cluster rejection: 10+ candidates overall are natural textures
-        if len(candidates) >= 10:
-            total_clusters_discarded += len(candidates)
-            candidates = []
+        if len(generic_cands) >= 10:
+            total_clusters_discarded += len(generic_cands)
+            generic_cands = []
 
         if total_clusters_discarded > 0:
             meta_info["cluster_rejected"] = True
             meta_info["cluster_count"] = total_clusters_discarded
-            meta_info["cluster_reason"] = (
-                f"Discarded cluster of {total_clusters_discarded} corner candidates as natural ground/gravel textures"
-            )
+            meta_info["cluster_reason"] = f"Discarded cluster of {total_clusters_discarded} corner candidates"
 
-        return candidates, self._version, "corner_cv", meta_info
+        combined = _merge_overlapping_candidates(sparkle_hits + generic_cands)
+        return combined, self._version, "sparkle_plus_generic_cv", meta_info

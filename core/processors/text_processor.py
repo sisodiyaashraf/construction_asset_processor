@@ -11,7 +11,7 @@ import cv2
 import numpy as np
 from app.config import OUTPUT_DIR
 from core.processors.base import BaseProcessor, ProcessorResult, get_current_input, resolve_non_destructive_path
-from core.text_engine import TextDetectionEngine
+from core.text_engine import TextDetectionEngine, check_ocr_plausibility
 
 
 class TextProcessor(BaseProcessor):
@@ -111,6 +111,29 @@ class TextProcessor(BaseProcessor):
         cv_img = cv2.imread(str(file_path), cv2.IMREAD_UNCHANGED)
         h, w = (cv_img.shape[:2]) if cv_img is not None else (0, 0)
 
+        # Edge-aware OCR plausibility check (require conf >= 0.80 near machine edges; demote failing to glyph_only)
+        if cv_img is not None and ocr_confirmed:
+            verified_after_edge = []
+            for r in ocr_confirmed:
+                bx, by, bw, bh = int(r["box_x"]), int(r["box_y"]), int(r["box_w"]), int(r["box_h"])
+                on_edge = self._check_overlaps_machine_edge(cv_img, bx, by, bw, bh)
+                r["_on_edge"] = on_edge
+                ok_edge, reason_edge = check_ocr_plausibility(
+                    r.get("raw_ocr_text") or r.get("recognized_text", ""),
+                    float(r.get("confidence", 0.0)),
+                    bw,
+                    bh,
+                    near_machine_edge=on_edge,
+                )
+                if ok_edge:
+                    verified_after_edge.append(r)
+                else:
+                    r["ocr_verified"] = False
+                    r["is_glyph_only"] = True
+                    r["plausibility_reason"] = reason_edge
+                    glyph_only.append(r)
+            ocr_confirmed = verified_after_edge
+
         # Log glyph-only candidates and save crops (does NOT block GAME_READY)
         glyph_crops = []
         if glyph_only and cv_img is not None:
@@ -131,8 +154,26 @@ class TextProcessor(BaseProcessor):
         # Check if suppressed candidate has OCR reading
         ocr_suppressed = [sc for sc in suppressed if sc.get("ocr_verified", False)]
 
-        # If protected category: CHECK-ONLY on OCR-confirmed text
-        if is_protected:
+        # On sprite_sheet (e.g. #2 multi-section sequence sheet), allow removing pure-white header banners safely
+        allow_sheet_flat_headers = False
+        if comp == "sprite_sheet" and ocr_confirmed and cv_img is not None:
+            gray_chk = cv2.cvtColor(cv_img[:, :, :3], cv2.COLOR_BGR2GRAY) if len(cv_img.shape) >= 3 else cv_img
+            all_white_flat = True
+            for r in ocr_confirmed:
+                if r.get("_on_edge"):
+                    all_white_flat = False
+                    break
+                bx, by, bw, bh = int(r["box_x"]), int(r["box_y"]), int(r["box_w"]), int(r["box_h"])
+                top_m = gray_chk[max(0, by - 10):by, max(0, bx):min(w, bx + bw)]
+                bot_m = gray_chk[by + bh:min(h, by + bh + 10), max(0, bx):min(w, bx + bw)]
+                ms = [m.flatten() for m in (top_m, bot_m) if m.size > 0]
+                if not ms or float(np.mean(np.concatenate(ms))) < 245.0 or float(np.std(np.concatenate(ms))) > 6.0:
+                    all_white_flat = False
+                    break
+            allow_sheet_flat_headers = all_white_flat
+
+        # If protected category: CHECK-ONLY on OCR-confirmed text (unless safe white header on sprite sheet)
+        if is_protected and not allow_sheet_flat_headers:
             if ocr_confirmed:
                 val_dir = Path("reports") / "validation" / "text_flags"
                 val_dir.mkdir(parents=True, exist_ok=True)

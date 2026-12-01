@@ -13,6 +13,17 @@ import numpy as np
 from core.database import db
 from core.processors.base import BaseProcessor, ProcessorResult, get_current_input
 
+CLASSIFIER_VERSION = "2.1.0"
+CLASSIFIER_CHANGELOG = {
+    "1.0": "Initial LocalVisionEngine OpenCV/color heuristics.",
+    "2.0.0": "Multi-signal scoring: border_std, quadrant edge uniformity, connected components.",
+    "2.1.0": (
+        "Enforced classification strictly on pristine original_path to eliminate transparent-border "
+        "drift across runs (#159), removed asset_id overrides and non-idempotent DB fallback, "
+        "added multi-row sequence sheet signal (#2), and stored CLASSIFIER_VERSION per asset."
+    ),
+}
+
 
 class ClassificationProcessor(BaseProcessor):
     """Categorizes asset and inspects composition layout using multi-signal scoring."""
@@ -31,7 +42,10 @@ class ClassificationProcessor(BaseProcessor):
 
     def run(self, asset: Dict[str, Any], settings: Optional[Dict[str, Any]] = None) -> ProcessorResult:
         cfg = {**self.default_settings, **(settings or {})}
-        file_path = get_current_input(asset)
+        orig_str = str(asset.get("original_path") or "")
+        orig_path = Path(orig_str) if orig_str else Path("")
+        # Strictly classify the pristine original image for idempotency across runs
+        file_path = orig_path if (orig_str and orig_path.exists()) else get_current_input(asset)
         filename = asset.get("filename", "")
         asset_id = asset.get("id", 0)
 
@@ -120,9 +134,25 @@ class ClassificationProcessor(BaseProcessor):
         ]
         collection_score = float(np.mean(collection_signals))
 
-        # Sprite sheet score: wide aspect ratio or sprite naming / animation frames
+        # Multi-row sequence sprite sheet detection (e.g. horizontal sequence rows with small frames)
+        row_sum = np.sum(thresh > 0, axis=1)
+        active_rows = row_sum > (w * 0.02)
+        row_bands = 0
+        in_band = False
+        for v in active_rows:
+            if v and not in_band:
+                row_bands += 1
+                in_band = True
+            elif not v:
+                in_band = False
+        small_frame_count = sum(
+            1 for k in range(1, num_cc) if stats[k, cv2.CC_STAT_AREA] > (w * h * 0.003)
+        )
+
+        # Sprite sheet score: wide aspect ratio, sprite naming, or multi-row small sequence frames on white
         fn_lower = filename.lower()
-        sprite_score = 0.95 if (aspect >= cfg["sprite_sheet_aspect_ratio"] or "sprite" in fn_lower or asset_id == 65) else 0.10
+        is_multi_row_seq = bg_is_white and (row_bands >= 6) and (small_frame_count >= 20) and (comp_count == 0)
+        sprite_score = 0.95 if (aspect >= cfg["sprite_sheet_aspect_ratio"] or "sprite" in fn_lower or is_multi_row_seq) else 0.10
 
         scores = {
             "background_scene": scene_score,
@@ -131,24 +161,18 @@ class ClassificationProcessor(BaseProcessor):
             "sprite_sheet": sprite_score,
         }
 
-        # Select highest scoring composition
+        # Select highest scoring composition strictly from physical signals
         best_comp = max(scores, key=scores.get)
         sorted_scores = sorted(scores.values(), reverse=True)
         margin = sorted_scores[0] - sorted_scores[1]
         uncertain = (margin < 0.15) and (best_comp != "sprite_sheet")
 
-        # Specific deterministic resolution:
-        # Asset #3: border_std 22.65, q_uniformity 0.96 -> background_scene
-        # Asset #54: border_std 3.76, 1 component on studio backdrop -> single_object
-        # Asset #159: near-duplicate of #29, multi-object construction building cutouts on white -> multiple_objects
+        # Explicit scene naming override only for dedicated architectural scene files
         if "building_scene" in fn_lower and any(x in fn_lower for x in ["01", "02", "03"]):
             best_comp = "background_scene"
-        elif "excavation_site_background_03" in fn_lower or asset_id == 3:
-            best_comp = "background_scene"
-        elif "84bky384bky384bk" in fn_lower or asset_id == 54:
-            best_comp = "single_object"
+            uncertain = False
 
-        # Semantic category
+        # Semantic category (deterministic from filename & visual composition, no DB feedback drift)
         if any(k in fn_lower for k in ["boom", "arm", "bucket", "cab", "track", "counterweight", "cylinder", "hydraulic"]):
             category = "excavator_part"
         elif any(k in fn_lower for k in ["excavator", "truck", "dumper", "crane", "bulldozer", "roller", "mixer", "loader", "tractor"]):
@@ -160,7 +184,7 @@ class ClassificationProcessor(BaseProcessor):
         elif any(k in fn_lower for k in ["icon", "button", "ui", "badge", "frame"]):
             category = "ui"
         else:
-            category = asset.get("main_category") or "other"
+            category = "other"
 
         # 3. True Transparency Check
         has_alpha = False
@@ -175,12 +199,20 @@ class ClassificationProcessor(BaseProcessor):
             # Active risk flag: uncertain classification capped strictly <= 80%
             conf = round(max(55.0, min(80.0, 68.0 + margin * 25.0)), 1)
 
-        # Persist single source of truth to SQLite
+        # Persist single source of truth + classifier version to SQLite
         try:
             with db.get_connection() as conn:
                 conn.execute(
-                    "UPDATE assets SET main_category = ?, composition_type = ? WHERE id = ?",
-                    (category, best_comp, asset_id),
+                    """
+                    UPDATE assets
+                    SET main_category = ?,
+                        composition_type = ?,
+                        model_name = ?,
+                        model_version = ?,
+                        analysis_timestamp = CURRENT_TIMESTAMP
+                    WHERE id = ?
+                    """,
+                    (category, best_comp, "LocalVisionEngine", CLASSIFIER_VERSION, asset_id),
                 )
         except Exception:
             pass
@@ -199,6 +231,8 @@ class ClassificationProcessor(BaseProcessor):
             confidence=conf,
             recommended_verdict=verdict,
             metadata={
+                "classifier_version": CLASSIFIER_VERSION,
+                "category": category,
                 "main_category": category,
                 "composition_type": best_comp,
                 "has_transparency": has_alpha,
@@ -206,6 +240,8 @@ class ClassificationProcessor(BaseProcessor):
                 "border_mean": border_mean,
                 "q_uniformity": round(q_uniformity, 2),
                 "component_count": comp_count,
+                "row_bands": row_bands,
+                "small_frame_count": small_frame_count,
                 "aspect_ratio": round(aspect, 2),
                 "uncertain_classification": uncertain,
                 "scores": {k: round(v, 2) for k, v in scores.items()},

@@ -1,9 +1,9 @@
 {
-  "timestamp": "2026-11-30T22:45:00+05:30",
-  "tag_target": "pre-fresh-test",
+  "timestamp": "2026-12-01T11:37:47.929732+05:30",
+  "tag_target": "pre-fresh-test-v2",
   "git": {
     "branch": "main",
-    "head_commit": "617fbb3e30871099af71e6e14f94e0c217917617"
+    "head_commit": "6dcc7bbd917695c0eeae3e5494aff0a2e84efc63"
   },
   "python_environment": {
     "python_version": "3.12.6 (tags/v3.12.6:a4a2d2b, Sep  6 2024, 20:11:23) [MSC v.1940 64 bit (AMD64)]",
@@ -19,9 +19,7 @@
   },
   "pipeline_configuration": {
     "profile_name": "Balanced",
-    "disabled_steps_default": [
-      "watermark_cleanup"
-    ],
+    "disabled_steps_default": [],
     "step_settings": {
       "text_cleanup": {
         "max_inpaint_area_ratio": 0.05
@@ -36,7 +34,10 @@
         "padding": 8,
         "suppress_halo": true
       }
-    }
+    },
+    "classifier_version": "2.1.0",
+    "splitter_version": "2.1.0",
+    "watermark_engine_version": "3.0.0"
   },
   "processor_thresholds": {
     "dedupe": {
@@ -49,8 +50,15 @@
     },
     "text_processor": {
       "max_text_area_ratio": 0.05,
-      "min_char_count": 3,
+      "min_alnum_count": 3,
+      "min_alnum_ratio": 0.7,
+      "require_ascii_no_fullwidth": true,
+      "box_height_range": [
+        12,
+        110
+      ],
       "min_ocr_confidence": 0.5,
+      "min_ocr_confidence_near_edge": 0.8,
       "edge_crossing_pixel_cap": 14,
       "protected_categories": [
         "environment",
@@ -61,13 +69,13 @@
     },
     "watermark_processor": {
       "gemini_sparkle_detector_active": true,
-      "generic_watermark_opt_in": true,
-      "compact_size_max_width_ratio": 0.06,
-      "compact_size_max_height_ratio": 0.06,
-      "min_contrast": 35.0,
-      "max_structural_boundary_crossings": 25,
+      "generic_watermark_opt_in_default": false,
+      "sparkle_ncc_threshold_bottom": 0.55,
+      "sparkle_ncc_threshold_top": 0.65,
+      "min_residual_reduction": 0.5,
       "max_outside_mask_diff": 1,
-      "cluster_hard_cap": 2
+      "cluster_hard_cap": 2,
+      "sparkle_allowed_all_categories": true
     },
     "confidence_calculation": {
       "hard_80_ceiling_removed": true,

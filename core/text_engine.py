@@ -57,6 +57,51 @@ REVIEW_STATUSES = [
 ]
 
 
+def check_ocr_plausibility(
+    text: str, conf: float, box_w: int, box_h: int, near_machine_edge: bool = False
+) -> Tuple[bool, str]:
+    """
+    Validate OCR candidate plausibility (Pass 8, Req 3a):
+    - Minimum recognized word length >= 3 ASCII letters or digits
+    - Alphanumeric ratio >= 0.70 (non-space characters)
+    - No full-width, CJK, or special symbols
+    - Plausible box height vs text (12 <= box_h <= 110; rejects giant truss/structure boxes)
+    - Require OCR confidence >= 0.80 when on or near machine structural edges
+    """
+    t = str(text or "").strip()
+    if not t:
+        return False, "empty_text"
+
+    for ch in t:
+        if ord(ch) > 127:
+            return False, f"non_ascii_or_fullwidth({ch!r})"
+        if not (ch.isalnum() or ch in " .,-:/()'&+#"):
+            return False, f"special_symbol({ch!r})"
+
+    alnum_chars = [c for c in t if c.isalnum()]
+    non_space_chars = [c for c in t if not c.isspace()]
+    if len(alnum_chars) < 3:
+        return False, f"alnum_len_lt_3({len(alnum_chars)})"
+
+    alnum_ratio = len(alnum_chars) / float(max(1, len(non_space_chars)))
+    if alnum_ratio < 0.70:
+        return False, f"low_alnum_ratio({alnum_ratio:.2f})"
+
+    if box_h < 12 or box_h > 110:
+        return False, f"implausible_box_height({box_h})"
+    if box_w < 16:
+        return False, f"implausible_box_width({box_w})"
+    if box_h > 95 and len(non_space_chars) <= 8:
+        return False, f"giant_box_short_text({len(non_space_chars)}_chars_in_{box_w}x{box_h})"
+
+    if near_machine_edge and conf < 0.80:
+        return False, f"low_conf_near_edge({conf:.3f}<0.80)"
+    if conf < 0.50:
+        return False, f"low_conf({conf:.3f}<0.50)"
+
+    return True, "plausible"
+
+
 class RapidOCRAdapter:
     """
     Adapter for RapidOCR neural text recognition (ONNX-powered).
@@ -405,28 +450,29 @@ class TextDetectionEngine:
                         active_version = "1.4.4"
                         for item in res:
                             pts, text, conf = item[0], str(item[1]).strip(), float(item[2])
-                            # Rule: Text candidate real only if OCR reads >= 3 chars at conf >= 0.50
-                            if len(text) >= 3 and conf >= 0.50:
-                                xs = [p[0] for p in pts]
-                                ys = [p[1] for p in pts]
-                                bx = max(0, int(min(xs)))
-                                by = max(0, int(min(ys)))
-                                bw = min(w - bx, int(max(xs) - bx))
-                                bh = min(h - by, int(max(ys) - by))
-                                if bw >= 10 and bh >= 10:
-                                    ocr_regions.append({
-                                        "box_x": bx,
-                                        "box_y": by,
-                                        "box_w": bw,
-                                        "box_h": bh,
-                                        "recognized_text": text,
-                                        "confidence": round(conf, 3),
-                                        "category": "Vehicle labels" if by > h * 0.3 else "Alphabetic text",
-                                        "is_watermark_candidate": 0,
-                                        "model_name": "RapidOCR",
-                                        "ocr_verified": True,
-                                        "is_glyph_only": False,
-                                    })
+                            xs = [p[0] for p in pts]
+                            ys = [p[1] for p in pts]
+                            bx = max(0, int(min(xs)))
+                            by = max(0, int(min(ys)))
+                            bw = min(w - bx, int(max(xs) - bx))
+                            bh = min(h - by, int(max(ys) - by))
+                            if bw >= 10 and bh >= 10 and conf >= 0.50:
+                                plausible, p_reason = check_ocr_plausibility(text, conf, bw, bh, near_machine_edge=False)
+                                ocr_regions.append({
+                                    "box_x": bx,
+                                    "box_y": by,
+                                    "box_w": bw,
+                                    "box_h": bh,
+                                    "recognized_text": text if plausible else f"[Glyph Candidate - Failed Plausibility: {text}]",
+                                    "raw_ocr_text": text,
+                                    "confidence": round(conf, 3),
+                                    "category": "Vehicle labels" if by > h * 0.3 else "Alphabetic text",
+                                    "is_watermark_candidate": 0,
+                                    "model_name": "RapidOCR",
+                                    "ocr_verified": bool(plausible),
+                                    "is_glyph_only": not plausible,
+                                    "plausibility_reason": p_reason,
+                                })
                 except Exception as e:
                     logger.warning("RapidOCR run failed: %s, falling back to secondary adapters", e)
 

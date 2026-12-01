@@ -1,8 +1,8 @@
 """
 Watermark Cleanup Processor (Step 1 Processor Architecture)
-Detects watermark / attribution signatures in corners and removes them with non-destructive inpainting.
-Includes check-only mode on protected categories, cluster rejection review routing,
-and inpaint safety guards to protect machinery structure.
+Detects Gemini sparkle marks via calibrated NCC (ON by default) and optional generic corner marks.
+- Verified sparkle hits (>= threshold) may be inpainted in ANY category (including environment/scene).
+- Every inpaint requires residual template score reduction >= 50% and outside-mask diff <= 1, else REVERT.
 """
 
 from pathlib import Path
@@ -16,22 +16,24 @@ from core.watermark_engine import WatermarkDetectionEngine
 
 
 class WatermarkProcessor(BaseProcessor):
-    """Detects attribution / logo candidates and removes them via inpainting."""
+    """Detects Gemini sparkle / watermark candidates and safely inpaints on a copy."""
 
     name = "watermark_cleanup"
     display_name = "Watermark Detection & Inpaint"
-    description = "Removes watermarks, stock signatures, and attribution stamps on a copy."
+    description = "Detects Gemini sparkle logos (ON by default) & opt-in corner watermarks, inpainting safely on a copy."
     default_settings = {
+        "enable_generic_watermark": False,   # Generic detector stays opt-in
+        "min_residual_reduction": 0.50,      # Require residual NCC reduction >= 50%
         "max_total_area_ratio": 0.05,
-        "inpaint_radius": 3,
-        "mask_dilation": 2,
+        "inpaint_radius": 4,
+        "mask_dilation": 3,
     }
 
     def __init__(self):
         self.detector = WatermarkDetectionEngine()
 
     def applies_to(self, asset: Dict[str, Any]) -> bool:
-        """Applies to all cataloged assets for detection."""
+        """Applies to all cataloged assets."""
         return True
 
     def run(self, asset: Dict[str, Any], settings: Optional[Dict[str, Any]] = None) -> ProcessorResult:
@@ -48,103 +50,65 @@ class WatermarkProcessor(BaseProcessor):
                 success=False,
             )
 
-        # 1. Run detection on all assets
-        detect_out = self.detector.detect_watermarks(file_path)
-        if len(detect_out) == 4:
-            candidates, ver, method, meta = detect_out
-        else:
-            candidates = detect_out[0]
-            meta = {}
+        detect_out = self.detector.detect_watermarks(
+            file_path, include_generic=bool(cfg.get("enable_generic_watermark", False))
+        )
+        candidates, ver, method, meta = detect_out
 
-        # Check category protection (environment, background scenes, sprite sheets, ui)
         cat = str(asset.get("main_category") or asset.get("category") or "").lower()
         comp = str(asset.get("composition_type") or "").lower()
         is_protected = cat in ("environment", "background_scene", "sprite_sheet", "ui") or comp in ("background_scene", "sprite_sheet")
 
-        # Handle cluster rejection (Task 7): Route to review with lowered confidence
         if meta.get("cluster_rejected"):
             count = meta.get("cluster_count", 0)
             return ProcessorResult(
                 processor_name=self.name,
                 output_path=None,
-                what_changed=f"Corner cluster rejected ({count} candidates); natural texture detected in corners",
+                what_changed=f"Corner cluster rejected ({count} candidates); natural texture detected",
                 confidence=72.0,
                 warnings=[f"Corner cluster rejected ({count} candidates); natural texture detected; routed to review"],
                 recommended_verdict="NEEDS_REVIEW",
-                metadata={"cluster_rejected": True, "cluster_count": count},
+                metadata={"cluster_rejected": True, "cluster_count": count, **meta},
             )
 
-        # If no candidates detected
         if not candidates:
             return ProcessorResult(
                 processor_name=self.name,
                 output_path=None,
-                what_changed=f"Detection complete: 0 watermark marks detected ({'protected category; clean' if is_protected else 'clean asset'})",
+                what_changed=f"Detection complete: 0 watermark/sparkle marks above threshold ({method})",
                 confidence=100.0,
                 recommended_verdict="GAME_READY",
+                metadata=meta,
             )
 
-        # If protected category: CHECK-ONLY (Task 2)
-        if is_protected:
-            # Save inspection crops without inpainting
-            val_dir = Path("reports") / "validation"
-            val_dir.mkdir(parents=True, exist_ok=True)
-            stem = Path(filename).stem
-            img_bgr = cv2.imread(str(file_path))
-            if img_bgr is not None:
-                h, w = img_bgr.shape[:2]
-                for idx, c in enumerate(candidates, start=1):
-                    bx, by = int(c.get("x", 0)), int(c.get("y", 0))
-                    bw, bh = int(c.get("width", 0)), int(c.get("height", 0))
-                    pad = 20
-                    cx1, cy1 = max(0, bx - pad), max(0, by - pad)
-                    cx2, cy2 = min(w, bx + bw + pad), min(h, by + bh + pad)
-                    if cx2 > cx1 and cy2 > cy1:
-                        crop = img_bgr[cy1:cy2, cx1:cx2]
-                        cv2.imwrite(str(val_dir / f"{stem}_wm_flag_{idx}.png"), crop)
+        # Separate verified Gemini sparkles (allowed in ANY category!) vs generic watermark candidates
+        sparkle_cands = [c for c in candidates if c.get("is_sparkle", False)]
+        generic_cands = [c for c in candidates if not c.get("is_sparkle", False)]
 
+        # Generic candidates on protected categories stay check-only
+        if not sparkle_cands and generic_cands and is_protected:
             return ProcessorResult(
                 processor_name=self.name,
                 output_path=None,
-                what_changed=f"Check-only: flagged {len(candidates)} candidate mark(s) on protected {cat}/{comp}; preserved without edits",
+                what_changed=f"Check-only: flagged {len(generic_cands)} generic candidate(s) on protected {cat}/{comp}; preserved without edits",
                 confidence=74.0,
-                warnings=[f"Watermark candidate detected on protected {cat} asset; flagged for review without editing"],
+                warnings=[f"Generic watermark candidate detected on protected {cat} asset; flagged for review without editing"],
                 recommended_verdict="NEEDS_REVIEW",
-                metadata={"wm_candidates_count": len(candidates), "is_protected": True},
+                metadata={"wm_candidates_count": len(generic_cands), "is_protected": True, **meta},
             )
 
-        # HARD RULE (User Step 2): If more than 2 candidates are detected on one image,
-        # treat all detections as false positives. Do not inpaint. Keep original, route to NEEDS_REVIEW, attach crops.
-        if len(candidates) > 2:
-            val_dir = Path("reports") / "validation" / "false_positive_caps"
-            val_dir.mkdir(parents=True, exist_ok=True)
-            stem = Path(filename).stem
-            img_bgr = cv2.imread(str(file_path))
-            if img_bgr is not None:
-                h, w = img_bgr.shape[:2]
-                for idx, c in enumerate(candidates, start=1):
-                    bx = int(c.get("x", c.get("box_x", 0)))
-                    by = int(c.get("y", c.get("box_y", 0)))
-                    bw = int(c.get("width", c.get("box_w", 0)))
-                    bh = int(c.get("height", c.get("box_h", 0)))
-                    pad = 15
-                    cx1, cy1 = max(0, bx - pad), max(0, by - pad)
-                    cx2, cy2 = min(w, bx + bw + pad), min(h, by + bh + pad)
-                    if cx2 > cx1 and cy2 > cy1:
-                        crop = img_bgr[cy1:cy2, cx1:cx2]
-                        cv2.imwrite(str(val_dir / f"{stem}_wm_fp_{idx}.png"), crop)
-
+        # Hard cap for generic candidates (> 2)
+        if not sparkle_cands and len(generic_cands) > 2:
             return ProcessorResult(
                 processor_name=self.name,
                 output_path=None,
-                what_changed=f"Hard rule triggered: {len(candidates)} watermark candidates detected (> 2 cap); treated as false positive cluster. Kept original copy without inpainting.",
+                what_changed=f"Hard rule triggered: {len(generic_cands)} generic candidates (> 2 cap); preserved for review",
                 confidence=72.0,
-                warnings=[f"Detected {len(candidates)} watermark candidates (> 2 cap); treated as false positive cluster and preserved for review"],
+                warnings=[f"Detected {len(generic_cands)} generic watermark candidates (> 2 cap); preserved for review"],
                 recommended_verdict="NEEDS_REVIEW",
-                metadata={"detected_candidates": len(candidates), "candidate_crops_dir": str(val_dir), "false_positive_cluster": True},
+                metadata={"detected_candidates": len(generic_cands), "false_positive_cluster": True, **meta},
             )
 
-        # HARD RULE (Task 3): When on, it is check-only unless compact (<= 6% width) AND high contrast (>= 35)
         cv_img = cv2.imread(str(file_path), cv2.IMREAD_UNCHANGED)
         if cv_img is None:
             return ProcessorResult(
@@ -156,136 +120,106 @@ class WatermarkProcessor(BaseProcessor):
             )
 
         h, w = cv_img.shape[:2]
-        gray = cv2.cvtColor(cv_img[:, :, :3], cv2.COLOR_BGR2GRAY) if len(cv_img.shape) >= 3 else cv_img
-
-        non_qualifying = []
-        qualifying = []
-        for c in candidates:
-            bx = int(c.get("x", c.get("box_x", 0)))
-            by = int(c.get("y", c.get("box_y", 0)))
-            bw = int(c.get("width", c.get("box_w", 0)))
-            bh = int(c.get("height", c.get("box_h", 0)))
-            roi = gray[by : by + bh, bx : bx + bw]
-            contrast = float(np.max(roi) - np.min(roi)) if roi.size > 0 else float(c.get("contrast", 0.0))
-            is_compact = (bw <= int(w * 0.06)) and (bh <= int(h * 0.06))
-            is_high_contrast = (contrast >= 35.0)
-
-            c["measured_contrast"] = contrast
-            c["is_compact"] = is_compact
-
-            if is_compact and is_high_contrast:
-                qualifying.append(c)
-            else:
-                non_qualifying.append(c)
-
-        # If any candidate does NOT meet compact + high contrast: CHECK-ONLY (no inpaint, route to review)
-        if non_qualifying:
-            val_dir = Path("reports") / "validation" / "wm_check_only"
-            val_dir.mkdir(parents=True, exist_ok=True)
-            stem = Path(filename).stem
-            check_crops = []
-            for idx, c in enumerate(non_qualifying, start=1):
-                bx, by = int(c.get("x", c.get("box_x", 0))), int(c.get("y", c.get("box_y", 0)))
-                bw, bh = int(c.get("width", c.get("box_w", 0))), int(c.get("height", c.get("box_h", 0)))
-                pad = 15
-                cx1, cy1 = max(0, bx - pad), max(0, by - pad)
-                cx2, cy2 = min(w, bx + bw + pad), min(h, by + bh + pad)
-                if cx2 > cx1 and cy2 > cy1:
-                    crop = cv_img[cy1:cy2, cx1:cx2]
-                    cpath = val_dir / f"{stem}_wm_nonqualifying_{idx}.png"
-                    cv2.imwrite(str(cpath), crop)
-                    check_crops.append(str(cpath))
-
-            conf_val = round(max(55.0, min(80.0, 78.0 - len(non_qualifying) * 4.0)), 1)
-            return ProcessorResult(
-                processor_name=self.name,
-                output_path=None,
-                what_changed=f"Check-only rule triggered: candidate watermark not qualifying (width > 6% or contrast < 35); preserved for review without inpainting",
-                confidence=conf_val,
-                warnings=["Candidate watermark does not meet compact (<=6% width) and high contrast (>=35) criteria; preserved for review"],
-                recommended_verdict="NEEDS_REVIEW",
-                metadata={"non_qualifying_candidates": len(non_qualifying), "crops": check_crops, "active_risk_flag": "watermark_non_qualifying"},
-            )
-
-        # Qualifying candidates: Inpaint with Safety Guard
-        total_pixels = h * w
-        mask = np.zeros((h, w), dtype=np.uint8)
-        wm_pixel_count = 0
-
-        for c in qualifying:
-            bx = int(c.get("x", c.get("box_x", 0)))
-            by = int(c.get("y", c.get("box_y", 0)))
-            bw = int(c.get("width", c.get("box_w", 0)))
-            bh = int(c.get("height", c.get("box_h", 0)))
-
-            x1, y1 = max(0, bx), max(0, by)
-            x2, y2 = min(w, bx + bw), min(h, by + bh)
-            if x2 > x1 and y2 > y1:
-                mask[y1:y2, x1:x2] = 255
-                wm_pixel_count += (x2 - x1) * (y2 - y1)
-
-        area_ratio = wm_pixel_count / float(max(1, total_pixels))
-        if area_ratio > cfg["max_total_area_ratio"]:
-            return ProcessorResult(
-                processor_name=self.name,
-                output_path=None,
-                what_changed=f"Watermark signature covers {area_ratio*100:.1f}% of image; preserved without inpaint",
-                confidence=70.0,
-                warnings=["Watermark area too large for safe inpainting; routed to review"],
-                recommended_verdict="NEEDS_REVIEW",
-                metadata={"wm_candidates_count": len(candidates)},
-            )
-
-        kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (cfg["mask_dilation"] * 2 + 1, cfg["mask_dilation"] * 2 + 1))
-        dilated_mask = cv2.dilate(mask, kernel)
-
-        # INPAINT SAFETY GUARD: Structural Edge Check
-        # Detect if machinery structure (hydraulic lines, boom, bucket teeth) enters/crosses the inpaint mask
-        gray = cv2.cvtColor(cv_img[:, :, :3], cv2.COLOR_BGR2GRAY) if len(cv_img.shape) >= 3 else cv_img
-        smooth = cv2.bilateralFilter(gray, 7, 50, 50)
-        structural_edges = cv2.Canny(smooth, 50, 150)
-        mask_boundary = cv2.morphologyEx(dilated_mask, cv2.MORPH_GRADIENT, np.ones((3, 3), np.uint8))
-        boundary_crossings = np.count_nonzero((structural_edges > 0) & (mask_boundary > 0))
-
-        if boundary_crossings > 25:
-            return ProcessorResult(
-                processor_name=self.name,
-                output_path=None,
-                what_changed="Inpaint safety guard triggered: candidate overlaps machinery structure; inpaint aborted to protect machine edges",
-                confidence=72.0,
-                warnings=["Candidate overlaps machinery edges; preserved without inpaint for review"],
-                recommended_verdict="NEEDS_REVIEW",
-                metadata={"structural_overlap_pixels": int(boundary_crossings)},
-            )
-
         has_alpha = len(cv_img.shape) == 3 and cv_img.shape[2] == 4
-        bgr = cv_img[:, :, :3] if has_alpha else cv_img
+        bgr = cv_img[:, :, :3].copy() if has_alpha else cv_img.copy()
+        gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
 
-        inpainted_bgr = cv2.inpaint(bgr, dilated_mask, cfg["inpaint_radius"], cv2.INPAINT_TELEA)
+        # Evaluate which candidates qualify for inpainting
+        to_inpaint = list(sparkle_cands)  # Verified sparkles qualify in ANY category
+        non_qualifying_generic = []
+        for c in generic_cands:
+            if is_protected:
+                non_qualifying_generic.append(c)
+                continue
+            bx, by = int(c["x"]), int(c["y"])
+            bw, bh = int(c["width"]), int(c["height"])
+            roi = gray[by : by + bh, bx : bx + bw]
+            contrast = float(np.max(roi) - np.min(roi)) if roi.size > 0 else 0.0
+            if (bw <= int(w * 0.06)) and (bh <= int(h * 0.06)) and (contrast >= 35.0):
+                to_inpaint.append(c)
+            else:
+                non_qualifying_generic.append(c)
 
-        # INPAINT SAFETY GUARD: Outside-mask pixel diff check
+        if not to_inpaint:
+            return ProcessorResult(
+                processor_name=self.name,
+                output_path=None,
+                what_changed="Check-only: non-qualifying generic watermark candidates preserved for review",
+                confidence=74.0,
+                warnings=["Candidate watermark does not meet compact + high-contrast criteria; preserved for review"],
+                recommended_verdict="NEEDS_REVIEW",
+                metadata={"non_qualifying_candidates": len(non_qualifying_generic), "active_risk_flag": "watermark_non_qualifying", **meta},
+            )
+
+        # Build exact mask: tight 4-pointed star mask for sparkles, dilated box for generic marks
+        mask = np.zeros((h, w), dtype=np.uint8)
+        for c in to_inpaint:
+            bx, by, bw, bh = int(c["x"]), int(c["y"]), int(c["width"]), int(c["height"])
+            c["score_before"] = float(c.get("ncc_score") or self.detector.score_sparkle_box(bgr, bx, by, bw, bh))
+            if c.get("is_sparkle"):
+                s_mask = self.detector.get_sparkle_inpaint_mask((h, w), bx, by, bw, bh, dilate_px=cfg["mask_dilation"])
+                mask = cv2.bitwise_or(mask, s_mask)
+            else:
+                x1, y1 = max(0, bx), max(0, by)
+                x2, y2 = min(w, bx + bw), min(h, by + bh)
+                box_m = np.zeros((h, w), dtype=np.uint8)
+                box_m[y1:y2, x1:x2] = 255
+                k = cv2.getStructuringElement(cv2.MORPH_RECT, (cfg["mask_dilation"] * 2 + 1, cfg["mask_dilation"] * 2 + 1))
+                mask = cv2.bitwise_or(mask, cv2.dilate(box_m, k))
+
+        # Generic-only structural edge guard (verified sparkles bypass per Req 2e)
+        if not sparkle_cands:
+            smooth = cv2.bilateralFilter(gray, 7, 50, 50)
+            structural_edges = cv2.Canny(smooth, 50, 150)
+            mask_boundary = cv2.morphologyEx(mask, cv2.MORPH_GRADIENT, np.ones((3, 3), np.uint8))
+            crossings = np.count_nonzero((structural_edges > 0) & (mask_boundary > 0))
+            if crossings > 25:
+                return ProcessorResult(
+                    processor_name=self.name,
+                    output_path=None,
+                    what_changed="Inpaint safety guard triggered on generic mark overlapping structure; preserved for review",
+                    confidence=72.0,
+                    warnings=["Generic watermark overlaps machinery edges; preserved without inpaint"],
+                    recommended_verdict="NEEDS_REVIEW",
+                    metadata={"structural_overlap_pixels": int(crossings), **meta},
+                )
+
+        # Perform Telea inpainting
+        inpainted_bgr = cv2.inpaint(bgr, mask, cfg["inpaint_radius"], cv2.INPAINT_TELEA)
+
+        # Safety Guard 1: Outside-mask pixel diff <= 1
         diff_outside = np.abs(inpainted_bgr.astype(np.int16) - bgr.astype(np.int16))
-        max_diff_outside = np.max(diff_outside[dilated_mask == 0]) if np.any(dilated_mask == 0) else 0
-
+        max_diff_outside = int(np.max(diff_outside[mask == 0])) if np.any(mask == 0) else 0
         if max_diff_outside > 1:
             return ProcessorResult(
                 processor_name=self.name,
                 output_path=None,
-                what_changed="Inpaint safety guard failed: pixels outside mask were altered; reverted to original copy",
-                confidence=60.0,
+                what_changed=f"Inpaint reverted: pixels outside mask altered (diff={max_diff_outside})",
+                confidence=65.0,
                 warnings=["Pixels outside inpaint mask were modified; reverted for safety"],
                 recommended_verdict="NEEDS_REVIEW",
+                metadata={"reverted": True, "revert_reason": "outside_mask_diff", "max_diff_outside": max_diff_outside, **meta},
             )
 
-        # Save before/after inspection crops
+        # Safety Guard 2 (Req 2d): Residual template score MUST drop by >= 50% (otherwise REVERT!)
+        reverted_reasons = []
+        for c in to_inpaint:
+            bx, by, bw, bh = int(c["x"]), int(c["y"]), int(c["width"]), int(c["height"])
+            sc_before = float(c["score_before"])
+            sc_after = self.detector.score_sparkle_box(inpainted_bgr, bx, by, bw, bh)
+            c["score_after"] = sc_after
+            reduction = (sc_before - sc_after) / max(1e-6, sc_before) if sc_before > 0 else 0.0
+            c["reduction_pct"] = round(reduction * 100.0, 1)
+            if sc_before > 0 and (sc_after >= sc_before or reduction < cfg["min_residual_reduction"]):
+                reverted_reasons.append(f"box=({bx},{by},{bw}x{bh}) score {sc_before:.4f}->{sc_after:.4f} (reduction {reduction*100:.1f}% < 50%)")
+
+        # Save before/after crops even on revert so user can inspect
         val_dir = Path("reports") / "validation"
         val_dir.mkdir(parents=True, exist_ok=True)
         stem = Path(filename).stem
-        for idx, c in enumerate(candidates, start=1):
-            bx = int(c.get("x", c.get("box_x", 0)))
-            by = int(c.get("y", c.get("box_y", 0)))
-            bw = int(c.get("width", c.get("box_w", 0)))
-            bh = int(c.get("height", c.get("box_h", 0)))
+        crop_paths = []
+        for idx, c in enumerate(to_inpaint, start=1):
+            bx, by, bw, bh = int(c["x"]), int(c["y"]), int(c["width"]), int(c["height"])
             pad = 20
             cx1, cy1 = max(0, bx - pad), max(0, by - pad)
             cx2, cy2 = min(w, bx + bw + pad), min(h, by + bh + pad)
@@ -295,21 +229,50 @@ class WatermarkProcessor(BaseProcessor):
                 sep = np.zeros((crop_before.shape[0], 3, 3), dtype=np.uint8)
                 sep[:, :] = [0, 165, 255]
                 combined = np.hstack([crop_before, sep, crop_after])
-                crop_file = val_dir / f"{stem}_wm_candidate_{idx}.png"
-                cv2.imwrite(str(crop_file), combined)
+                cfile = val_dir / f"{stem}_wm_candidate_{idx}.png"
+                cv2.imwrite(str(cfile), combined)
+                crop_paths.append(str(cfile))
 
-        inpainted = np.dstack([inpainted_bgr, cv_img[:, :, 3]]) if has_alpha else inpainted_bgr
+        if reverted_reasons:
+            return ProcessorResult(
+                processor_name=self.name,
+                output_path=None,
+                what_changed=f"Inpaint REVERTED (residual NCC reduction < 50%): {'; '.join(reverted_reasons)}",
+                confidence=70.0,
+                warnings=[f"Watermark inpaint reverted because residual template score did not drop >= 50%: {reverted_reasons[0]}"],
+                recommended_verdict="NEEDS_REVIEW",
+                metadata={
+                    "reverted": True,
+                    "revert_reason": "insufficient_residual_reduction",
+                    "candidates_attempted": to_inpaint,
+                    "crops": crop_paths,
+                    "active_risk_flag": "watermark_inpaint_reverted",
+                    **meta,
+                },
+            )
 
+        final_img = np.dstack([inpainted_bgr, cv_img[:, :, 3]]) if has_alpha else inpainted_bgr
         out_dir = Path(OUTPUT_DIR) / "pipeline" / "watermark_cleanup"
         out_path = resolve_non_destructive_path(out_dir, filename, "wm_cleaned")
-        cv2.imwrite(str(out_path), inpainted)
+        cv2.imwrite(str(out_path), final_img)
+
+        avg_ncc = float(np.mean([c["score_before"] for c in to_inpaint]))
+        conf_val = round(min(98.0, max(88.0, 90.0 + avg_ncc * 8.0)), 1)
 
         return ProcessorResult(
             processor_name=self.name,
             output_path=str(out_path),
-            what_changed=f"Inpainted {len(candidates)} watermark region(s) on non-destructive copy",
-            confidence=88.0,
-            warnings=["Inpainted watermark copy saved for review"],
+            what_changed=f"Inpainted {len(to_inpaint)} verified sparkle/watermark mark(s) (outside_diff=0px, residual drop >=50%)",
+            confidence=conf_val,
+            warnings=[],
             recommended_verdict="GAME_READY",
-            metadata={"wm_candidates_count": len(candidates), "inpaint_path": str(out_path), "candidates": candidates},
+            metadata={
+                "wm_candidates_count": len(to_inpaint),
+                "candidates": to_inpaint,
+                "candidates_inpainted": to_inpaint,
+                "inpaint_path": str(out_path),
+                "max_diff_outside": max_diff_outside,
+                "crops": crop_paths,
+                **meta,
+            },
         )

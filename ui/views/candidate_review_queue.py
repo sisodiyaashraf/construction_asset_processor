@@ -98,8 +98,14 @@ class CandidateTileWidget(QFrame):
 
 class CandidateReviewQueueWidget(QWidget):
     """
-    Sub-pane for Candidate Review Queue.
-    Supports keyboard controls: Y (Real), N (Not Real), S (Skip).
+    Sub-pane for Candidate & Fast One-Key Tile Review Queue.
+    Supports rapid single-key auto-advance flow:
+      - [Space] / [1] / [N]: Clear / Not Real / Approve Clean -> Next
+      - [2] / [Y]: Confirm Real Issue -> Next
+      - [3] / [W]: Flag Watermark -> Next
+      - [4] / [X]: Reject Tile -> Next
+      - [S]: Skip -> Next
+      - [Z] / [Backspace]: Step Back / Undo
     """
 
     candidate_reviewed = Signal(dict, str)  # candidate, user_choice
@@ -108,6 +114,7 @@ class CandidateReviewQueueWidget(QWidget):
         super().__init__(parent)
         self.candidates: List[Dict[str, Any]] = []
         self.current_idx = 0
+        self.history: List[int] = []
         self.setFocusPolicy(Qt.StrongFocus)
         self._init_ui()
         self.load_candidates()
@@ -117,19 +124,39 @@ class CandidateReviewQueueWidget(QWidget):
         main_layout.setContentsMargins(15, 15, 15, 15)
         main_layout.setSpacing(12)
 
-        # Header Title
-        title = QLabel("Candidate Review Queue")
+        # Header Title + Mode Toggle
+        hdr_row = QHBoxLayout()
+        title = QLabel("One-Key Tile Review Queue")
         title_font = QFont()
         title_font.setPointSize(14)
         title_font.setBold(True)
         title.setFont(title_font)
         title.setStyleSheet("color: #ffffff;")
-        main_layout.addWidget(title)
+        hdr_row.addWidget(title)
+        hdr_row.addStretch()
+
+        self.btn_load_children = QPushButton("Load Non-Ready Child Tiles")
+        self.btn_load_children.setStyleSheet("background-color: #2563eb; color: white; padding: 6px 10px; border-radius: 4px; font-size: 11px;")
+        self.btn_load_children.clicked.connect(self.load_non_ready_children)
+        hdr_row.addWidget(self.btn_load_children)
+
+        self.btn_load_all = QPushButton("Load Candidate Flags")
+        self.btn_load_all.setStyleSheet("background-color: #374151; color: white; padding: 6px 10px; border-radius: 4px; font-size: 11px;")
+        self.btn_load_all.clicked.connect(lambda: self.load_candidates(None))
+        hdr_row.addWidget(self.btn_load_all)
+        main_layout.addLayout(hdr_row)
 
         # Instructions
-        instr = QLabel("Inspect candidate detections. Press [Y] for Real, [N] for Not Real, [S] for Skip.")
+        instr = QLabel(
+            "One-Key Flow (auto-advances): [Space / 1 / N] Clean / Approve • "
+            "[2 / Y] Real Issue • [3 / W] Flag Watermark • [4 / X] Reject • [S] Skip • [Z] Undo"
+        )
         instr.setStyleSheet("color: #bbbbbb; font-size: 12px;")
         main_layout.addWidget(instr)
+
+        self.counter_lbl = QLabel("Remaining Tiles: 0")
+        self.counter_lbl.setStyleSheet("color: #93c5fd; font-weight: bold; font-size: 12px;")
+        main_layout.addWidget(self.counter_lbl)
 
         # Progress bar
         self.prog_bar = QProgressBar()
@@ -165,25 +192,30 @@ class CandidateReviewQueueWidget(QWidget):
         btn_layout = QHBoxLayout()
         btn_layout.setSpacing(12)
 
-        self.btn_real = QPushButton("Real Mark (Y)")
+        self.btn_not_real = QPushButton("Clean / Approve (Space / 1 / N)")
+        self.btn_not_real.setStyleSheet("background-color: #16a34a; color: white; padding: 10px; font-weight: bold; border-radius: 6px;")
+        self.btn_not_real.clicked.connect(self.mark_not_real)
+
+        self.btn_real = QPushButton("Real Issue (2 / Y)")
         self.btn_real.setStyleSheet("background-color: #dc2626; color: white; padding: 10px; font-weight: bold; border-radius: 6px;")
         self.btn_real.clicked.connect(self.mark_real)
 
-        self.btn_flag_wm = QPushButton("🛡️ Flag Watermark (W)")
+        self.btn_flag_wm = QPushButton("Flag Watermark (3 / W)")
         self.btn_flag_wm.setStyleSheet("background-color: #f59e0b; color: #111827; padding: 10px; font-weight: bold; border-radius: 6px;")
         self.btn_flag_wm.clicked.connect(self.manual_flag_watermark)
 
-        self.btn_not_real = QPushButton("Not Real / FP (N)")
-        self.btn_not_real.setStyleSheet("background-color: #16a34a; color: white; padding: 10px; font-weight: bold; border-radius: 6px;")
-        self.btn_not_real.clicked.connect(self.mark_not_real)
+        self.btn_reject = QPushButton("Reject Tile (4 / X)")
+        self.btn_reject.setStyleSheet("background-color: #991b1b; color: white; padding: 10px; font-weight: bold; border-radius: 6px;")
+        self.btn_reject.clicked.connect(self.mark_rejected)
 
         self.btn_skip = QPushButton("Skip (S)")
         self.btn_skip.setStyleSheet("background-color: #4b5563; color: white; padding: 10px; font-weight: bold; border-radius: 6px;")
         self.btn_skip.clicked.connect(self.skip_candidate)
 
+        btn_layout.addWidget(self.btn_not_real)
         btn_layout.addWidget(self.btn_real)
         btn_layout.addWidget(self.btn_flag_wm)
-        btn_layout.addWidget(self.btn_not_real)
+        btn_layout.addWidget(self.btn_reject)
         btn_layout.addWidget(self.btn_skip)
 
         main_layout.addLayout(btn_layout)
@@ -220,6 +252,31 @@ class CandidateReviewQueueWidget(QWidget):
         self.current_idx = 0
         self._show_current_candidate()
 
+    def load_non_ready_children(self):
+        """Populate tile review queue directly with all non-GAME_READY child cutouts."""
+        tiles = []
+        with db.get_connection() as conn:
+            rows = conn.execute("""
+                SELECT id, parent_asset_id, filename, current_path, original_path,
+                       width, height, filter_verdict, pipeline_confidence
+                FROM assets
+                WHERE parent_asset_id IS NOT NULL
+                  AND COALESCE(filter_verdict, 'NEEDS_REVIEW') != 'GAME_READY'
+                ORDER BY parent_asset_id ASC, id ASC
+            """).fetchall()
+            for r in rows:
+                tiles.append({
+                    "asset_id": r["id"],
+                    "parent_asset_id": r["parent_asset_id"],
+                    "candidate_type": "child_cutout_tile",
+                    "filename": r["filename"],
+                    "crop_path": r["current_path"] or r["original_path"],
+                    "box_x": 0, "box_y": 0, "box_w": r["width"], "box_h": r["height"],
+                    "score": f"{r['pipeline_confidence'] or 0:.1f}% ({r['filter_verdict']})",
+                })
+        self.history.clear()
+        self.load_candidates(tiles)
+
     def _show_current_candidate(self):
         # Clear existing tile
         while self.tile_layout.count():
@@ -228,13 +285,17 @@ class CandidateReviewQueueWidget(QWidget):
                 item.widget().deleteLater()
 
         total = len(self.candidates)
+        remaining = max(0, total - self.current_idx)
+        self.counter_lbl.setText(f"Remaining Tiles: {remaining} / {total}")
         if total == 0 or self.current_idx >= total:
             self.prog_bar.setValue(100)
-            done_lbl = QLabel("No pending candidates in review queue.")
+            done_lbl = QLabel("All tiles cleared! No pending items in review queue.")
             done_lbl.setAlignment(Qt.AlignCenter)
             done_lbl.setStyleSheet("color: #10b981; font-size: 14px;")
             self.tile_layout.addWidget(done_lbl)
             self.btn_real.setEnabled(False)
+            self.btn_flag_wm.setEnabled(False)
+            self.btn_reject.setEnabled(False)
             self.btn_not_real.setEnabled(False)
             self.btn_skip.setEnabled(False)
             return
@@ -248,20 +309,60 @@ class CandidateReviewQueueWidget(QWidget):
 
         self.btn_real.setEnabled(True)
         self.btn_flag_wm.setEnabled(True)
+        self.btn_reject.setEnabled(True)
         self.btn_not_real.setEnabled(True)
         self.btn_skip.setEnabled(True)
 
     def keyPressEvent(self, event: QKeyEvent):
-        if event.key() == Qt.Key_Y:
-            self.mark_real()
-        elif event.key() == Qt.Key_W:
-            self.manual_flag_watermark()
-        elif event.key() == Qt.Key_N:
+        key = event.key()
+        if key in (Qt.Key_Space, Qt.Key_1, Qt.Key_N):
             self.mark_not_real()
-        elif event.key() == Qt.Key_S:
+        elif key in (Qt.Key_2, Qt.Key_Y):
+            self.mark_real()
+        elif key in (Qt.Key_3, Qt.Key_W):
+            self.manual_flag_watermark()
+        elif key in (Qt.Key_4, Qt.Key_X):
+            self.mark_rejected()
+        elif key == Qt.Key_S:
             self.skip_candidate()
+        elif key in (Qt.Key_Z, Qt.Key_Backspace):
+            self.step_back()
         else:
             super().keyPressEvent(event)
+
+    def step_back(self):
+        if self.history:
+            self.current_idx = self.history.pop()
+            self.status_lbl.setText("Stepped back to previous tile.")
+            self.status_lbl.setStyleSheet("color: #93c5fd;")
+            self._show_current_candidate()
+
+    def _advance(self):
+        self.history.append(self.current_idx)
+        self.current_idx += 1
+        self._show_current_candidate()
+
+    def mark_rejected(self):
+        if self.current_idx >= len(self.candidates):
+            return
+        cand = self.candidates[self.current_idx]
+        aid = cand.get("asset_id", 0)
+        if cand.get("candidate_type") == "child_cutout_tile":
+            with db.get_connection() as conn:
+                conn.execute("UPDATE assets SET filter_verdict = 'REJECTED', pipeline_status = 'REJECTED' WHERE id = ?", (aid,))
+        db.record_candidate_review(
+            asset_id=aid,
+            candidate_type=cand.get("candidate_type", "tile"),
+            crop_path=cand.get("crop_path", ""),
+            user_label="rejected",
+            box=(cand.get("box_x", 0), cand.get("box_y", 0), cand.get("box_w", 0), cand.get("box_h", 0)),
+            labeled_by="human",
+            source="one_key_tile_review",
+        )
+        self.status_lbl.setText(f"Tile #{aid} REJECTED.")
+        self.status_lbl.setStyleSheet("color: #ef4444;")
+        self.candidate_reviewed.emit(cand, "rejected")
+        self._advance()
 
     def manual_flag_watermark(self):
         if self.current_idx >= len(self.candidates):
@@ -278,12 +379,13 @@ class CandidateReviewQueueWidget(QWidget):
             crop_path=cand.get("crop_path", ""),
             user_label="flagged_watermark",
             box=(cand.get("box_x", 0), cand.get("box_y", 0), cand.get("box_w", 0), cand.get("box_h", 0)),
+            labeled_by="human",
+            source="one_key_tile_review",
         )
         self.status_lbl.setText(f"Asset #{aid} manually FLAGGED with watermark mark.")
         self.status_lbl.setStyleSheet("color: #f59e0b;")
         self.candidate_reviewed.emit(cand, "flag_watermark")
-        self.current_idx += 1
-        self._show_current_candidate()
+        self._advance()
 
     def mark_real(self):
         if self.current_idx >= len(self.candidates):
@@ -295,34 +397,43 @@ class CandidateReviewQueueWidget(QWidget):
             crop_path=cand.get("crop_path", ""),
             user_label="real",
             box=(cand.get("box_x", 0), cand.get("box_y", 0), cand.get("box_w", 0), cand.get("box_h", 0)),
+            labeled_by="human",
+            source="one_key_tile_review",
         )
         self.status_lbl.setText("Marked as REAL mark. Preserved flag for review.")
         self.status_lbl.setStyleSheet("color: #ef4444;")
         self.candidate_reviewed.emit(cand, "real")
-        self.current_idx += 1
-        self._show_current_candidate()
+        self._advance()
 
     def mark_not_real(self):
         if self.current_idx >= len(self.candidates):
             return
         cand = self.candidates[self.current_idx]
+        aid = cand.get("asset_id", 0)
+        if cand.get("candidate_type") == "child_cutout_tile":
+            with db.get_connection() as conn:
+                conn.execute("UPDATE assets SET filter_verdict = 'GAME_READY', pipeline_status = 'GAME_READY' WHERE id = ?", (aid,))
         res = db.record_candidate_review(
-            asset_id=cand.get("asset_id", 0),
+            asset_id=aid,
             candidate_type=cand.get("candidate_type", "candidate"),
             crop_path=cand.get("crop_path", ""),
             user_label="not_real",
             box=(cand.get("box_x", 0), cand.get("box_y", 0), cand.get("box_w", 0), cand.get("box_h", 0)),
+            labeled_by="human",
+            source="one_key_tile_review",
         )
-        if res.get("promoted_to_game_ready"):
-            self.status_lbl.setText(f"Flag removed. 0 remaining flags -> Asset #{cand.get('asset_id')} promoted to GAME_READY!")
+        if cand.get("candidate_type") == "child_cutout_tile":
+            self.status_lbl.setText(f"Child tile #{aid} approved -> GAME_READY!")
+            self.status_lbl.setStyleSheet("color: #10b981;")
+        elif res and res.get("promoted_to_game_ready"):
+            self.status_lbl.setText(f"Flag removed. 0 remaining flags -> Asset #{aid} promoted to GAME_READY!")
             self.status_lbl.setStyleSheet("color: #10b981;")
         else:
             self.status_lbl.setText("Flag removed (marked false positive).")
             self.status_lbl.setStyleSheet("color: #3b82f6;")
 
         self.candidate_reviewed.emit(cand, "not_real")
-        self.current_idx += 1
-        self._show_current_candidate()
+        self._advance()
 
     def skip_candidate(self):
         if self.current_idx >= len(self.candidates):
@@ -334,9 +445,10 @@ class CandidateReviewQueueWidget(QWidget):
             crop_path=cand.get("crop_path", ""),
             user_label="skip",
             box=(cand.get("box_x", 0), cand.get("box_y", 0), cand.get("box_w", 0), cand.get("box_h", 0)),
+            labeled_by="human",
+            source="one_key_tile_review",
         )
         self.status_lbl.setText("Skipped candidate.")
         self.status_lbl.setStyleSheet("color: #9ca3af;")
         self.candidate_reviewed.emit(cand, "skip")
-        self.current_idx += 1
-        self._show_current_candidate()
+        self._advance()

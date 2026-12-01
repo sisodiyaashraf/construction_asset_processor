@@ -140,17 +140,39 @@ class ValidationProcessor(BaseProcessor):
 
         wm_candidates = asset.get("watermark_candidates_inpainted") or []
         w_path = asset.get("wm_inpaint_path")
+        w_img_full = None
         w_gray = gray
         if w_path and Path(w_path).exists():
-            w_img = cv2.imread(str(w_path), cv2.IMREAD_UNCHANGED)
-            if w_img is not None:
-                w_gray = cv2.cvtColor(w_img[:, :, :3], cv2.COLOR_BGR2GRAY) if len(w_img.shape) >= 3 else w_img
+            w_img_full = cv2.imread(str(w_path), cv2.IMREAD_UNCHANGED)
+            if w_img_full is not None:
+                w_gray = cv2.cvtColor(w_img_full[:, :, :3], cv2.COLOR_BGR2GRAY) if len(w_img_full.shape) >= 3 else w_img_full
 
         for c in wm_candidates:
             bx = int(c.get("x", c.get("box_x", 0)))
             by = int(c.get("y", c.get("box_y", 0)))
             bw = int(c.get("width", c.get("box_w", 0)))
             bh = int(c.get("height", c.get("box_h", 0)))
+
+            if c.get("is_sparkle") or c.get("detection_method") == "gemini_sparkle_ncc" or c.get("detector") == "gemini_sparkle_ncc":
+                from core.watermark_engine import WatermarkDetectionEngine
+                wm_eng = WatermarkDetectionEngine()
+                s_before = float(c.get("residual_score_before", c.get("ncc_score", c.get("candidate_score", c.get("score", 0.0)))))
+                if w_img_full is not None:
+                    s_after = float(wm_eng.score_sparkle_box(w_img_full, bx, by, bw, bh))
+                else:
+                    s_after = float(c.get("residual_score_after", 0.0))
+                reduc_pct = ((s_before - max(0.0, s_after)) / max(1e-5, s_before)) * 100.0 if s_before > 0 else 100.0
+                residual_rois.append({
+                    "type": "gemini_sparkle_ncc", "box": (bx, by, bw, bh),
+                    "score_before": round(s_before, 4), "score_after": round(s_after, 4),
+                    "reduction_pct": round(reduc_pct, 1),
+                })
+                if s_before > 0 and reduc_pct < 50.0:
+                    warnings.append(f"Verified sparkle remains after cleanup at ({bx}, {by}) [NCC: {s_before:.3f} -> {s_after:.3f}, drop {reduc_pct:.1f}% < 50%]")
+                    verdict = "NEEDS_REGENERATE"
+                    confidence = min(confidence, 55.0)
+                continue
+
             roi_after = w_gray[by : by + bh, bx : bx + bw]
             if roi_after.size > 0:
                 energy_after = float(np.mean(np.abs(cv2.Sobel(roi_after, cv2.CV_32F, 1, 0, ksize=3))))

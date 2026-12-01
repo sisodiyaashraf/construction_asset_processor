@@ -23,8 +23,8 @@ class PipelineProfile:
     def __init__(self, name: str = "Balanced"):
         self.name = name
         self.step_settings: Dict[str, Dict[str, Any]] = {}
-        # Watermark cleanup is opt-in per profile (default OFF)
-        self.disabled_steps: List[str] = ["watermark_cleanup"]
+        # Gemini sparkle detector is ON by default; generic watermark detector stays opt-in inside WatermarkProcessor
+        self.disabled_steps: List[str] = []
 
     def is_step_enabled(self, step_name: str, category: str = "") -> bool:
         if step_name in self.disabled_steps:
@@ -94,24 +94,28 @@ class PipelineEngine:
                 logger.info("Asset %s already processed; skipping (force=False)", filename)
                 return checkpoint
 
-        # Set up working state
+        # Determine resume point if resuming
+        last_step = checkpoint.get("last_completed_step") if (checkpoint and not force) else None
+        resume_index = 0
+        if last_step and last_step in PIPELINE_STEP_ORDER:
+            resume_index = PIPELINE_STEP_ORDER.index(last_step) + 1
+
+        # Set up working state: start cleanly from original_path unless resuming mid-pipeline
         working_asset = dict(asset)
         working_asset.pop("processed_path", None)
-        current_path = working_asset.get("current_path") or working_asset.get("original_path")
+        orig_path = working_asset.get("original_path") or working_asset.get("current_path")
+        if resume_index > 0 and checkpoint:
+            current_path = checkpoint.get("current_path") or working_asset.get("current_path") or orig_path
+        else:
+            current_path = orig_path
         working_asset["current_path"] = current_path
-        working_asset["original_path"] = working_asset.get("original_path") or current_path
+        working_asset["original_path"] = orig_path
 
         step_results: Dict[str, Any] = checkpoint.get("step_results", {}) if (checkpoint and not force) else {}
         all_warnings: List[str] = list(checkpoint.get("warnings", [])) if (checkpoint and not force) else []
         step_confidences: Dict[str, float] = {}
         final_verdict = "GAME_READY"
         prompt_fix = ""
-
-        # Determine resume point if resuming
-        last_step = checkpoint.get("last_completed_step") if (checkpoint and not force) else None
-        resume_index = 0
-        if last_step and last_step in PIPELINE_STEP_ORDER:
-            resume_index = PIPELINE_STEP_ORDER.index(last_step) + 1
 
         category = working_asset.get("main_category", "")
 
@@ -189,8 +193,9 @@ class PipelineEngine:
 
             # Check for classification update
             if step_name == "classification":
-                if res.metadata.get("category"):
-                    category = res.metadata["category"]
+                cls_cat = res.metadata.get("main_category") or res.metadata.get("category")
+                if cls_cat:
+                    category = cls_cat
                     working_asset["main_category"] = category
                 if res.metadata.get("composition_type"):
                     working_asset["composition_type"] = res.metadata["composition_type"]

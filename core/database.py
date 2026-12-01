@@ -868,7 +868,7 @@ class DatabaseManager:
                 );
             """)
 
-            # Ground truth calibration table (Pass 6)
+            # Ground truth calibration table (Pass 6 + Pass 8 hygiene: labeled_by & source)
             cursor.execute("""
                 CREATE TABLE IF NOT EXISTS ground_truth (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -880,12 +880,21 @@ class DatabaseManager:
                     box_w INTEGER DEFAULT 0,
                     box_h INTEGER DEFAULT 0,
                     user_label TEXT NOT NULL,
+                    labeled_by TEXT NOT NULL DEFAULT 'system',
+                    source TEXT NOT NULL DEFAULT 'pipeline_candidate',
                     labeled_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     notes TEXT DEFAULT '',
                     FOREIGN KEY (asset_id) REFERENCES assets(id) ON DELETE CASCADE
                 );
             """)
             cursor.execute("CREATE INDEX IF NOT EXISTS idx_gt_asset ON ground_truth(asset_id);")
+            cursor.execute("PRAGMA table_info(ground_truth);")
+            gt_cols = {row["name"] for row in cursor.fetchall()}
+            if "labeled_by" not in gt_cols:
+                cursor.execute("ALTER TABLE ground_truth ADD COLUMN labeled_by TEXT NOT NULL DEFAULT 'system';")
+            if "source" not in gt_cols:
+                cursor.execute("ALTER TABLE ground_truth ADD COLUMN source TEXT NOT NULL DEFAULT 'pipeline_candidate';")
+            cursor.execute("UPDATE ground_truth SET labeled_by = 'system' WHERE user_label IN ('pending', 'unlabeled');")
 
             # Schema migration for Stage 3, Stage 4, Stage 5 & Stage 6 fields on assets table
             cursor.execute("PRAGMA table_info(assets);")
@@ -3406,10 +3415,12 @@ class DatabaseManager:
             return dict(row) if row else None
 
     def get_all_ground_truth(self) -> Dict[int, Dict[str, Any]]:
-        """Retrieve all recorded ground truth labels indexed by asset_id."""
+        """Retrieve all human-verified ground truth labels indexed by asset_id (excludes system/pending rows)."""
         with self.get_connection() as conn:
             cursor = conn.cursor()
-            cursor.execute("SELECT * FROM ground_truth")
+            cursor.execute(
+                "SELECT * FROM ground_truth WHERE labeled_by = 'human' AND user_label NOT IN ('pending', 'unlabeled')"
+            )
             rows = cursor.fetchall()
             return {r["asset_id"]: dict(r) for r in rows}
 
@@ -6028,35 +6039,40 @@ class DatabaseManager:
         user_label: str,
         box: Tuple[int, int, int, int] = (0, 0, 0, 0),
         notes: str = "",
+        labeled_by: Optional[str] = None,
+        source: Optional[str] = None,
     ) -> Dict[str, Any]:
         """
-        Record user review choice (real / not_real / skip) in ground_truth table.
-        If user_label is 'not_real', clears the candidate flag.
-        If no active flags remain on the asset, promotes verdict to 'GAME_READY'.
+        Record user review choice (real / not_real / skip / pending) in ground_truth table.
+        System-generated candidates stay labeled_by='system', user_label='pending'.
+        Only explicit human reviews use labeled_by='human'.
         """
         bx, by, bw, bh = box
+        is_system = user_label in ("pending", "unlabeled", "")
+        eff_labeled_by = labeled_by or ("system" if is_system else "human")
+        eff_source = source or ("ocr_inventory_sweep" if is_system else "ui_review")
         with self.get_connection() as conn:
             cursor = conn.cursor()
             cursor.execute("""
                 INSERT INTO ground_truth (
-                    asset_id, candidate_type, crop_path, box_x, box_y, box_w, box_h, user_label, notes
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
-            """, (asset_id, candidate_type, crop_path, bx, by, bw, bh, user_label, notes))
+                    asset_id, candidate_type, crop_path, box_x, box_y, box_w, box_h,
+                    user_label, labeled_by, source, notes
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+            """, (asset_id, candidate_type, crop_path, bx, by, bw, bh, user_label, eff_labeled_by, eff_source, notes))
 
             promoted_to_game_ready = False
             remaining_flags = 0
 
-            if user_label == "not_real":
-                # Check how many unresolved candidate flags remain for this asset
+            if user_label == "not_real" and eff_labeled_by == "human":
+                # Check how many unresolved human-verified flags remain for this asset
                 cursor.execute("""
                     SELECT COUNT(*) as active_count
                     FROM ground_truth
-                    WHERE asset_id = ? AND user_label = 'real';
+                    WHERE asset_id = ? AND user_label = 'real' AND labeled_by = 'human';
                 """, (asset_id,))
                 row = cursor.fetchone()
                 active_real_flags = row["active_count"] if row else 0
 
-                # Check if checkpoint exists and has remaining flags
                 cursor.execute("SELECT verdict, step_results_json FROM pipeline_checkpoints WHERE asset_id = ?;", (asset_id,))
                 cp = cursor.fetchone()
                 if cp and active_real_flags == 0:
@@ -6076,19 +6092,47 @@ class DatabaseManager:
                 "success": True,
                 "asset_id": asset_id,
                 "user_label": user_label,
+                "labeled_by": eff_labeled_by,
+                "source": eff_source,
                 "promoted_to_game_ready": promoted_to_game_ready,
                 "remaining_flags": remaining_flags,
             }
 
-    def get_ground_truth_records(self, asset_id: Optional[int] = None) -> List[Dict[str, Any]]:
-        """Fetch all ground truth review records."""
+    def get_ground_truth_records(self, asset_id: Optional[int] = None, human_only: bool = True) -> List[Dict[str, Any]]:
+        """Fetch ground truth review records. By default excludes system/pending rows from ground-truth metrics."""
         with self.get_connection() as conn:
             cursor = conn.cursor()
-            if asset_id:
-                cursor.execute("SELECT * FROM ground_truth WHERE asset_id = ? ORDER BY labeled_at DESC;", (asset_id,))
+            if human_only:
+                if asset_id:
+                    cursor.execute(
+                        "SELECT * FROM ground_truth WHERE asset_id = ? AND labeled_by = 'human' AND user_label NOT IN ('pending', 'unlabeled') ORDER BY labeled_at DESC;",
+                        (asset_id,),
+                    )
+                else:
+                    cursor.execute(
+                        "SELECT * FROM ground_truth WHERE labeled_by = 'human' AND user_label NOT IN ('pending', 'unlabeled') ORDER BY labeled_at DESC;"
+                    )
             else:
-                cursor.execute("SELECT * FROM ground_truth ORDER BY labeled_at DESC;")
+                if asset_id:
+                    cursor.execute("SELECT * FROM ground_truth WHERE asset_id = ? ORDER BY labeled_at DESC;", (asset_id,))
+                else:
+                    cursor.execute("SELECT * FROM ground_truth ORDER BY labeled_at DESC;")
             return [dict(r) for r in cursor.fetchall()]
+
+    def get_ground_truth_hygiene_summary(self) -> Dict[str, Any]:
+        """Return schema and counts per user_label, source, and labeled_by."""
+        with self.get_connection() as conn:
+            cursor = conn.cursor()
+            by_label = [dict(r) for r in cursor.execute("SELECT user_label, COUNT(*) as count FROM ground_truth GROUP BY user_label").fetchall()]
+            by_source = [dict(r) for r in cursor.execute("SELECT source, COUNT(*) as count FROM ground_truth GROUP BY source").fetchall()]
+            by_actor = [dict(r) for r in cursor.execute("SELECT labeled_by, COUNT(*) as count FROM ground_truth GROUP BY labeled_by").fetchall()]
+            human_count = cursor.execute("SELECT COUNT(*) FROM ground_truth WHERE labeled_by = 'human' AND user_label NOT IN ('pending', 'unlabeled')").fetchone()[0]
+            return {
+                "by_user_label": by_label,
+                "by_source": by_source,
+                "by_labeled_by": by_actor,
+                "human_ground_truth_count": human_count,
+            }
 
 
 # Global database instance
