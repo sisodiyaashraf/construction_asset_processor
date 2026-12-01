@@ -6,12 +6,15 @@ Stores choices in ground_truth table.
 Marking "Not real" removes the flag; if no other flags remain, moves asset to GAME_READY.
 """
 
+import csv
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QFont, QImage, QKeyEvent, QPixmap
 from PySide6.QtWidgets import (
+    QComboBox,
+    QFileDialog,
     QFrame,
     QHBoxLayout,
     QLabel,
@@ -112,6 +115,7 @@ class CandidateReviewQueueWidget(QWidget):
 
     def __init__(self, parent=None):
         super().__init__(parent)
+        self._all_candidates: List[Dict[str, Any]] = []
         self.candidates: List[Dict[str, Any]] = []
         self.current_idx = 0
         self.history: List[int] = []
@@ -159,9 +163,30 @@ class CandidateReviewQueueWidget(QWidget):
         self.btn_load_all.setStyleSheet("background-color: #374151; color: white; padding: 6px 10px; border-radius: 4px; font-size: 11px;")
         self.btn_load_all.clicked.connect(lambda: self.load_candidates(None))
         hdr_row.addWidget(self.btn_load_all)
+
+        self.btn_export_csv = QPushButton("Export Labels CSV")
+        self.btn_export_csv.setStyleSheet("background-color: #0284c7; color: white; padding: 6px 10px; border-radius: 4px; font-size: 11px;")
+        self.btn_export_csv.clicked.connect(self._on_export_csv_clicked)
+        hdr_row.addWidget(self.btn_export_csv)
         main_layout.addLayout(hdr_row)
 
-        # Instructions
+        # Instructions + Detector Filter Row
+        filter_row = QHBoxLayout()
+        filter_row.addWidget(QLabel("Detector Filter:"))
+        self.detector_filter_combo = QComboBox()
+        self.detector_filter_combo.addItems([
+            "All Detectors",
+            "Gemini Sparkle Mark",
+            "text_inpaint_review",
+            "scene_text_review",
+            "text_edge_review",
+            "child_cutout_tile",
+        ])
+        self.detector_filter_combo.currentTextChanged.connect(self._apply_detector_filter)
+        filter_row.addWidget(self.detector_filter_combo)
+        filter_row.addStretch()
+        main_layout.addLayout(filter_row)
+
         instr = QLabel(
             "One-Key Flow (auto-advances): [Space / 1 / N] Clean / Approve • "
             "[2 / Y] Real Issue • [3 / W] Flag Watermark • [4 / X] Reject • [S] Skip • [Z] Undo"
@@ -169,7 +194,7 @@ class CandidateReviewQueueWidget(QWidget):
         instr.setStyleSheet("color: #bbbbbb; font-size: 12px;")
         main_layout.addWidget(instr)
 
-        self.counter_lbl = QLabel("Remaining Tiles: 0")
+        self.counter_lbl = QLabel("Labeled: 0 / 0 | Remaining Tiles: 0")
         self.counter_lbl.setStyleSheet("color: #93c5fd; font-weight: bold; font-size: 12px;")
         main_layout.addWidget(self.counter_lbl)
 
@@ -238,7 +263,7 @@ class CandidateReviewQueueWidget(QWidget):
     def load_candidates(self, candidate_list: Optional[List[Dict[str, Any]]] = None):
         """Populate review queue with candidate detection records."""
         if candidate_list is not None:
-            self.candidates = candidate_list
+            self._all_candidates = list(candidate_list)
         else:
             # Discover candidate crops on disk
             discovered = []
@@ -262,10 +287,70 @@ class CandidateReviewQueueWidget(QWidget):
                                 "box_x": 0, "box_y": 0, "box_w": 0, "box_h": 0,
                                 "score": "0.75",
                             })
-            self.candidates = discovered
+            self._all_candidates = discovered
 
+        self._apply_detector_filter()
+
+    def _apply_detector_filter(self):
+        det = self.detector_filter_combo.currentText() if hasattr(self, "detector_filter_combo") else "All Detectors"
+        if det == "All Detectors":
+            self.candidates = list(self._all_candidates)
+        else:
+            det_low = det.lower()
+            self.candidates = [c for c in self._all_candidates if det_low in str(c.get("candidate_type", "")).lower()]
         self.current_idx = 0
+        self.history.clear()
         self._show_current_candidate()
+
+    def _get_human_labeled_count(self) -> int:
+        try:
+            with db.get_connection() as conn:
+                return int(
+                    conn.execute(
+                        "SELECT COUNT(*) FROM ground_truth WHERE labeled_by = 'human' AND user_label NOT IN ('pending', 'unlabeled')"
+                    ).fetchone()[0]
+                )
+        except Exception:
+            return 0
+
+    def export_labels_csv(self, out_path: Optional[Path] = None) -> Path:
+        """Export human ground_truth labels (labeled_by='human') to CSV."""
+        dest = Path(out_path) if out_path else (Path("reports") / "validation" / "human_labels_export.csv")
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        with db.get_connection() as conn:
+            rows = conn.execute(
+                """
+                SELECT g.id, g.asset_id, a.filename, g.candidate_type, g.user_label,
+                       g.box_x, g.box_y, g.box_w, g.box_h, g.crop_path, g.source, g.labeled_at, g.notes
+                FROM ground_truth g
+                LEFT JOIN assets a ON a.id = g.asset_id
+                WHERE g.labeled_by = 'human' AND g.user_label NOT IN ('pending', 'unlabeled')
+                ORDER BY g.id ASC
+                """
+            ).fetchall()
+        with open(dest, "w", newline="", encoding="utf-8") as f:
+            writer = csv.writer(f)
+            writer.writerow([
+                "id", "asset_id", "filename", "candidate_type", "user_label",
+                "box_x", "box_y", "box_w", "box_h", "crop_path", "source", "labeled_at", "notes",
+            ])
+            for r in rows:
+                writer.writerow([
+                    r["id"], r["asset_id"], r["filename"] or "", r["candidate_type"] or "",
+                    r["user_label"] or "", r["box_x"], r["box_y"], r["box_w"], r["box_h"],
+                    r["crop_path"] or "", r["source"] or "", r["labeled_at"] or "", r["notes"] or "",
+                ])
+        return dest
+
+    def _on_export_csv_clicked(self):
+        path_str, _ = QFileDialog.getSaveFileName(
+            self, "Export Human Labels CSV", str(Path("reports") / "validation" / "human_labels_export.csv"), "CSV Files (*.csv)"
+        )
+        if not path_str:
+            return
+        dest = self.export_labels_csv(Path(path_str))
+        self.status_lbl.setText(f"Exported human labels to {dest}")
+        self.status_lbl.setStyleSheet("color: #38bdf8;")
 
     def load_non_ready_children(self):
         """Populate tile review queue directly with all non-GAME_READY child cutouts."""
@@ -409,7 +494,11 @@ class CandidateReviewQueueWidget(QWidget):
 
         total = len(self.candidates)
         remaining = max(0, total - self.current_idx)
-        self.counter_lbl.setText(f"Remaining Tiles: {remaining} / {total}")
+        labeled_in_session = min(total, self.current_idx)
+        human_total = self._get_human_labeled_count()
+        self.counter_lbl.setText(
+            f"Session Labeled: {labeled_in_session} / {total} | DB Human Labels: {human_total} | Remaining: {remaining}"
+        )
         if total == 0 or self.current_idx >= total:
             self.prog_bar.setValue(100)
             done_lbl = QLabel("All tiles cleared! No pending items in review queue.")

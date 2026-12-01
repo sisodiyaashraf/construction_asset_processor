@@ -189,8 +189,10 @@ class WatermarkProcessor(BaseProcessor):
         #   if Telea also fails >= 50% drop -> REVERT & NEEDS_REVIEW.
         # - For generic marks: Telea inpainting inside dilated box mask.
         working_bgr = bgr.copy()
+        allowed_union = np.zeros((h, w), dtype=bool)
         reverted_reasons = []
-        method_counts = {"reverse_alpha": 0, "telea_fallback": 0, "telea_generic": 0, "reverted": 0}
+        trace_warnings = []
+        method_counts = {"reverse_alpha": 0, "reverse_alpha+ring_telea": 0, "telea_fallback": 0, "telea_generic": 0, "reverted": 0}
 
         for c in to_inpaint:
             bx, by, bw, bh = int(c["x"]), int(c["y"]), int(c["width"]), int(c["height"])
@@ -198,23 +200,38 @@ class WatermarkProcessor(BaseProcessor):
             sc_before = float(c["score_before"])
 
             if c.get("is_sparkle"):
-                rev_img, did_rev = self.detector.reverse_alpha_remove_sparkle(working_bgr, bx, by, bw, bh)
+                rev_img, did_rev, trace_info = self.detector.reverse_alpha_with_ring_cleanup(
+                    working_bgr, bx, by, bw, bh, run_ring_cleanup=True
+                )
                 if did_rev:
                     s_rev = self.detector.score_sparkle_box(rev_img, bx, by, bw, bh, cname)
                     red_rev = (sc_before - max(0.0, s_rev)) / max(1e-6, sc_before) if sc_before > 0 else 1.0
-                    # Check strictly outside the dilated star mask for this candidate
-                    cand_m = self.detector.get_sparkle_inpaint_mask((h, w), bx, by, bw, bh, dilate_px=cfg["mask_dilation"])
-                    out_diff_rev = int(np.max(np.abs(rev_img.astype(np.int16) - working_bgr.astype(np.int16))[cand_m == 0])) if np.any(cand_m == 0) else 0
-                    if (sc_before <= 0 or red_rev >= cfg["min_residual_reduction"]) and out_diff_rev <= 1:
+                    allowed_full = trace_info.get("allowed_mask_full")
+                    if allowed_full is None:
+                        allowed_full = self.detector.get_sparkle_inpaint_mask((h, w), bx, by, bw, bh, dilate_px=cfg["mask_dilation"]) > 0
+                    out_diff_rev = int(np.max(np.abs(rev_img.astype(np.int16) - working_bgr.astype(np.int16))[~allowed_full])) if np.any(~allowed_full) else 0
+                    if (sc_before <= 0 or red_rev >= cfg["min_residual_reduction"]) and out_diff_rev == 0:
+                        allowed_union = allowed_union | allowed_full
                         working_bgr = rev_img
                         c["score_after"] = s_rev
                         c["reduction_pct"] = round(red_rev * 100.0, 1)
-                        c["removal_method"] = "reverse_alpha"
-                        method_counts["reverse_alpha"] += 1
+                        ring_px = int(trace_info.get("ring_triggered_px", 0))
+                        mname = "reverse_alpha+ring_telea" if ring_px >= 8 else "reverse_alpha"
+                        c["removal_method"] = mname
+                        c["ring_triggered_px"] = ring_px
+                        c["ring_trace_p95_before"] = trace_info.get("ring_trace_p95_before", 0.0)
+                        c["ring_trace_p95_after"] = trace_info.get("ring_trace_p95_after", 0.0)
+                        c["visible_trace"] = bool(trace_info.get("visible_trace", False))
+                        method_counts[mname] += 1
+                        if c["visible_trace"]:
+                            trace_warnings.append(
+                                f"Residual sparkle outline trace ({c['ring_trace_p95_after']:.1f}) at ({bx},{by}); routed to review"
+                            )
                         continue
 
                 # Fallback to Telea on this candidate mask
                 cand_m = self.detector.get_sparkle_inpaint_mask((h, w), bx, by, bw, bh, dilate_px=cfg["mask_dilation"])
+                allowed_union = allowed_union | (cand_m > 0)
                 tel_img = cv2.inpaint(working_bgr, cand_m, cfg["inpaint_radius"], cv2.INPAINT_TELEA)
                 s_tel = self.detector.score_sparkle_box(tel_img, bx, by, bw, bh, cname)
                 red_tel = (sc_before - max(0.0, s_tel)) / max(1e-6, sc_before) if sc_before > 0 else 1.0
@@ -238,6 +255,7 @@ class WatermarkProcessor(BaseProcessor):
                 box_m[y1:y2, x1:x2] = 255
                 k = cv2.getStructuringElement(cv2.MORPH_RECT, (cfg["mask_dilation"] * 2 + 1, cfg["mask_dilation"] * 2 + 1))
                 cand_m = cv2.dilate(box_m, k)
+                allowed_union = allowed_union | (cand_m > 0)
                 working_bgr = cv2.inpaint(working_bgr, cand_m, cfg["inpaint_radius"], cv2.INPAINT_TELEA)
                 c["score_after"] = 0.0
                 c["reduction_pct"] = 100.0
@@ -246,10 +264,11 @@ class WatermarkProcessor(BaseProcessor):
 
         inpainted_bgr = working_bgr
 
-        # Safety Guard 1: Outside-mask pixel diff <= 1
+        # Safety Guard 1: Outside allowed (star + narrow perimeter ring) mask pixel diff must be 0
+        guard_mask = (allowed_union.astype(np.uint8) * 255) if np.any(allowed_union) else mask
         diff_outside = np.abs(inpainted_bgr.astype(np.int16) - bgr.astype(np.int16))
-        max_diff_outside = int(np.max(diff_outside[mask == 0])) if np.any(mask == 0) else 0
-        if max_diff_outside > 1:
+        max_diff_outside = int(np.max(diff_outside[guard_mask == 0])) if np.any(guard_mask == 0) else 0
+        if max_diff_outside > 0:
             return ProcessorResult(
                 processor_name=self.name,
                 output_path=None,
@@ -308,6 +327,28 @@ class WatermarkProcessor(BaseProcessor):
         cv2.imwrite(str(out_path), final_img)
 
         avg_ncc = float(np.mean([c["score_before"] for c in to_inpaint]))
+        if trace_warnings:
+            return ProcessorResult(
+                processor_name=self.name,
+                output_path=str(out_path),
+                what_changed=f"Cleaned {len(to_inpaint)} mark(s) (methods={method_counts}, outside_diff=0px), residual perimeter trace flagged for review",
+                confidence=74.0,
+                warnings=trace_warnings,
+                recommended_verdict="NEEDS_REVIEW",
+                metadata={
+                    "wm_candidates_count": len(to_inpaint),
+                    "candidates": to_inpaint,
+                    "candidates_inpainted": to_inpaint,
+                    "removal_methods_counts": method_counts,
+                    "inpaint_path": str(out_path),
+                    "max_diff_outside": max_diff_outside,
+                    "visible_trace_flagged": True,
+                    "active_risk_flag": "sparkle_residual_trace",
+                    "crops": crop_paths,
+                    **meta,
+                },
+            )
+
         conf_val = round(min(98.0, max(88.0, 90.0 + avg_ncc * 8.0)), 1)
 
         return ProcessorResult(
@@ -324,6 +365,7 @@ class WatermarkProcessor(BaseProcessor):
                 "removal_methods_counts": method_counts,
                 "inpaint_path": str(out_path),
                 "max_diff_outside": max_diff_outside,
+                "visible_trace_flagged": False,
                 "crops": crop_paths,
                 **meta,
             },

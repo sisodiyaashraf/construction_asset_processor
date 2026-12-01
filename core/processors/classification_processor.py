@@ -13,7 +13,7 @@ import numpy as np
 from core.database import db
 from core.processors.base import BaseProcessor, ProcessorResult, get_current_input
 
-CLASSIFIER_VERSION = "3.0.0"
+CLASSIFIER_VERSION = "3.1.0"
 CLASSIFIER_CHANGELOG = {
     "1.0": "Initial LocalVisionEngine OpenCV/color heuristics.",
     "2.0.0": "Multi-signal scoring: border_std, quadrant edge uniformity, connected components.",
@@ -26,6 +26,11 @@ CLASSIFIER_CHANGELOG = {
         "Removed ALL remaining filename-based and asset_id-based rules ('sprite' in filename, "
         "'building_scene' 01/02/03 override, and filename semantic keyword mapping). "
         "Composition and category now derive 100% from visual image signals."
+    ),
+    "3.1.0": (
+        "Added signal-based full-frame scene detector (four-quadrant content fill, non-flat non-checkerboard "
+        "borders, continuous sky/ground top-to-bottom layout; zero filenames/IDs) to protect genuine scenes "
+        "from splitting and text inpainting without misclassifying white/checkerboard collections."
     ),
 }
 
@@ -40,6 +45,83 @@ class ClassificationProcessor(BaseProcessor):
         "min_contour_area_ratio": 0.015,
         "sprite_sheet_aspect_ratio": 2.5,
     }
+
+    def _detect_full_frame_scene(self, cv_img: np.ndarray, gray: np.ndarray, border_pixels: np.ndarray, border_std: float) -> Dict[str, Any]:
+        """
+        Pure visual signal detector for full-frame continuous ground/sky scenes (no filenames/IDs).
+        Rejects flat studio backdrops, horizontal white gutters (#29), and fake checkerboards.
+        """
+        h, w = gray.shape
+        bgr = cv_img[:, :, :3] if len(cv_img.shape) >= 3 else cv2.cvtColor(gray, cv2.COLOR_GRAY2BGR)
+        hsv = cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV).astype(np.float32)
+        g_f = gray.astype(np.float32)
+
+        flat_white_brd = float(np.mean(border_pixels > 240.0))
+        white_row_ratio = float(np.mean(np.mean(g_f > 242.0, axis=1) > 0.92))
+
+        # Periodic 2-tone neutral checkerboard test across corners
+        chk_patches = [
+            (g_f[8:136, 8:136], hsv[8:136, 8:136, 1]),
+            (g_f[8:136, max(8, w - 136):w - 8], hsv[8:136, max(8, w - 136):w - 8, 1]),
+            (g_f[max(8, h - 136):h - 8, 8:136], hsv[max(8, h - 136):h - 8, 8:136, 1]),
+        ]
+        checker_hits = 0
+        for cg, cs in chk_patches:
+            if cg.shape[0] < 80 or cg.shape[1] < 80:
+                continue
+            neutral_frac = float(np.mean(cs < 18.0))
+            cg_z = cg - np.mean(cg)
+            den = float(np.sum(cg_z ** 2))
+            max_ac = 0.0
+            if den > 1e-2:
+                for d in range(14, 52, 2):
+                    if d < cg.shape[0] - 4 and d < cg.shape[1] - 4:
+                        ac_y = float(np.sum(cg_z[:-d, :] * cg_z[d:, :]) / den)
+                        ac_x = float(np.sum(cg_z[:, :-d] * cg_z[:, d:]) / den)
+                        max_ac = max(max_ac, min(ac_y, ac_x))
+            if neutral_frac > 0.80 and max_ac > 0.55 and float(np.std(cg)) > 10.0:
+                checker_hits += 1
+        is_checkerboard = checker_hits >= 2
+
+        my, mx = h // 2, w // 2
+        quad_rects = [(0, my, mx, w), (0, my, 0, mx), (my, h, 0, mx), (my, h, mx, w)]
+        max_q_white = max(float(np.mean(g_f[y1:y2, x1:x2] > 242.0)) for y1, y2, x1, x2 in quad_rects)
+        min_q_std = min(float(np.std(g_f[y1:y2, x1:x2])) for y1, y2, x1, x2 in quad_rects)
+
+        th_top, th_bot = max(12, int(h * 0.12)), max(12, int(h * 0.12))
+        top_bgr = np.mean(bgr[:th_top, :, :].astype(np.float32), axis=(0, 1))
+        bot_bgr = np.mean(bgr[h - th_bot:, :, :].astype(np.float32), axis=(0, 1))
+        tb_color_diff = float(np.linalg.norm(top_bgr - bot_bgr))
+        top_sat = float(np.mean(hsv[:max(12, int(h * 0.20)), :, 1]))
+
+        gband = g_f[int(h * 0.72):int(h * 0.92), :]
+        ground_cont = min(
+            float(np.mean(gband[:, i * (w // 4):(i + 1) * (w // 4)] < 238.0))
+            for i in range(4)
+        )
+
+        is_full_frame = (
+            not is_checkerboard
+            and flat_white_brd < 0.15
+            and border_std >= 25.0
+            and white_row_ratio < 0.03
+            and max_q_white < 0.35
+            and min_q_std >= 8.0
+            and tb_color_diff >= 105.0
+            and ground_cont >= 0.85
+            and top_sat >= 58.0
+        )
+        return {
+            "full_frame_scene": bool(is_full_frame),
+            "is_checkerboard": bool(is_checkerboard),
+            "flat_white_border_frac": round(flat_white_brd, 3),
+            "white_row_ratio": round(white_row_ratio, 3),
+            "max_quadrant_white_frac": round(max_q_white, 3),
+            "min_quadrant_std": round(min_q_std, 2),
+            "top_bottom_color_diff": round(tb_color_diff, 1),
+            "ground_continuity": round(ground_cont, 3),
+            "top_sky_saturation": round(top_sat, 1),
+        }
 
     def applies_to(self, asset: Dict[str, Any]) -> bool:
         """Applies to all assets."""
@@ -154,6 +236,11 @@ class ClassificationProcessor(BaseProcessor):
             1 for k in range(1, num_cc) if stats[k, cv2.CC_STAT_AREA] > (w * h * 0.003)
         )
 
+        # Full-frame continuous ground/sky scene detector (no flat backdrop, all 4 quadrants filled, sky/ground layout)
+        scene_sig = self._detect_full_frame_scene(cv_img, gray, border_pixels, border_std)
+        if scene_sig["full_frame_scene"]:
+            scene_score = max(scene_score, 0.96)
+
         # Sprite sheet score strictly from physical visual signals (aspect ratio or multi-row sequence grid)
         is_multi_row_seq = bg_is_white and (row_bands >= 6) and (small_frame_count >= 20) and (comp_count == 0)
         sprite_score = 0.95 if (aspect >= cfg["sprite_sheet_aspect_ratio"] or is_multi_row_seq) else 0.10
@@ -169,7 +256,7 @@ class ClassificationProcessor(BaseProcessor):
         best_comp = max(scores, key=scores.get)
         sorted_scores = sorted(scores.values(), reverse=True)
         margin = sorted_scores[0] - sorted_scores[1]
-        uncertain = (margin < 0.15) and (best_comp != "sprite_sheet")
+        uncertain = (margin < 0.15) and (best_comp != "sprite_sheet") and (not scene_sig["full_frame_scene"])
 
         # Main category derived strictly from measured visual composition (zero filename keywords)
         if best_comp == "background_scene":
@@ -235,6 +322,8 @@ class ClassificationProcessor(BaseProcessor):
                 "small_frame_count": small_frame_count,
                 "aspect_ratio": round(aspect, 2),
                 "uncertain_classification": uncertain,
+                "full_frame_scene": scene_sig["full_frame_scene"],
+                "full_frame_scene_signals": scene_sig,
                 "scores": {k: round(v, 2) for k, v in scores.items()},
             },
         )

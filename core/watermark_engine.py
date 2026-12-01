@@ -19,15 +19,15 @@ import numpy as np
 
 logger = logging.getLogger("AssetProcessor.WatermarkEngine")
 
-ENGINE_VERSION = "3.2.0"
+ENGINE_VERSION = "3.3.0"
 
-# Calibrated from Pass 9 & Pass 10 measured distributions (excluding ALL fresh-set images):
+# Calibrated from Pass 9, Pass 10 & Pass 11 measured distributions (excluding ALL fresh-set images):
 # - Full corner ROI scan (Pass 9, N=200 non-BR corners):
 #   Unmasked max=0.4212 -> TL/TR/BL >= 0.55
 #   Masked max=0.5700   -> general BR >= 0.58
-# - Canonical BR position prior (Pass 10, N=165 canonical +-4px non-BR corners from Target15+Dev40):
-#   min=-0.0920, med=0.0000, P95=0.1061, P99=0.1538, max=0.1804 (14 structured <= 0.1804, 77 flat rejected)
-#   Canonical threshold 0.48 sits +0.30 above max canonical negative (0.1804) while catching faint real stamps (#18=0.5551).
+# - Canonical BR position prior (Pass 10 N=165 non-BR; Pass 11 N=23 BR no-sparkle + 165 non-BR):
+#   Canonical threshold 0.48 sits +0.087 above max BR no-sparkle control (0.3929) and +0.189 above max non-BR control (0.2911).
+#   v3.3.0 adds canonical min_nonwhite_frac=0.14 exact alignment (#51) and narrow perimeter ring Telea cleanup.
 SPARKLE_NCC_THRESHOLD_CANONICAL = 0.48
 SPARKLE_NCC_THRESHOLD_BOTTOM = 0.58  # General BR masked threshold (> max masked structured neg 0.5700)
 SPARKLE_NCC_THRESHOLD_TOP = 0.55     # TL/TR/BL unmasked threshold (> max unmasked structured neg 0.4212)
@@ -177,33 +177,102 @@ class WatermarkDetectionEngine:
         Recover underlying background B = (I - alpha * 255) / (1 - alpha) where alpha <= alpha_safe_limit,
         with smooth feather blending along the outer star perimeter. Leaves pixels outside the mask untouched.
         """
+        out, ok, _ = self.reverse_alpha_with_ring_cleanup(img_bgr, bx, by, bw, bh, alpha_safe_limit=alpha_safe_limit, run_ring_cleanup=False)
+        return out, ok
+
+    def reverse_alpha_with_ring_cleanup(
+        self,
+        img_bgr: np.ndarray,
+        bx: int,
+        by: int,
+        bw: int,
+        bh: int,
+        alpha_safe_limit: float = ALPHA_SAFE_LIMIT,
+        run_ring_cleanup: bool = True,
+    ) -> Tuple[np.ndarray, bool, Dict[str, Any]]:
+        """
+        Recover underlying background B = (I - alpha * 255) / (1 - alpha) inside alpha > 0.015,
+        then inspect the narrow 2px star perimeter ring for residual AA/outline traces on smooth
+        backdrops; if >= 8 anomalous ring pixels are found, run narrow radius=2 Telea inpainting
+        ONLY on those triggered ring pixels. Leaves every pixel outside (star_core | ring_allowed)
+        strictly identical (diff == 0).
+        """
         if self._sparkle_alpha is None or img_bgr is None or img_bgr.size == 0:
-            return img_bgr, False
+            return img_bgr, False, {}
         ih, iw = img_bgr.shape[:2]
         x1, y1 = max(0, bx), max(0, by)
         x2, y2 = min(iw, bx + bw), min(ih, by + bh)
         rw, rh = x2 - x1, y2 - y1
         if rw <= 0 or rh <= 0:
-            return img_bgr, False
+            return img_bgr, False, {}
 
         alpha = self._sparkle_alpha
         if (rh, rw) != alpha.shape:
             alpha = cv2.resize(alpha, (rw, rh), interpolation=cv2.INTER_LINEAR)
 
-        has_alpha = len(img_bgr.shape) == 3 and img_bgr.shape[2] == 4
         out = img_bgr.copy()
-        roi = out[y1:y2, x1:x2, :3].astype(np.float32)
+        roi_orig = out[y1:y2, x1:x2, :3].astype(np.float32)
 
         safe_a = np.minimum(alpha, float(alpha_safe_limit))
         a3 = np.repeat(safe_a[:, :, None], 3, axis=2)
-        recovered = np.clip((roi - a3 * 255.0) / np.maximum(1e-3, 1.0 - a3), 0.0, 255.0)
-        # Smoothly blend only where alpha > 0.015 (outer ramp 0.015 -> 0.060); zero-weight pixels stay identical
-        w_blend = np.clip((alpha - 0.015) / 0.045, 0.0, 1.0)[:, :, None]
-        blended = np.where(w_blend > 0.0, np.clip(w_blend * recovered + (1.0 - w_blend) * roi, 0.0, 255.0), roi)
+        recovered = np.clip((roi_orig - a3 * 255.0) / np.maximum(1e-3, 1.0 - a3), 0.0, 255.0)
+        # Smooth blend inside star_core (alpha > 0.015); full recovery from alpha >= 0.035 upward
+        w_blend = np.clip((alpha - 0.015) / 0.020, 0.0, 1.0)[:, :, None]
+        blended = np.where(w_blend > 0.0, np.clip(w_blend * recovered + (1.0 - w_blend) * roi_orig, 0.0, 255.0), roi_orig)
         out[y1:y2, x1:x2, :3] = np.round(blended).astype(np.uint8)
-        if not has_alpha and len(out.shape) == 2:
-            out = out[:, :]
-        return out, True
+
+        star_core = alpha > 0.015
+        outline = cv2.morphologyEx((alpha > 0.08).astype(np.uint8), cv2.MORPH_GRADIENT, np.ones((3, 3), np.uint8))
+        ring_allowed = (cv2.dilate(outline, np.ones((3, 3), np.uint8)) > 0) & (~(alpha > 0.25))
+        allowed_roi = star_core | ring_allowed
+
+        ring_triggered_px = 0
+        ring_trace_p95_before = 0.0
+        ring_trace_p95_after = 0.0
+        visible_trace = False
+
+        if run_ring_cleanup and np.any(ring_allowed):
+            g_bef = cv2.cvtColor(roi_orig.astype(np.uint8), cv2.COLOR_BGR2GRAY).astype(np.float32)
+            g_aft = cv2.cvtColor(out[y1:y2, x1:x2, :3], cv2.COLOR_BGR2GRAY).astype(np.float32)
+            gx_b = cv2.Sobel(g_bef, cv2.CV_32F, 1, 0, ksize=3)
+            gy_b = cv2.Sobel(g_bef, cv2.CV_32F, 0, 1, ksize=3)
+            grad_bef = np.hypot(gx_b, gy_b)
+            med5_aft = cv2.medianBlur(g_aft.astype(np.uint8), 5).astype(np.float32)
+
+            smooth_ring = ring_allowed & (grad_bef < 30.0) & (g_bef < 248.0)
+            anom_diff = np.abs(g_aft - med5_aft)
+            if np.any(smooth_ring):
+                ring_trace_p95_before = round(float(np.percentile(anom_diff[smooth_ring], 95)), 2)
+
+            # Dark unintentional outline step or smooth-backdrop perimeter trace > 6.0 gray levels
+            dark_trough = ring_allowed & ((med5_aft - g_aft) > 12.0) & (g_bef > 100.0) & (grad_bef < 55.0)
+            trig_mask = ((smooth_ring & (anom_diff > 6.0)) | dark_trough).astype(np.uint8) * 255
+            ring_triggered_px = int(np.count_nonzero(trig_mask))
+            if ring_triggered_px >= 8:
+                # Slight 1px dilation bounded strictly inside allowed_roi
+                trig_d = cv2.dilate(trig_mask, np.ones((3, 3), np.uint8))
+                trig_d[~ring_allowed] = 0
+                inp_roi = cv2.inpaint(out[y1:y2, x1:x2, :3], trig_d, 2, cv2.INPAINT_TELEA)
+                out[y1:y2, x1:x2, :3] = inp_roi
+                g_fin = cv2.cvtColor(inp_roi, cv2.COLOR_BGR2GRAY).astype(np.float32)
+                med5_fin = cv2.medianBlur(g_fin.astype(np.uint8), 5).astype(np.float32)
+                if np.any(smooth_ring):
+                    ring_trace_p95_after = round(float(np.percentile(np.abs(g_fin - med5_fin)[smooth_ring], 95)), 2)
+            else:
+                ring_trace_p95_after = ring_trace_p95_before
+
+            # Flag NEEDS_REVIEW only if after cleanup the smooth perimeter still shows strong trace
+            visible_trace = bool(np.any(smooth_ring) and ring_trace_p95_after > 14.0)
+
+        allowed_full = np.zeros((ih, iw), dtype=bool)
+        allowed_full[y1:y2, x1:x2] = allowed_roi
+        return out, True, {
+            "ring_triggered_px": ring_triggered_px,
+            "ring_trace_p95_before": ring_trace_p95_before,
+            "ring_trace_p95_after": ring_trace_p95_after,
+            "visible_trace": visible_trace,
+            "allowed_mask_full": allowed_full,
+        }
 
     def score_sparkle_box(self, img_bgr: np.ndarray, bx: int, by: int, bw: int, bh: int, corner_name: str = "Bottom-Right") -> float:
         """Measure exact sparkle template NCC inside an existing bounding box with structure/contrast gate."""
@@ -225,7 +294,9 @@ class WatermarkDetectionEngine:
             nmap = compute_masked_ncc_map(gray, tpl_resized)
         return round(float(np.max(nmap)) if nmap.size > 0 else 0.0, 4)
 
-    def evaluate_patch_gates(self, patch_bgr: np.ndarray, corner_name: str) -> Tuple[bool, float, Dict[str, Any]]:
+    def evaluate_patch_gates(
+        self, patch_bgr: np.ndarray, corner_name: str, canonical_br: bool = False
+    ) -> Tuple[bool, float, Dict[str, Any]]:
         """
         Enforce structure (std >= 4.0, Sobel edge energy >= 4.0) and Gemini sparkle contrast/color
         signature inside the template footprint. Flat white/gray corners always return (False, 0.0).
@@ -265,7 +336,8 @@ class WatermarkDetectionEngine:
             chroma = float(np.mean(np.maximum(np.maximum(r, g), b) - np.minimum(np.minimum(r, g), b)))
 
         u_ncc = float(cv2.matchTemplate(gray, tpl_r, cv2.TM_CCOEFF_NORMED)[0, 0])
-        m_ncc = float(compute_masked_ncc_map(gray, tpl_r)[0, 0])
+        min_nw = 0.14 if canonical_br else 0.25
+        m_ncc = float(compute_masked_ncc_map(gray, tpl_r, min_nonwhite_frac=min_nw)[0, 0])
 
         if dL_all < 6.0 and dL_nw < 25.0:
             return False, 0.0, {"reason": "no_positive_contrast", "dL_all": round(dL_all, 1), "dL_nw": round(dL_nw, 1)}
@@ -281,7 +353,8 @@ class WatermarkDetectionEngine:
         if corner_name != "Bottom-Right":
             return True, round(u_ncc, 4), {"u_ncc": round(u_ncc, 4), "m_ncc": round(m_ncc, 4), "std": round(patch_std, 2), "edge": round(edge_energy, 2), "dL_all": round(dL_all, 1)}
 
-        if nw_core_frac < 0.20 and u_ncc < 0.30:
+        min_core_req = 0.14 if canonical_br else 0.20
+        if nw_core_frac < min_core_req and u_ncc < 0.30:
             return False, round(u_ncc, 4), {"reason": "tiny_nonwhite_sliver", "nw_core": round(nw_core_frac, 2), "u_ncc": round(u_ncc, 3)}
         return True, round(m_ncc, 4), {"u_ncc": round(u_ncc, 4), "m_ncc": round(m_ncc, 4), "std": round(patch_std, 2), "edge": round(edge_energy, 2), "dL_all": round(dL_all, 1)}
 
@@ -324,37 +397,49 @@ class WatermarkDetectionEngine:
         raw_hits: List[Dict[str, Any]] = []
         corner_max_scores: Dict[str, float] = {}
 
-        # Priority 1: Canonical Gemini BR Position Prior ((W-166, H-166) +- 6px, threshold=0.48)
+        # Priority 1: Canonical Gemini BR Position Prior ((W-166, H-166) exact first, else +- 6px, threshold=0.48)
         th0, tw0 = self._sparkle_tpl.shape
         cx_c, cy_c = max(0, w - 166), max(0, h - 166)
-        rx1, ry1 = max(0, cx_c - 6), max(0, cy_c - 6)
-        rx2, ry2 = min(w, cx_c + tw0 + 6), min(h, cy_c + th0 + 6)
-        canon_roi = gray[ry1:ry2, rx1:rx2]
-        if canon_roi.shape[0] >= th0 and canon_roi.shape[1] >= tw0:
-            cmap = compute_masked_ncc_map(canon_roi, self._sparkle_tpl)
-            _, cmv, _, cml = cv2.minMaxLoc(cmap)
-            cgx, cgy = rx1 + int(cml[0]), ry1 + int(cml[1])
-            cpatch = img_bgr[cgy : cgy + th0, cgx : cgx + tw0]
-            ok_c, sc_c, diag_c = self.evaluate_patch_gates(cpatch, "Bottom-Right")
-            if ok_c and sc_c >= SPARKLE_NCC_THRESHOLD_CANONICAL:
-                corner_max_scores["Bottom-Right"] = round(float(sc_c), 4)
-                raw_hits.append({
-                    "x": cgx,
-                    "y": cgy,
-                    "width": tw0,
-                    "height": th0,
-                    "corner": "Bottom-Right",
-                    "is_sparkle": True,
-                    "position_prior": "canonical_br",
-                    "ncc_score": round(float(sc_c), 4),
-                    "candidate_type": "Gemini Sparkle Mark",
-                    "candidate_text": "[Sparkle Logo]",
-                    "candidate_score": round(float(sc_c), 4),
-                    "detection_method": "gemini_sparkle_canonical_br",
-                    "detection_reason": f"Canonical BR position prior NCC={sc_c:.4f} >= {SPARKLE_NCC_THRESHOLD_CANONICAL:.2f}",
-                    "review_status": "unverified",
-                    "structure_diag": diag_c,
-                })
+        canon_chosen = None
+        if cy_c + th0 <= h and cx_c + tw0 <= w:
+            epatch = img_bgr[cy_c : cy_c + th0, cx_c : cx_c + tw0]
+            ok_e, sc_e, diag_e = self.evaluate_patch_gates(epatch, "Bottom-Right", canonical_br=True)
+            if ok_e and sc_e >= SPARKLE_NCC_THRESHOLD_CANONICAL:
+                canon_chosen = (cx_c, cy_c, sc_e, diag_e)
+
+        if canon_chosen is None:
+            rx1, ry1 = max(0, cx_c - 6), max(0, cy_c - 6)
+            rx2, ry2 = min(w, cx_c + tw0 + 6), min(h, cy_c + th0 + 6)
+            canon_roi = gray[ry1:ry2, rx1:rx2]
+            if canon_roi.shape[0] >= th0 and canon_roi.shape[1] >= tw0:
+                cmap = compute_masked_ncc_map(canon_roi, self._sparkle_tpl, min_nonwhite_frac=0.14)
+                _, _, _, cml = cv2.minMaxLoc(cmap)
+                cgx, cgy = rx1 + int(cml[0]), ry1 + int(cml[1])
+                cpatch = img_bgr[cgy : cgy + th0, cgx : cgx + tw0]
+                ok_c, sc_c, diag_c = self.evaluate_patch_gates(cpatch, "Bottom-Right", canonical_br=True)
+                if ok_c and sc_c >= SPARKLE_NCC_THRESHOLD_CANONICAL:
+                    canon_chosen = (cgx, cgy, sc_c, diag_c)
+
+        if canon_chosen is not None:
+            cgx, cgy, sc_c, diag_c = canon_chosen
+            corner_max_scores["Bottom-Right"] = round(float(sc_c), 4)
+            raw_hits.append({
+                "x": cgx,
+                "y": cgy,
+                "width": tw0,
+                "height": th0,
+                "corner": "Bottom-Right",
+                "is_sparkle": True,
+                "position_prior": "canonical_br",
+                "ncc_score": round(float(sc_c), 4),
+                "candidate_type": "Gemini Sparkle Mark",
+                "candidate_text": "[Sparkle Logo]",
+                "candidate_score": round(float(sc_c), 4),
+                "detection_method": "gemini_sparkle_canonical_br",
+                "detection_reason": f"Canonical BR position prior NCC={sc_c:.4f} >= {SPARKLE_NCC_THRESHOLD_CANONICAL:.2f}",
+                "review_status": "unverified",
+                "structure_diag": diag_c,
+            })
 
         for cname, x1, y1, x2, y2, thresh in corners:
             if cname == "Bottom-Right" and any(h_it["corner"] == "Bottom-Right" for h_it in raw_hits):

@@ -42,6 +42,7 @@ class PipelineSettingsDialog(QDialog):
         if isinstance(saved, dict) and "name" in saved:
             self.profile = PipelineProfile(
                 name=saved.get("name", "Balanced"),
+                scene_text_policy=saved.get("scene_text_policy", "needs_review"),
                 step_toggles=saved.get("step_toggles", {}),
                 step_settings=saved.get("step_settings", {}),
                 category_rules=saved.get("category_rules", {}),
@@ -126,8 +127,8 @@ class PipelineSettingsDialog(QDialog):
         t_form.addRow("Max Inpaint Text Area:", h_inp)
         layout.addWidget(thresh_box)
 
-        # 4. Category Rules
-        cat_box = QGroupBox("Category Rules")
+        # 4. Category Rules & Scene Text Policy Toggle
+        cat_box = QGroupBox("Category Rules & Scene Text Policy")
         c_layout = QVBoxLayout(cat_box)
         self.rule_env_bg = QCheckBox("Never remove background on environment / scene images")
         self.rule_env_bg.setChecked(True)
@@ -135,6 +136,18 @@ class PipelineSettingsDialog(QDialog):
         self.rule_env_split.setChecked(True)
         c_layout.addWidget(self.rule_env_bg)
         c_layout.addWidget(self.rule_env_split)
+
+        policy_row = QHBoxLayout()
+        policy_row.addWidget(QLabel("Scene Text Policy:"))
+        self.scene_text_toggle = QPushButton()
+        self.scene_text_toggle.setCheckable(True)
+        self.scene_text_toggle.setCursor(Qt.PointingHandCursor)
+        is_log_only = (getattr(self.profile, "scene_text_policy", "needs_review") == "log_only")
+        self.scene_text_toggle.setChecked(is_log_only)
+        self.scene_text_toggle.clicked.connect(self._update_scene_policy_button)
+        self._update_scene_policy_button()
+        policy_row.addWidget(self.scene_text_toggle, stretch=1)
+        c_layout.addLayout(policy_row)
         layout.addWidget(cat_box)
 
         # Buttons
@@ -169,12 +182,21 @@ class PipelineSettingsDialog(QDialog):
         ratio = int(preset.step_settings.get("text_cleanup", {}).get("max_inpaint_area_ratio", 0.20) * 100)
         self.inpaint_slider.setValue(ratio)
 
+    def _update_scene_policy_button(self):
+        if self.scene_text_toggle.isChecked():
+            self.scene_text_toggle.setText("Log-Only (allow short signage on scenes)")
+            self.scene_text_toggle.setStyleSheet("background-color: #0d9488; color: white; font-weight: bold; padding: 5px 10px; border-radius: 4px;")
+        else:
+            self.scene_text_toggle.setText("Needs Review (Default: flag all scene text)")
+            self.scene_text_toggle.setStyleSheet("background-color: #d97706; color: white; font-weight: bold; padding: 5px 10px; border-radius: 4px;")
+
     def _save_settings(self):
         """Persist current UI selections into profile and save to SQLite."""
         toggles = {step: cb.isChecked() for step, cb in self.step_checks.items()}
+        scene_policy = "log_only" if self.scene_text_toggle.isChecked() else "needs_review"
         settings = {
             "edge_cleanup": {"padding": self.padding_slider.value(), "suppress_halo": True},
-            "text_cleanup": {"max_inpaint_area_ratio": self.inpaint_slider.value() / 100.0},
+            "text_cleanup": {"max_inpaint_area_ratio": self.inpaint_slider.value() / 100.0, "scene_text_policy": scene_policy},
             "watermark_cleanup": {"max_inpaint_area_ratio": self.inpaint_slider.value() / 100.0 * 0.8},
             "background_removal": {"refine_iterations": 3},
         }
@@ -191,6 +213,7 @@ class PipelineSettingsDialog(QDialog):
 
         profile_dict = {
             "name": self.preset_combo.currentText(),
+            "scene_text_policy": scene_policy,
             "step_toggles": toggles,
             "step_settings": settings,
             "category_rules": category_rules,

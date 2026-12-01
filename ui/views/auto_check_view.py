@@ -4,6 +4,7 @@ Hosts the primary automated filter scan runner and sub-tabs for
 detailed inspection of classification, text, and watermark detections.
 """
 
+import time
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QFrame, QHBoxLayout, QHeaderView, QLabel, QPushButton,
@@ -199,7 +200,8 @@ class AutoCheckOverviewTab(QWidget):
 
         self.progress_frame.setVisible(True)
         self.progress_bar.setValue(0)
-        self.lbl_progress.setText("Starting automated collection scan...")
+        self._scan_start_time = time.perf_counter()
+        self.lbl_progress.setText("Starting automated collection scan... (ETA: calculating)")
         self.btn_run_scan.setEnabled(False)
         self.btn_pause.setEnabled(True)
         self.btn_pause.setText("⏸ Pause")
@@ -235,7 +237,13 @@ class AutoCheckOverviewTab(QWidget):
     def _on_progress(self, current: int, total: int, fn: str, verdict: str):
         pct = int((current / max(1, total)) * 100)
         self.progress_bar.setValue(pct)
-        self.lbl_progress.setText(f"Scanning {current}/{total} ({pct}%): {fn} → [{verdict}]")
+        elapsed = time.perf_counter() - getattr(self, "_scan_start_time", time.perf_counter())
+        eta_sec = (elapsed / max(1, current)) * max(0, total - current)
+        el_m, el_s = divmod(int(elapsed), 60)
+        et_m, et_s = divmod(int(eta_sec), 60)
+        self.lbl_progress.setText(
+            f"Scanning {current}/{total} ({pct}%) | Elapsed: {el_m:02d}:{el_s:02d} | ETA: {et_m:02d}:{et_s:02d} : {fn} -> [{verdict}]"
+        )
 
     def _on_item_checked(self, res: dict):
         row = self.table.rowCount()

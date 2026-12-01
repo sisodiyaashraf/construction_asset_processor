@@ -21,17 +21,26 @@ logger = logging.getLogger("AssetProcessor.PipelineEngine")
 class PipelineProfile:
     """User-configurable settings and profile definitions for the pipeline."""
 
-    def __init__(self, name: str = "Balanced", scene_text_policy: str = "needs_review"):
+    def __init__(
+        self,
+        name: str = "Balanced",
+        scene_text_policy: str = "needs_review",
+        step_toggles: Optional[Dict[str, bool]] = None,
+        step_settings: Optional[Dict[str, Dict[str, Any]]] = None,
+        category_rules: Optional[Dict[str, Dict[str, Any]]] = None,
+    ):
         self.name = name
-        self.scene_text_policy = scene_text_policy  # "needs_review" (default) or "log_only"
-        self.step_settings: Dict[str, Dict[str, Any]] = {
-            "text_cleanup": {"scene_text_policy": scene_text_policy}
-        }
+        self.scene_text_policy = scene_text_policy if scene_text_policy in ("needs_review", "log_only") else "needs_review"
+        self.step_toggles: Dict[str, bool] = dict(step_toggles or {s: True for s in PIPELINE_STEP_ORDER})
+        self.category_rules: Dict[str, Dict[str, Any]] = dict(category_rules or {})
+        self.step_settings: Dict[str, Dict[str, Any]] = dict(step_settings or {})
+        self.step_settings.setdefault("text_cleanup", {})
+        self.step_settings["text_cleanup"]["scene_text_policy"] = self.scene_text_policy
         # Gemini sparkle detector is ON by default; generic watermark detector stays opt-in inside WatermarkProcessor
-        self.disabled_steps: List[str] = []
+        self.disabled_steps: List[str] = [s for s, enabled in self.step_toggles.items() if not enabled]
 
     def is_step_enabled(self, step_name: str, category: str = "") -> bool:
-        if step_name in self.disabled_steps:
+        if step_name in self.disabled_steps or not self.step_toggles.get(step_name, True):
             return False
         cat_lower = (category or "").lower()
         if step_name == "background_removal":
@@ -43,26 +52,26 @@ class PipelineProfile:
         return True
 
     @classmethod
-    def get_preset(cls, preset_name: str) -> "PipelineProfile":
+    def get_preset(cls, preset_name: str, scene_text_policy: str = "needs_review") -> "PipelineProfile":
         """Factory for preset profiles: Safe, Balanced, Fast."""
-        p = cls(name=preset_name)
+        p = cls(name=preset_name, scene_text_policy=scene_text_policy)
         if preset_name.lower() == "safe":
             p.step_settings = {
-                "text_cleanup": {"max_inpaint_area_ratio": 0.05},
+                "text_cleanup": {"max_inpaint_area_ratio": 0.05, "scene_text_policy": p.scene_text_policy},
                 "watermark_cleanup": {"max_inpaint_area_ratio": 0.05},
                 "background_removal": {"refine_iterations": 3},
                 "edge_cleanup": {"padding": 8, "suppress_halo": True},
             }
         elif preset_name.lower() == "fast":
             p.step_settings = {
-                "text_cleanup": {"max_inpaint_area_ratio": 0.05},
+                "text_cleanup": {"max_inpaint_area_ratio": 0.05, "scene_text_policy": p.scene_text_policy},
                 "watermark_cleanup": {"max_inpaint_area_ratio": 0.05},
                 "background_removal": {"refine_iterations": 2},
                 "edge_cleanup": {"padding": 8, "suppress_halo": True},
             }
         else:  # Balanced
             p.step_settings = {
-                "text_cleanup": {"max_inpaint_area_ratio": 0.05},
+                "text_cleanup": {"max_inpaint_area_ratio": 0.05, "scene_text_policy": p.scene_text_policy},
                 "watermark_cleanup": {"max_inpaint_area_ratio": 0.05},
                 "background_removal": {"refine_iterations": 3},
                 "edge_cleanup": {"padding": 8, "suppress_halo": True},
@@ -402,12 +411,22 @@ class PipelineEngine:
         return f"{base_prompt}, clean game ready sprite, no background"
 
 
+def format_eta(seconds: float) -> str:
+    sec = max(0, int(round(seconds)))
+    h, rem = divmod(sec, 3600)
+    m, s = divmod(rem, 60)
+    if h > 0:
+        return f"{h:02d}:{m:02d}:{s:02d}"
+    return f"{m:02d}:{s:02d}"
+
+
 class PipelineWorker(QThread):
     """
     Background worker thread running the Auto Pipeline across assets.
-    Provides pause, resume, cancel, and thread-safe progress signals.
+    Provides pause, resume, cancel, live ETA telemetry, and thread-safe progress signals.
     """
     progress = Signal(int, int, str, str)                      # current, total, filename, step
+    eta_updated = Signal(float, float, str)                    # elapsed_sec, eta_sec, formatted_text
     asset_completed = Signal(int, str, float, dict)             # id, verdict, confidence, result
     pipeline_finished = Signal(dict)                           # summary statistics
     pipeline_error = Signal(str)                               # error message
@@ -432,6 +451,7 @@ class PipelineWorker(QThread):
     def run(self):
         total = len(self.asset_ids)
         summary = {"processed": 0, "verdicts": {"GAME_READY": 0, "SPLIT_COMPLETE": 0, "NEEDS_REVIEW": 0, "NEEDS_REGENERATE": 0, "REJECTED": 0, "DUPLICATE_REVIEW": 0}}
+        t_start = time.perf_counter()
 
         for idx, aid in enumerate(self.asset_ids, start=1):
             if self._is_cancelled:
@@ -457,9 +477,15 @@ class PipelineWorker(QThread):
                 v = res.get("verdict", "NEEDS_REVIEW")
                 summary["verdicts"][v] = summary["verdicts"].get(v, 0) + 1
                 summary["processed"] += 1
+                elapsed = time.perf_counter() - t_start
+                done_cnt = summary["processed"]
+                eta_sec = (elapsed / max(1, done_cnt)) * max(0, total - idx)
+                eta_txt = f"Elapsed: {format_eta(elapsed)} | ETA: {format_eta(eta_sec)}"
+                self.eta_updated.emit(round(elapsed, 2), round(eta_sec, 2), eta_txt)
                 self.asset_completed.emit(aid, v, res.get("confidence", 0.0), res)
             except Exception as e:
                 logger.error("Error processing asset %d: %s", aid, e)
                 self.pipeline_error.emit(f"Asset #{aid} ({fname}): {e}")
 
+        summary["elapsed_sec"] = round(time.perf_counter() - t_start, 2)
         self.pipeline_finished.emit(summary)

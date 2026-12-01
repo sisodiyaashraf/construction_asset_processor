@@ -1,0 +1,106 @@
+{
+  "cold_timing_55": {
+    "n": 55,
+    "total_sec": 1004.06,
+    "total_min": 16.73,
+    "mean_sec": 18.26,
+    "median_sec": 9.01,
+    "p90_sec": 55.78,
+    "max_sec": 101.64,
+    "extrapolated_161_total_sec": 2939.15,
+    "extrapolated_161_total_min": 48.99,
+    "extrapolated_161_median_est_min": 24.17
+  },
+  "warm_timing_55": {
+    "n": 55,
+    "total_sec": 1002.41,
+    "total_min": 16.71,
+    "mean_sec": 18.23,
+    "median_sec": 9.89,
+    "p90_sec": 48.82,
+    "max_sec": 82.4,
+    "extrapolated_161_total_sec": 2934.33,
+    "extrapolated_161_total_min": 48.91,
+    "extrapolated_161_median_est_min": 26.53
+  },
+  "verdicts_15_needs_review": {
+    "GAME_READY": 5,
+    "SPLIT_COMPLETE": 6,
+    "NEEDS_REVIEW": 3,
+    "DUPLICATE_REVIEW": 1
+  },
+  "verdicts_40_needs_review": {
+    "SPLIT_COMPLETE": 19,
+    "GAME_READY": 14,
+    "NEEDS_REVIEW": 7
+  },
+  "verdicts_15_log_only": {
+    "GAME_READY": 6,
+    "SPLIT_COMPLETE": 6,
+    "NEEDS_REVIEW": 2,
+    "DUPLICATE_REVIEW": 1
+  },
+  "verdicts_40_log_only": {
+    "SPLIT_COMPLETE": 19,
+    "GAME_READY": 17,
+    "NEEDS_REVIEW": 4
+  },
+  "log_only_protected_flips": {
+    "3": "GAME_READY",
+    "37": "GAME_READY",
+    "86": "GAME_READY",
+    "120": "GAME_READY",
+    "141": "NEEDS_REVIEW"
+  },
+  "resumability_test": {
+    "asset_id": 1,
+    "simulated_crash_step": "watermark_cleanup",
+    "resumed_steps_executed": [
+      "edge_cleanup",
+      "validate",
+      "renaming"
+    ],
+    "resumed_verdict": "GAME_READY",
+    "resumed_elapsed_sec": 1.55
+  },
+  "disk_usage_55_and_161_est": {
+    "n_images": 55,
+    "parent_bytes": 411844317,
+    "child_bytes": 139379634,
+    "combined_bytes": 551223951,
+    "avg_mb_per_image_with_children": 9.558,
+    "est_161_mb": 1538.8,
+    "est_161_gb": 1.503,
+    "folder_breakdown": {
+      "pipeline/edge_cleanup": {
+        "files": 361,
+        "mb": 124.18
+      },
+      "pipeline/split": {
+        "files": 351,
+        "mb": 56.63
+      },
+      "pipeline/text_cleanup": {
+        "files": 11,
+        "mb": 53.81
+      },
+      "pipeline/transparent": {
+        "files": 10,
+        "mb": 40.4
+      },
+      "pipeline/watermark_cleanup": {
+        "files": 33,
+        "mb": 177.94
+      },
+      "validate": {
+        "files": 14,
+        "mb": 72.72
+      }
+    }
+  },
+  "sha256_integrity": {
+    "verified": 161,
+    "total": 161,
+    "bad": []
+  }
+}
