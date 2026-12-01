@@ -1,0 +1,106 @@
+{
+  "cold_timing_no_ocr_cache": {
+    "n": 55,
+    "wall_sec": 1868.73,
+    "sum_asset_sec": 1864.8,
+    "total_min": 31.08,
+    "mean_sec": 33.91,
+    "median_sec": 29.09,
+    "p90_sec": 52.76,
+    "max_sec": 111.39,
+    "extrapolated_161_sec": 5458.79,
+    "extrapolated_161_min": 90.98,
+    "step_shares": {
+      "background_removal": {
+        "sec": 539.72,
+        "share_pct": 29.77
+      },
+      "splitter": {
+        "sec": 425.45,
+        "share_pct": 23.47
+      },
+      "classification": {
+        "sec": 390.12,
+        "share_pct": 21.52
+      },
+      "text_cleanup": {
+        "sec": 333.92,
+        "share_pct": 18.42
+      },
+      "watermark_cleanup": {
+        "sec": 65.23,
+        "share_pct": 3.6
+      },
+      "validate": {
+        "sec": 38.39,
+        "share_pct": 2.12
+      },
+      "dedupe": {
+        "sec": 15.11,
+        "share_pct": 0.83
+      },
+      "edge_cleanup": {
+        "sec": 4.9,
+        "share_pct": 0.27
+      },
+      "renaming": {
+        "sec": 0.1,
+        "share_pct": 0.01
+      }
+    }
+  },
+  "verdicts_15": {
+    "GAME_READY": 3,
+    "SPLIT_COMPLETE": 9,
+    "NEEDS_REVIEW": 2,
+    "DUPLICATE_REVIEW": 1
+  },
+  "verdicts_40": {
+    "SPLIT_COMPLETE": 26,
+    "GAME_READY": 9,
+    "NEEDS_REVIEW": 5
+  },
+  "verdicts_55": {
+    "GAME_READY": 12,
+    "SPLIT_COMPLETE": 35,
+    "NEEDS_REVIEW": 7,
+    "DUPLICATE_REVIEW": 1
+  },
+  "review_rate_55_pct": 12.73,
+  "review_reasons_55": {
+    "text_cleanup_needs_review|text_machine_edge_overlap|verdict_needs_review": 3,
+    "classification_needs_review|verdict_needs_review": 3,
+    "text_cleanup_needs_review|verdict_needs_review": 1
+  },
+  "diffs_vs_pass12": [
+    {
+      "asset_id": 37,
+      "filename": "construction_building_scene_background_11.png",
+      "pass12_verdict": "NEEDS_REVIEW",
+      "pass13_verdict": "SPLIT_COMPLETE",
+      "pass12_flags": [
+        "text_machine_edge_overlap",
+        "text_cleanup_needs_review",
+        "verdict_needs_review"
+      ],
+      "pass13_flags": []
+    },
+    {
+      "asset_id": 86,
+      "filename": "Gemini_Generated_Image_gwvbjogwvbjogwvb.png",
+      "pass12_verdict": "NEEDS_REVIEW",
+      "pass13_verdict": "SPLIT_COMPLETE",
+      "pass12_flags": [
+        "text_machine_edge_overlap",
+        "text_cleanup_needs_review",
+        "verdict_needs_review"
+      ],
+      "pass13_flags": []
+    }
+  ],
+  "sha256_integrity": {
+    "verified": 161,
+    "total": 161,
+    "bad": []
+  }
+}

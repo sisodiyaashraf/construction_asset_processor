@@ -12,9 +12,10 @@ import cv2
 import numpy as np
 from core.database import db
 from core.processors.base import BaseProcessor, ProcessorResult, get_current_input
-from core.transparency_engine import detect_checkerboard_background
+from core.transparency_engine import detect_checkerboard_background, remove_checkerboard_rgba
+from core.text_engine import TextDetectionEngine
 
-CLASSIFIER_VERSION = "3.2.0"
+CLASSIFIER_VERSION = "3.3.0"
 CLASSIFIER_CHANGELOG = {
     "1.0": "Initial LocalVisionEngine OpenCV/color heuristics.",
     "2.0.0": "Multi-signal scoring: border_std, quadrant edge uniformity, connected components.",
@@ -37,6 +38,10 @@ CLASSIFIER_CHANGELOG = {
         "Integrated periodic fake-checkerboard detector (excludes checkerboard collections like #3 from "
         "background_scene so they undergo checkerboard removal + splitting) and regular equal-frame grid "
         "sprite detector (fixes 4x8 sprite sheets like #51 without misclassifying object collections)."
+    ),
+    "3.3.0": (
+        "Added signal-based UI asset set detector (multiple_objects non-scene sheets with >=8 short OCR "
+        "labels enclosed inside opaque UI widget interiors; zero filenames/IDs) setting category='ui'."
     ),
 }
 
@@ -164,6 +169,72 @@ class ClassificationProcessor(BaseProcessor):
             "row_counts": row_counts,
             "cv_h": round(cv_h, 3),
             "sim_mean": round(sim_mean, 3),
+        }
+
+    def _detect_ui_asset_set(
+        self,
+        cv_img: np.ndarray,
+        file_path: Path,
+        asset: Dict[str, Any],
+        is_checkerboard: bool,
+        channels: int,
+    ) -> Dict[str, Any]:
+        """
+        Signal-based UI asset set detector (NO filenames or IDs):
+        Detects multi-object / checkerboard sheets containing multiple short OCR text labels enclosed
+        inside opaque UI panels, buttons, gauges, or bars.
+        """
+        h, w = cv_img.shape[:2]
+        bgr = cv_img[:, :, :3] if channels >= 3 else cv2.cvtColor(cv_img, cv2.COLOR_GRAY2BGR)
+        if is_checkerboard:
+            rgba_cb, _ = remove_checkerboard_rgba(bgr)
+            fg_bin = (rgba_cb[:, :, 3] > 127).astype(np.uint8)
+        elif channels == 4 and float(np.mean(cv_img[:, :, 3] < 127)) > 0.05:
+            fg_bin = (cv_img[:, :, 3] > 127).astype(np.uint8)
+        else:
+            b_samples = np.concatenate([
+                bgr[:6, :].reshape(-1, 3),
+                bgr[-6:, :].reshape(-1, 3),
+                bgr[:, :6].reshape(-1, 3),
+                bgr[:, -6:].reshape(-1, 3),
+            ], axis=0)
+            med_bg = np.median(b_samples, axis=0)
+            dist = np.linalg.norm(bgr.astype(np.float32) - med_bg.astype(np.float32), axis=2)
+            fg_bin = (dist > 24.0).astype(np.uint8)
+
+        fg_frac = float(np.mean(fg_bin))
+        if fg_frac >= 0.85 or fg_frac <= 0.05:
+            return {"is_ui_asset": False, "fg_frac": round(fg_frac, 3), "inside_ocr": 0, "short_inside_ocr": 0, "total_ocr": 0}
+
+        boxes, _, _, _ = TextDetectionEngine().detect_text(file_path, asset)
+        inside_ocr = 0
+        short_inside_ocr = 0
+        pad = 14
+        for b in boxes:
+            bx, by, bw, bh = int(b.get("box_x", 0)), int(b.get("box_y", 0)), int(b.get("box_w", 0)), int(b.get("box_h", 0))
+            if bw <= 0 or bh <= 0:
+                continue
+            x1, y1 = max(0, bx - pad), max(0, by - pad)
+            x2, y2 = min(w, bx + bw + pad), min(h, by + bh + pad)
+            ring = fg_bin[y1:y2, x1:x2].copy()
+            ring[by - y1 : by + bh - y1, bx - x1 : bx + bw - x1] = 0
+            ring_area = max(1, ring.size - bw * bh)
+            surround_fg = float(ring.sum()) / float(ring_area)
+            if surround_fg >= 0.75:
+                inside_ocr += 1
+                txt = (b.get("raw_ocr_text") or b.get("recognized_text") or "").strip()
+                if len(txt) <= 22:
+                    short_inside_ocr += 1
+
+        in_ratio = float(inside_ocr) / float(max(1, len(boxes)))
+        is_ui = (short_inside_ocr >= 8) and (in_ratio >= 0.50)
+        return {
+            "is_ui_asset": bool(is_ui),
+            "fg_frac": round(fg_frac, 3),
+            "inside_ocr": inside_ocr,
+            "short_inside_ocr": short_inside_ocr,
+            "total_ocr": len(boxes),
+            "in_ratio": round(in_ratio, 3),
         }
 
     def applies_to(self, asset: Dict[str, Any]) -> bool:
@@ -309,10 +380,13 @@ class ClassificationProcessor(BaseProcessor):
         uncertain = (margin < 0.15) and (best_comp != "sprite_sheet") and (not scene_sig["full_frame_scene"]) and (not is_checkerboard)
 
         # Main category derived strictly from measured visual composition (zero filename keywords)
+        ui_sig: Dict[str, Any] = {"is_ui_asset": False}
         if best_comp == "background_scene":
             category = "environment"
         else:
-            category = "other"
+            if best_comp == "multiple_objects" or is_checkerboard:
+                ui_sig = self._detect_ui_asset_set(cv_img, file_path, asset, is_checkerboard, channels)
+            category = "ui" if ui_sig.get("is_ui_asset") else "other"
 
         # 3. True Transparency Check
         has_alpha = False
@@ -376,6 +450,7 @@ class ClassificationProcessor(BaseProcessor):
                 "full_frame_scene_signals": scene_sig,
                 "is_checkerboard_background": is_checkerboard,
                 "checkerboard_hits": scene_sig.get("checkerboard_hits", []),
+                "ui_signals": ui_sig,
                 "sprite_grid_signals": sprite_grid_sig,
                 "scores": {k: round(v, 2) for k, v in scores.items()},
             },

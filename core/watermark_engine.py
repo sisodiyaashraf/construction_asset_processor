@@ -19,16 +19,17 @@ import numpy as np
 
 logger = logging.getLogger("AssetProcessor.WatermarkEngine")
 
-ENGINE_VERSION = "3.3.0"
+ENGINE_VERSION = "3.4.0"
 
-# Calibrated from Pass 9, Pass 10 & Pass 11 measured distributions (excluding ALL fresh-set images):
+# Calibrated from Pass 9-13 measured distributions (excluding ALL Seed 11 & Seed 23 fresh-set images):
 # - Full corner ROI scan (Pass 9, N=200 non-BR corners):
 #   Unmasked max=0.4212 -> TL/TR/BL >= 0.55
 #   Masked max=0.5700   -> general BR >= 0.58
-# - Canonical BR position prior (Pass 10 N=165 non-BR; Pass 11 N=23 BR no-sparkle + 165 non-BR):
-#   Canonical threshold 0.48 sits +0.087 above max BR no-sparkle control (0.3929) and +0.189 above max non-BR control (0.2911).
-#   v3.3.0 adds canonical min_nonwhite_frac=0.14 exact alignment (#51) and narrow perimeter ring Telea cleanup.
-SPARKLE_NCC_THRESHOLD_CANONICAL = 0.48
+# - Canonical BR position prior (Pass 13 corrected DEV55 controls: 16 clean BR max=0.0000, N=165 non-BR max=0.1746):
+#   Gap between highest negative (0.1746) and lowest faint true positive (#3: 0.3089) is [0.1746, 0.3089] (width 0.1343).
+#   Canonical threshold 0.25 sits +0.0754 above max non-BR control (0.1746) and +0.2500 above max clean BR (0.0000).
+#   v3.4.0 adds canonical subtle uniform backdrop gate, bright studio floor gate (#12), and min_nonwhite_frac=0.08 (#2).
+SPARKLE_NCC_THRESHOLD_CANONICAL = 0.25
 SPARKLE_NCC_THRESHOLD_BOTTOM = 0.58  # General BR masked threshold (> max masked structured neg 0.5700)
 SPARKLE_NCC_THRESHOLD_TOP = 0.55     # TL/TR/BL unmasked threshold (> max unmasked structured neg 0.4212)
 SPARKLE_NCC_THRESHOLD_NON_BR = 0.55
@@ -316,9 +317,6 @@ class WatermarkDetectionEngine:
         gy = cv2.Sobel(gray, cv2.CV_32F, 0, 1, ksize=3)
         edge_energy = float(np.mean(np.hypot(gx, gy)[star_full])) if np.any(star_full) else 0.0
 
-        if patch_std < 4.0 or edge_energy < 4.0:
-            return False, 0.0, {"reason": "flat_corner", "std": round(patch_std, 2), "edge": round(edge_energy, 2)}
-
         core_vals = gray[star_core]
         notch_vals = gray[notches]
         dL_all = float(np.mean(core_vals) - np.mean(notch_vals)) if (core_vals.size > 0 and notch_vals.size > 0) else 0.0
@@ -336,7 +334,44 @@ class WatermarkDetectionEngine:
             chroma = float(np.mean(np.maximum(np.maximum(r, g), b) - np.minimum(np.minimum(r, g), b)))
 
         u_ncc = float(cv2.matchTemplate(gray, tpl_r, cv2.TM_CCOEFF_NORMED)[0, 0])
-        min_nw = 0.14 if canonical_br else 0.25
+
+        # Route A (canonical BR only): low-opacity / subtle sparkle on uniform tinted or dark backdrop
+        # Catches >=10% synthetic opacity cleanly while flat clean corners stay well below u_ncc=0.58 & dL_all=1.6
+        if canonical_br and corner_name == "Bottom-Right" and u_ncc >= 0.58 and dL_all >= 1.6 and edge_energy >= 2.0:
+            return True, round(u_ncc, 4), {
+                "u_ncc": round(u_ncc, 4), "m_ncc": round(u_ncc, 4),
+                "std": round(patch_std, 2), "edge": round(edge_energy, 2),
+                "dL_all": round(dL_all, 1), "gate_route": "subtle_uniform",
+            }
+
+        # Route B (canonical BR only): bright studio floor with small peripheral dark object edge (#12)
+        bg_ge200 = gray >= 200.0
+        dark_edge_frac = float(np.mean(gray < 200.0))
+        frac_254 = float(np.mean(gray >= 254.0))
+        if (
+            canonical_br
+            and corner_name == "Bottom-Right"
+            and 0.01 <= dark_edge_frac <= 0.15
+            and frac_254 <= 0.35
+            and edge_energy >= 3.0
+            and u_ncc >= 0.15
+            and float(np.mean(bg_ge200)) >= 0.65
+            and float(np.std(gray[bg_ge200])) >= 0.3
+        ):
+            a_sub = gray[bg_ge200] - float(np.mean(gray[bg_ge200]))
+            b_sub = tpl_r[bg_ge200] - float(np.mean(tpl_r[bg_ge200]))
+            m_nodark = float(np.sum(a_sub * b_sub) / (np.linalg.norm(a_sub) * np.linalg.norm(b_sub) + 1e-8))
+            if m_nodark >= 0.55 and dL_all >= 10.0:
+                return True, round(m_nodark, 4), {
+                    "u_ncc": round(u_ncc, 4), "m_ncc": round(m_nodark, 4),
+                    "std": round(patch_std, 2), "edge": round(edge_energy, 2),
+                    "dL_all": round(dL_all, 1), "gate_route": "nodark_studio_floor",
+                }
+
+        if patch_std < 4.0 or edge_energy < 4.0:
+            return False, 0.0, {"reason": "flat_corner", "std": round(patch_std, 2), "edge": round(edge_energy, 2)}
+
+        min_nw = 0.08 if canonical_br else 0.25
         m_ncc = float(compute_masked_ncc_map(gray, tpl_r, min_nonwhite_frac=min_nw)[0, 0])
 
         if dL_all < 6.0 and dL_nw < 25.0:
@@ -344,7 +379,10 @@ class WatermarkDetectionEngine:
         if dark_core > 0.12:
             return False, 0.0, {"reason": "dark_ink_object", "dark_core": round(dark_core, 3)}
         # Allow clipped sparkles on bright machine parts overlapping white margins when non-white contrast is strong
-        allow_clipped_neg_u = (corner_name == "Bottom-Right") and (nw_core_frac >= 0.40) and (dL_nw >= 45.0) and (dark_core <= 0.05) and (u_ncc >= -0.10)
+        allow_clipped_neg_u = (
+            (corner_name == "Bottom-Right" and nw_core_frac >= 0.40 and dL_nw >= 45.0 and dark_core <= 0.05 and u_ncc >= -0.10)
+            or (canonical_br and corner_name == "Bottom-Right" and nw_core_frac >= 0.15 and dL_nw >= 45.0 and dark_core <= 0.05 and u_ncc >= 0.02)
+        )
         if u_ncc < 0.05 and not allow_clipped_neg_u:
             return False, 0.0, {"reason": "negative_unmasked_ncc", "u_ncc": round(u_ncc, 3)}
         if chroma > 65.0 and u_ncc < 0.25:
@@ -412,8 +450,13 @@ class WatermarkDetectionEngine:
             rx2, ry2 = min(w, cx_c + tw0 + 6), min(h, cy_c + th0 + 6)
             canon_roi = gray[ry1:ry2, rx1:rx2]
             if canon_roi.shape[0] >= th0 and canon_roi.shape[1] >= tw0:
-                cmap = compute_masked_ncc_map(canon_roi, self._sparkle_tpl, min_nonwhite_frac=0.14)
-                _, _, _, cml = cv2.minMaxLoc(cmap)
+                cmap = compute_masked_ncc_map(canon_roi, self._sparkle_tpl, min_nonwhite_frac=0.08)
+                _, cmv, _, cml = cv2.minMaxLoc(cmap)
+                if cmv < SPARKLE_NCC_THRESHOLD_CANONICAL:
+                    umap = cv2.matchTemplate(canon_roi, self._sparkle_tpl, cv2.TM_CCOEFF_NORMED)
+                    _, umv, _, uml = cv2.minMaxLoc(umap)
+                    if umv > cmv:
+                        cml = uml
                 cgx, cgy = rx1 + int(cml[0]), ry1 + int(cml[1])
                 cpatch = img_bgr[cgy : cgy + th0, cgx : cgx + tw0]
                 ok_c, sc_c, diag_c = self.evaluate_patch_gates(cpatch, "Bottom-Right", canonical_br=True)

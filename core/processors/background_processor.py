@@ -180,13 +180,47 @@ class BackgroundProcessor(BaseProcessor):
         method_label = "checkerboard CV" if is_cb_bg else ("rembg neural" if use_rembg else "local CV")
         out_meta = {"has_transparency": has_alpha, "transparent_path": str(out_path), "alpha_purity": round(alpha_purity, 3)}
         if isinstance(meta, dict):
-            out_meta.update({k: meta[k] for k in ("background_method", "checkerboard_removed_pct", "checkerboard_hits") if k in meta})
+            out_meta.update({
+                k: meta[k]
+                for k in (
+                    "background_method",
+                    "checkerboard_removed_pct",
+                    "checkerboard_hits",
+                    "interior_holes_count",
+                    "interior_holes_px",
+                    "near_border_light_changed_px",
+                    "enclosed_light_leak_px",
+                    "cb_edge_guard_triggered",
+                    "cb_edge_guard_crop",
+                )
+                if k in meta
+            })
+
+        warnings_list = []
+        rec_verdict = "GAME_READY" if has_alpha else "NEEDS_REVIEW"
+        what_msg = f"Removed studio background using {method_label} (RGBA verified, purity: {alpha_purity*100:.1f}%)"
+        if isinstance(meta, dict) and meta.get("cb_edge_guard_triggered"):
+            leak_px = int(meta.get("enclosed_light_leak_px", 0))
+            hole_px = int(meta.get("interior_holes_px", 0))
+            rec_verdict = "NEEDS_REVIEW"
+            conf = min(conf, 74.0)
+            out_meta["active_risk_flag"] = "checkerboard_light_edge_incursion"
+            out_meta["review_reason"] = f"checkerboard_light_edge_incursion (eroded={leak_px}px, holes={hole_px}px)"
+            if meta.get("cb_edge_guard_crop"):
+                out_meta["review_crops"] = [meta["cb_edge_guard_crop"]]
+            warn_msg = (
+                f"Checkerboard safety guard triggered: eroded {leak_px} px near light/metallic object edge "
+                f"(interior_holes={hole_px} px); routed to NEEDS_REVIEW with 3x crop"
+            )
+            warnings_list.append(warn_msg)
+            what_msg = warn_msg
 
         return ProcessorResult(
             processor_name=self.name,
             output_path=str(out_path),
-            what_changed=f"Removed studio background using {method_label} (RGBA verified, purity: {alpha_purity*100:.1f}%)",
+            what_changed=what_msg,
             confidence=conf,
-            recommended_verdict="GAME_READY" if has_alpha else "NEEDS_REVIEW",
+            warnings=warnings_list,
+            recommended_verdict=rec_verdict,
             metadata=out_meta,
         )

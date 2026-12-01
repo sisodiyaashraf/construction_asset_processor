@@ -131,6 +131,148 @@ def detect_checkerboard_background(img_bgr: np.ndarray) -> Tuple[bool, List[Tupl
     return len(hits) >= 2, hits, tones
 
 
+CHECKERBOARD_LIGHT_EDGE_GUARD_PX = 120
+CHECKERBOARD_INTERIOR_HOLE_GUARD_PX = 64
+
+
+def assess_checkerboard_edge_safety(
+    img_bgr: np.ndarray,
+    rgba: np.ndarray,
+    tones: Optional[List[Tuple[float, float]]] = None,
+) -> Dict[str, Any]:
+    """
+    Quantify interior alpha holes inside foreground and enclosed light/metallic object pixels
+    eroded near the removed checkerboard mask border.
+    """
+    h, w = img_bgr.shape[:2]
+    bgr = img_bgr[:, :, :3]
+    alpha = rgba[:, :, 3]
+    fg_fill = (alpha > 127).astype(np.uint8)
+
+    # 1. Check interior alpha holes >= 16px inside foreground (excluding border-touching background)
+    inv_fg = 1 - fg_fill
+    n_holes, _, hole_stats, _ = cv2.connectedComponentsWithStats(inv_fg, connectivity=8)
+    interior_holes_count = 0
+    interior_holes_px = 0
+    for i in range(1, n_holes):
+        hx, hy, hw, hh, area = [int(v) for v in hole_stats[i]]
+        if hx > 0 and hy > 0 and (hx + hw) < w and (hy + hh) < h and area >= 16:
+            interior_holes_count += 1
+            interior_holes_px += area
+
+    # 2. Check neutral light/metallic object pixels changed within <=3px of fg border
+    if tones:
+        t_high = float(np.median([max(t[0], t[1]) for t in tones]))
+    else:
+        t_high = 215.0
+    gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY).astype(np.float32)
+    sat = np.max(bgr, axis=2).astype(np.float32) - np.min(bgr, axis=2).astype(np.float32)
+
+    dil3 = cv2.dilate(fg_fill, np.ones((7, 7), np.uint8), iterations=1) > 0
+    near_fg_bg = (~(fg_fill > 0)) & dil3
+    near_light = near_fg_bg & (gray > max(t_high + 10.0, 215.0)) & (sat < 30.0)
+    near_border_light_changed_px = int(np.count_nonzero(near_light))
+
+    nb, lb, sb, _ = cv2.connectedComponentsWithStats(near_light.astype(np.uint8), connectivity=8)
+    enclosed_blobs: List[Dict[str, Any]] = []
+    enclosed_light_leak_px = 0
+    for i in range(1, nb):
+        area = int(sb[i, 4])
+        if area < 60:
+            continue
+        bx, by, bw, bh = int(sb[i, 0]), int(sb[i, 1]), int(sb[i, 2]), int(sb[i, 3])
+        x1, y1 = max(0, bx - 2), max(0, by - 2)
+        x2, y2 = min(w, bx + bw + 2), min(h, by + bh + 2)
+        sub_c = (lb[y1:y2, x1:x2] == i).astype(np.uint8)
+        perim = (cv2.dilate(sub_c, np.ones((3, 3), np.uint8)) - sub_c) > 0
+        fg_perim_frac = float(np.sum(perim & (fg_fill[y1:y2, x1:x2] > 0))) / max(1.0, float(np.sum(perim)))
+        if fg_perim_frac >= 0.55:
+            enclosed_light_leak_px += area
+            enclosed_blobs.append({
+                "x": bx, "y": by, "w": bw, "h": bh,
+                "area": area, "fg_perim_frac": round(fg_perim_frac, 3),
+            })
+
+    triggered = (
+        enclosed_light_leak_px >= CHECKERBOARD_LIGHT_EDGE_GUARD_PX
+        or interior_holes_px >= CHECKERBOARD_INTERIOR_HOLE_GUARD_PX
+    )
+    return {
+        "interior_holes_count": interior_holes_count,
+        "interior_holes_px": interior_holes_px,
+        "near_border_light_changed_px": near_border_light_changed_px,
+        "enclosed_light_leak_px": enclosed_light_leak_px,
+        "enclosed_blobs": sorted(enclosed_blobs, key=lambda b: b["area"], reverse=True),
+        "guard_threshold_px": CHECKERBOARD_LIGHT_EDGE_GUARD_PX,
+        "cb_edge_guard_triggered": bool(triggered),
+    }
+
+
+def save_checkerboard_edge_crop_3x(
+    img_bgr: np.ndarray,
+    rgba: np.ndarray,
+    crop_path: Path,
+    blobs: List[Dict[str, Any]],
+    t_low: float = 160.0,
+    t_high: float = 215.0,
+    title_prefix: str = "CB edge guard 3x",
+) -> Path:
+    """Save a 3x zoomed before | after(on dark) | border+leak crop for review/audit."""
+    h, w = img_bgr.shape[:2]
+    ws = 140
+    if blobs:
+        b0 = blobs[0]
+        cx = max(0, min(w - ws, b0["x"] + b0["w"] // 2 - ws // 2))
+        cy = max(0, min(h - ws, b0["y"] + b0["h"] // 2 - ws // 2))
+    else:
+        fg_fill = (rgba[:, :, 3] > 127).astype(np.uint8)
+        gray = cv2.cvtColor(img_bgr[:, :, :3], cv2.COLOR_BGR2GRAY)
+        fg_edge = (fg_fill > 0) & (cv2.erode(fg_fill, np.ones((9, 9), np.uint8)) == 0) & (gray > 140)
+        ys, xs = np.where(fg_edge)
+        if ys.size > 0:
+            mid = ys.size // 2
+            cx = max(0, min(w - ws, int(xs[mid]) - ws // 2))
+            cy = max(0, min(h - ws, int(ys[mid]) - ws // 2))
+        else:
+            cx, cy = max(0, w // 2 - ws // 2), max(0, h // 2 - ws // 2)
+
+    b_sub = img_bgr[cy : cy + ws, cx : cx + ws, :3]
+    a_sub = rgba[cy : cy + ws, cx : cx + ws]
+    af = a_sub[:, :, 3:4].astype(np.float32) / 255.0
+    comp = np.clip(a_sub[:, :, :3].astype(np.float32) * af + 30.0 * (1.0 - af), 0, 255).astype(np.uint8)
+    fg_sub = (a_sub[:, :, 3] > 127).astype(np.uint8)
+    edge_b = cv2.morphologyEx(fg_sub, cv2.MORPH_GRADIENT, np.ones((3, 3), np.uint8)) > 0
+    mov = b_sub.copy()
+    mov[edge_b] = (0, 255, 0)
+    # Highlight light/metallic eroded pixels inside blobs if present
+    for bl in blobs:
+        bx1 = max(0, bl["x"] - cx)
+        by1 = max(0, bl["y"] - cy)
+        bx2 = min(ws, bl["x"] + bl["w"] - cx)
+        by2 = min(ws, bl["y"] + bl["h"] - cy)
+        if bx2 > bx1 and by2 > by1:
+            fg_box = fg_sub[by1:by2, bx1:bx2] == 0
+            mov[by1:by2, bx1:bx2][fg_box] = (255, 0, 255)
+
+    panel = np.hstack([
+        cv2.resize(b_sub, (ws * 3, ws * 3), interpolation=cv2.INTER_NEAREST),
+        cv2.resize(comp, (ws * 3, ws * 3), interpolation=cv2.INTER_NEAREST),
+        cv2.resize(mov, (ws * 3, ws * 3), interpolation=cv2.INTER_NEAREST),
+    ])
+    cv2.putText(
+        panel,
+        f"{title_prefix} (tones={t_low:.0f},{t_high:.0f}) | green=fg edge magenta=eroded",
+        (10, 24),
+        cv2.FONT_HERSHEY_SIMPLEX,
+        0.52,
+        (0, 255, 255),
+        2,
+    )
+    crop_path.parent.mkdir(parents=True, exist_ok=True)
+    cv2.imwrite(str(crop_path), panel)
+    return crop_path
+
+
 def remove_checkerboard_rgba(img_bgr: np.ndarray, tones: Optional[List[Tuple[float, float]]] = None) -> Tuple[np.ndarray, np.ndarray]:
     """
     Strip border-connected neutral checkerboard background into true alpha=0 transparency while leaving
@@ -445,9 +587,25 @@ class TransparencyEngine:
             if not is_cb:
                 return False, {}, "No periodic checkerboard background detected"
             rgba, bg_mask = remove_checkerboard_rgba(img_bgr, tones)
+            safety = assess_checkerboard_edge_safety(img_bgr, rgba, tones)
             out_file.parent.mkdir(parents=True, exist_ok=True)
             cv2.imwrite(str(out_file), rgba)
             h, w = rgba.shape[:2]
+            guard_crop = ""
+            if safety["cb_edge_guard_triggered"]:
+                t_lo = float(np.median([t[0] for t in tones])) if tones else 160.0
+                t_hi = float(np.median([t[1] for t in tones])) if tones else 215.0
+                cpath = out_file.parent / "safety_crops" / f"{out_file.stem}_light_edge_3x.png"
+                save_checkerboard_edge_crop_3x(
+                    img_bgr,
+                    rgba,
+                    cpath,
+                    safety["enclosed_blobs"],
+                    t_low=t_lo,
+                    t_high=t_hi,
+                    title_prefix=f"Guard: {safety['enclosed_light_leak_px']}px light/metallic erosion",
+                )
+                guard_crop = str(cpath)
             return True, {
                 "processed_path": str(out_file),
                 "processed_width": w,
@@ -457,7 +615,13 @@ class TransparencyEngine:
                 "background_method": "checkerboard_flood_cv",
                 "checkerboard_hits": hits,
                 "checkerboard_removed_pct": round(float(np.mean(bg_mask) * 100.0), 2),
-                "bg_quality_status": "valid",
+                "interior_holes_count": safety["interior_holes_count"],
+                "interior_holes_px": safety["interior_holes_px"],
+                "near_border_light_changed_px": safety["near_border_light_changed_px"],
+                "enclosed_light_leak_px": safety["enclosed_light_leak_px"],
+                "cb_edge_guard_triggered": safety["cb_edge_guard_triggered"],
+                "cb_edge_guard_crop": guard_crop,
+                "bg_quality_status": "needs_review" if safety["cb_edge_guard_triggered"] else "valid",
                 "bg_processing_error": "",
             }, f"Removed fake checkerboard background ({float(np.mean(bg_mask)*100.0):.1f}% transparent)"
         except Exception as e:

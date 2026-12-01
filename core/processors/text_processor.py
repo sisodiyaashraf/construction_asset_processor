@@ -183,6 +183,70 @@ class TextProcessor(BaseProcessor):
                     cv2.imwrite(str(cpath), crop)
                     glyph_crops.append(str(cpath))
 
+        # Dedicated UI Category Policy (Pass 13): OCR text inside UI elements is logged, non-blocking, and NOT inpainted
+        if cat == "ui" and ocr_confirmed and cv_img is not None:
+            has_real_alpha = (
+                len(cv_img.shape) == 3
+                and cv_img.shape[2] == 4
+                and float(np.mean(cv_img[:, :, 3] < 127)) > 0.05
+            )
+            if has_real_alpha:
+                ui_fg = (cv_img[:, :, 3] > 127).astype(np.uint8)
+            else:
+                bgr_ui = cv_img[:, :, :3] if len(cv_img.shape) == 3 else cv2.cvtColor(cv_img, cv2.COLOR_GRAY2BGR)
+                b_samp = np.concatenate([
+                    bgr_ui[:6, :].reshape(-1, 3),
+                    bgr_ui[-6:, :].reshape(-1, 3),
+                    bgr_ui[:, :6].reshape(-1, 3),
+                    bgr_ui[:, -6:].reshape(-1, 3),
+                ], axis=0)
+                med_bg = np.median(b_samp, axis=0)
+                ui_fg = (np.linalg.norm(bgr_ui.astype(np.float32) - med_bg.astype(np.float32), axis=2) > 24.0).astype(np.uint8)
+
+            ui_inside = []
+            ui_outside = []
+            pad_ui = 14
+            for r in ocr_confirmed:
+                bx, by = int(r.get("box_x", 0)), int(r.get("box_y", 0))
+                bw, bh = int(r.get("box_w", 0)), int(r.get("box_h", 0))
+                x1, y1 = max(0, bx - pad_ui), max(0, by - pad_ui)
+                x2, y2 = min(w, bx + bw + pad_ui), min(h, by + bh + pad_ui)
+                ring = ui_fg[y1:y2, x1:x2].copy()
+                ring[by - y1 : by + bh - y1, bx - x1 : bx + bw - x1] = 0
+                ring_area = max(1, ring.size - bw * bh)
+                s_fg = float(ring.sum()) / float(ring_area)
+                if s_fg >= 0.60 or float(np.mean(ui_fg)) >= 0.90:
+                    ui_inside.append(r)
+                else:
+                    ui_outside.append(r)
+
+            ui_logged = [
+                {
+                    "text": r.get("raw_ocr_text") or r.get("recognized_text", ""),
+                    "confidence": round(float(r.get("confidence", 0.0)), 3),
+                    "box": [int(r.get("box_x", 0)), int(r.get("box_y", 0)), int(r.get("box_w", 0)), int(r.get("box_h", 0))],
+                }
+                for r in ui_inside
+            ]
+            if not ui_outside:
+                return ProcessorResult(
+                    processor_name=self.name,
+                    output_path=None,
+                    what_changed=f"UI policy: logged {len(ui_inside)} OCR text region(s) inside UI elements; non-blocking and preserved without inpainting",
+                    confidence=94.0,
+                    recommended_verdict="GAME_READY",
+                    metadata={
+                        "ocr_regions": len(ocr_confirmed),
+                        "is_ui_category": True,
+                        "ui_logged_text": ui_logged,
+                        "text_regions_count": 0,
+                        "glyph_only_count": len(glyph_only),
+                        "glyph_crops": glyph_crops,
+                    },
+                )
+            ocr_confirmed = ui_outside
+            is_protected = False
+
         # Check if suppressed candidate has OCR reading
         ocr_suppressed = [sc for sc in suppressed if sc.get("ocr_verified", False)]
 
