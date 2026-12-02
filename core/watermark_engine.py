@@ -19,7 +19,7 @@ import numpy as np
 
 logger = logging.getLogger("AssetProcessor.WatermarkEngine")
 
-ENGINE_VERSION = "3.5.0"
+ENGINE_VERSION = "3.6.0"
 
 # Calibrated from Pass 9-13 measured distributions (excluding ALL Seed 11 & Seed 23 fresh-set images):
 # - Full corner ROI scan (Pass 9, N=200 non-BR corners):
@@ -33,6 +33,14 @@ SPARKLE_NCC_THRESHOLD_CANONICAL = 0.25
 SPARKLE_NCC_THRESHOLD_BOTTOM = 0.58  # General BR masked threshold (> max masked structured neg 0.5700)
 SPARKLE_NCC_THRESHOLD_TOP = 0.55     # TL/TR/BL unmasked threshold (> max unmasked structured neg 0.4212)
 SPARKLE_NCC_THRESHOLD_NON_BR = 0.55
+
+# Star-shape 4-point symmetry & star-vs-notch gate for faint hits < 0.35 (Pass 15: rejects welding sparks #96 at 0.2718, keeps faint #3 at 0.3089)
+LOW_SCORE_GATE_CEILING = 0.35
+LOW_SCORE_MIN_COS4 = 0.12
+LOW_SCORE_MIN_SYM4_FRAC = 0.08
+LOW_SCORE_MIN_HP_C90 = 0.22
+LOW_SCORE_MIN_HP_SN = 35.0
+LOW_SCORE_MIN_DL_ALL = 45.0
 
 CANONICAL_TEMPLATE_PATH = Path(__file__).resolve().parent / "assets" / "gemini_sparkle_template.png"
 CANONICAL_ALPHA_PATH = Path(__file__).resolve().parent / "assets" / "gemini_sparkle_alpha.npy"
@@ -225,18 +233,37 @@ class WatermarkDetectionEngine:
             ex1, ey1 = max(0, x1 - pad), max(0, y1 - pad)
             ex2, ey2 = min(iw, x2 + pad), min(ih, y2 + pad)
             eg = cv2.cvtColor(img_bgr[ey1:ey2, ex1:ex2, :3], cv2.COLOR_BGR2GRAY).astype(np.float32) if len(img_bgr.shape) >= 3 else img_bgr[ey1:ey2, ex1:ex2].astype(np.float32)
-            best_u_align = -2.0
+
+            def _align_corr(patch_g: np.ndarray) -> float:
+                v_m = patch_g < 248.0
+                v_frac = float(np.mean(v_m))
+                if v_frac < 0.08:
+                    return -2.0
+                if v_frac >= 0.95:
+                    return float(cv2.matchTemplate(patch_g, t_r, cv2.TM_CCOEFF_NORMED)[0, 0]) if float(np.std(patch_g)) > 1e-4 else -2.0
+                gv = patch_g[v_m]
+                tv = t_r[v_m]
+                if float(np.std(gv)) < 1e-4 or float(np.std(tv)) < 1e-4:
+                    return -2.0
+                g0 = gv - float(np.mean(gv))
+                t0 = tv - float(np.mean(tv))
+                return float(np.sum(g0 * t0) / (np.linalg.norm(g0) * np.linalg.norm(t0) + 1e-8))
+
+            zero_sx, zero_sy = (x1 - ex1), (y1 - ey1)
+            zero_u = _align_corr(eg[zero_sy : zero_sy + rh, zero_sx : zero_sx + rw])
+            best_u_align = zero_u
+            cand_dx, cand_dy = 0, 0
             for dy in range(-2, 3):
                 for dx in range(-2, 3):
-                    sx, sy = (x1 - ex1) + dx, (y1 - ey1) + dy
+                    sx, sy = zero_sx + dx, zero_sy + dy
                     if sx < 0 or sy < 0 or sx + rw > eg.shape[1] or sy + rh > eg.shape[0]:
                         continue
                     sub_g = eg[sy : sy + rh, sx : sx + rw]
-                    if float(np.std(sub_g)) < 1e-4:
-                        continue
-                    u = float(cv2.matchTemplate(sub_g, t_r, cv2.TM_CCOEFF_NORMED)[0, 0])
+                    u = _align_corr(sub_g)
                     if u > best_u_align:
-                        best_u_align, best_dx, best_dy = u, dx, dy
+                        best_u_align, cand_dx, cand_dy = u, dx, dy
+            if (cand_dx != 0 or cand_dy != 0) and (best_u_align > zero_u + 0.015):
+                best_dx, best_dy = cand_dx, cand_dy
             x1 = max(0, min(iw - rw, x1 + best_dx))
             y1 = max(0, min(ih - rh, y1 + best_dy))
             x2, y2 = x1 + rw, y1 + rh
@@ -437,6 +464,60 @@ class WatermarkDetectionEngine:
             "inverse_star_m_post": round(inv_m_post, 4),
         }
 
+    def compute_star_shape_metrics(self, patch_bgr: np.ndarray) -> Dict[str, float]:
+        """
+        Measure background-invariant 4-point star symmetry and star-vs-notch contrast:
+        - Removes smooth local background (GaussianBlur sigma ~ 0.14*w) so step edges (e.g. #3 horizon) do not bias rotation.
+        - Returns dL_all, hp_sn, hp_c90, cos4 (cos(4*theta) harmonic alignment), and sym4_frac (4-fold purity vs m=1..3).
+        """
+        if patch_bgr is None or patch_bgr.size == 0:
+            return {"dL_all": 0.0, "hp_sn": 0.0, "hp_c90": 0.0, "cos4": 0.0, "sym4_frac": 0.0}
+        g = cv2.cvtColor(patch_bgr[:, :, :3], cv2.COLOR_BGR2GRAY).astype(np.float32) if len(patch_bgr.shape) >= 3 else patch_bgr.astype(np.float32)
+        ph, pw = g.shape
+        t_r = cv2.resize(self._sparkle_tpl, (pw, ph), interpolation=cv2.INTER_AREA).astype(np.float32)
+        yy, xx = np.mgrid[0:ph, 0:pw]
+        cy, cx = (ph - 1) / 2.0, (pw - 1) / 2.0
+        dx = (xx - cx) / max(1.0, pw * 0.5)
+        dy = (yy - cy) / max(1.0, ph * 0.5)
+        rr = np.hypot(dx, dy)
+        theta = np.arctan2(dy, dx)
+
+        on_axis = (np.abs(dx) < 0.16) | (np.abs(dy) < 0.16)
+        notch_mask = (~on_axis) & (t_r < 0.08) & (rr >= 0.20) & (rr <= 0.78)
+        star_core = t_r > 0.50
+
+        bg_smooth = cv2.GaussianBlur(g, (0, 0), sigmaX=max(5.0, pw * 0.14))
+        hp = g - bg_smooth
+        dL_all = float(np.mean(g[star_core]) - np.mean(g[notch_mask])) if np.any(notch_mask) and np.any(star_core) else 0.0
+        hp_sn = float(np.mean(hp[star_core]) - np.mean(hp[notch_mask])) if np.any(notch_mask) and np.any(star_core) else 0.0
+
+        ann = (rr >= 0.08) & (rr <= 0.88)
+        h0 = hp - float(np.mean(hp[ann]))
+        n0 = float(np.linalg.norm(h0[ann])) + 1e-6
+        h90 = cv2.rotate(hp, cv2.ROTATE_90_CLOCKWISE)
+        h90 = h90 - float(np.mean(h90[ann]))
+        hp_c90 = float(np.sum(h0[ann] * h90[ann]) / (n0 * (float(np.linalg.norm(h90[ann])) + 1e-6)))
+
+        f_ann = (rr >= 0.15) & (rr <= 0.85)
+        hf = hp[f_ann] - float(np.mean(hp[f_ann]))
+        basis4 = np.cos(4.0 * theta[f_ann])
+        cos4 = float(np.sum(hf * basis4) / (np.linalg.norm(hf) * np.linalg.norm(basis4) + 1e-6))
+
+        b1 = np.cos(theta[f_ann]) + 1j * np.sin(theta[f_ann])
+        b2 = np.cos(2 * theta[f_ann]) + 1j * np.sin(2 * theta[f_ann])
+        b3 = np.cos(3 * theta[f_ann]) + 1j * np.sin(3 * theta[f_ann])
+        c4_pwr = max(0.0, float(np.sum(hf * basis4))) ** 2
+        asym_pwr = float(abs(np.sum(hf * b1)) ** 2 + abs(np.sum(hf * b2)) ** 2 + abs(np.sum(hf * b3)) ** 2)
+        sym4_frac = c4_pwr / max(1e-6, c4_pwr + asym_pwr)
+
+        return {
+            "dL_all": round(dL_all, 2),
+            "hp_sn": round(hp_sn, 2),
+            "hp_c90": round(hp_c90, 3),
+            "cos4": round(cos4, 3),
+            "sym4_frac": round(sym4_frac, 3),
+        }
+
     def evaluate_patch_gates(
         self, patch_bgr: np.ndarray, corner_name: str, canonical_br: bool = False
     ) -> Tuple[bool, float, Dict[str, Any]]:
@@ -607,6 +688,27 @@ class WatermarkDetectionEngine:
 
         if canon_chosen is not None:
             cgx, cgy, sc_c, diag_c = canon_chosen
+            star_m = self.compute_star_shape_metrics(img_bgr[cgy : cgy + th0, cgx : cgx + tw0])
+            diag_c["star_shape"] = star_m
+            should_remove = True
+            gate_failed_low_sym = False
+            det_reason = f"Canonical BR position prior NCC={sc_c:.4f} >= {SPARKLE_NCC_THRESHOLD_CANONICAL:.2f}"
+            if sc_c < LOW_SCORE_GATE_CEILING:
+                sym_ok = (
+                    star_m["cos4"] >= LOW_SCORE_MIN_COS4
+                    and star_m["sym4_frac"] >= LOW_SCORE_MIN_SYM4_FRAC
+                    and star_m["hp_c90"] >= LOW_SCORE_MIN_HP_C90
+                    and star_m["hp_sn"] >= LOW_SCORE_MIN_HP_SN
+                    and star_m["dL_all"] >= LOW_SCORE_MIN_DL_ALL
+                )
+                if not sym_ok:
+                    should_remove = False
+                    gate_failed_low_sym = True
+                    diag_c["gate_route"] = "unverified_low_sym"
+                    det_reason = (
+                        f"Low-score ({sc_c:.4f} < {LOW_SCORE_GATE_CEILING:.2f}) failed star-symmetry gate "
+                        f"(cos4={star_m['cos4']:.3f}, sym4={star_m['sym4_frac']:.3f}, hp_c90={star_m['hp_c90']:.3f}, hp_sn={star_m['hp_sn']:.1f}); queued without removal"
+                    )
             corner_max_scores["Bottom-Right"] = round(float(sc_c), 4)
             raw_hits.append({
                 "x": cgx,
@@ -615,13 +717,15 @@ class WatermarkDetectionEngine:
                 "height": th0,
                 "corner": "Bottom-Right",
                 "is_sparkle": True,
+                "should_remove": should_remove,
+                "low_score_sym_gate_failed": gate_failed_low_sym,
                 "position_prior": "canonical_br",
                 "ncc_score": round(float(sc_c), 4),
                 "candidate_type": "Gemini Sparkle Mark",
                 "candidate_text": "[Sparkle Logo]",
                 "candidate_score": round(float(sc_c), 4),
                 "detection_method": "gemini_sparkle_canonical_br",
-                "detection_reason": f"Canonical BR position prior NCC={sc_c:.4f} >= {SPARKLE_NCC_THRESHOLD_CANONICAL:.2f}",
+                "detection_reason": det_reason,
                 "review_status": "unverified",
                 "structure_diag": diag_c,
             })

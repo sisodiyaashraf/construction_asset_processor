@@ -455,19 +455,28 @@ class TransparencyEngine:
             # 1. Evaluate background uniformity and sample borders
             border_std, mean_bg_bgr = analyze_border_consistency(img_bgr)
 
-            # 2. GrabCut Segmentation
-            mask = np.zeros((orig_h, orig_w), np.uint8)
-            bgd_model = np.zeros((1, 65), np.float64)
-            fgd_model = np.zeros((1, 65), np.float64)
-
-            # Define foreground bounding rectangle (leaving small border margin)
-            margin_x = max(4, int(orig_w * 0.02))
-            margin_y = max(4, int(orig_h * 0.02))
-            rect = (margin_x, margin_y, orig_w - 2 * margin_x, orig_h - 2 * margin_y)
-
+            # 2. GrabCut Segmentation (run GMM GrabCut on <=512px proxy for speed, refine at full resolution)
+            max_dim = max(orig_h, orig_w)
             iterations = 4 if quality_level == "high" else 2
             cv2.setRNGSeed(42)
-            cv2.grabCut(img_bgr, mask, rect, bgd_model, fgd_model, iterations, cv2.GC_INIT_WITH_RECT)
+            bgd_model = np.zeros((1, 65), np.float64)
+            fgd_model = np.zeros((1, 65), np.float64)
+            if max_dim > 512:
+                sc_gc = 512.0 / float(max_dim)
+                gw, gh = max(32, int(round(orig_w * sc_gc))), max(32, int(round(orig_h * sc_gc)))
+                img_small = cv2.resize(img_bgr, (gw, gh), interpolation=cv2.INTER_AREA)
+                mask_small = np.zeros((gh, gw), np.uint8)
+                mx_s = max(2, int(gw * 0.02))
+                my_s = max(2, int(gh * 0.02))
+                rect_s = (mx_s, my_s, max(4, gw - 2 * mx_s), max(4, gh - 2 * my_s))
+                cv2.grabCut(img_small, mask_small, rect_s, bgd_model, fgd_model, iterations, cv2.GC_INIT_WITH_RECT)
+                mask = cv2.resize(mask_small, (orig_w, orig_h), interpolation=cv2.INTER_NEAREST)
+            else:
+                mask = np.zeros((orig_h, orig_w), np.uint8)
+                margin_x = max(4, int(orig_w * 0.02))
+                margin_y = max(4, int(orig_h * 0.02))
+                rect = (margin_x, margin_y, orig_w - 2 * margin_x, orig_h - 2 * margin_y)
+                cv2.grabCut(img_bgr, mask, rect, bgd_model, fgd_model, iterations, cv2.GC_INIT_WITH_RECT)
 
             # 3. Refine with color distance from border background
             diff_from_bg = np.linalg.norm(img_bgr.astype(np.float32) - mean_bg_bgr, axis=2)
@@ -488,10 +497,10 @@ class TransparencyEngine:
             img_rgb = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2RGB)
             rgba = np.dstack([img_rgb, alpha_channel])
 
-            # 6. Save as PNG preserving full dimensions
+            # 6. Save as PNG preserving full dimensions (compress_level=1 saves ~8-14s per asset vs optimize=True, bit-exact pixels)
             out_file.parent.mkdir(parents=True, exist_ok=True)
             out_pil = Image.fromarray(rgba)
-            out_pil.save(out_file, format="PNG", optimize=True)
+            out_pil.save(out_file, format="PNG", compress_level=1)
 
             # 7. Quality Metrics
             file_size = out_file.stat().st_size

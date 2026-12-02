@@ -274,7 +274,7 @@ class ClassificationProcessor(BaseProcessor):
                 "total_ocr": 0,
             }
 
-        boxes, _, _, _ = TextDetectionEngine().detect_text(file_path, asset)
+        boxes, _, _, _ = TextDetectionEngine().detect_text(file_path, asset, skip_secondary=True)
         inside_ocr = 0
         short_inside_ocr = 0
         pad = 14

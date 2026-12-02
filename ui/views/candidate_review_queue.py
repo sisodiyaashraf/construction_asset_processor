@@ -154,10 +154,25 @@ class CandidateReviewQueueWidget(QWidget):
         self.btn_load_scene_text.clicked.connect(self.load_scene_text_flags)
         hdr_row.addWidget(self.btn_load_scene_text)
 
-        self.btn_load_children = QPushButton("Load Non-Ready Child Tiles")
+        self.btn_load_children = QPushButton("Load Blocking Children")
         self.btn_load_children.setStyleSheet("background-color: #2563eb; color: white; padding: 6px 10px; border-radius: 4px; font-size: 11px;")
         self.btn_load_children.clicked.connect(self.load_non_ready_children)
         hdr_row.addWidget(self.btn_load_children)
+
+        self.btn_load_stratified = QPushButton("Load Stratified Children")
+        self.btn_load_stratified.setStyleSheet("background-color: #4f46e5; color: white; padding: 6px 10px; border-radius: 4px; font-size: 11px;")
+        self.btn_load_stratified.clicked.connect(self.load_stratified_children)
+        hdr_row.addWidget(self.btn_load_stratified)
+
+        self.btn_load_artifacts = QPushButton("Load Leftover Artifacts")
+        self.btn_load_artifacts.setStyleSheet("background-color: #dc2626; color: white; padding: 6px 10px; border-radius: 4px; font-size: 11px;")
+        self.btn_load_artifacts.clicked.connect(self.load_leftover_artifacts)
+        hdr_row.addWidget(self.btn_load_artifacts)
+
+        self.btn_load_quickscan = QPushButton("Load Quick-Scan Sheets")
+        self.btn_load_quickscan.setStyleSheet("background-color: #059669; color: white; padding: 6px 10px; border-radius: 4px; font-size: 11px;")
+        self.btn_load_quickscan.clicked.connect(self.load_advisory_quickscan)
+        hdr_row.addWidget(self.btn_load_quickscan)
 
         self.btn_load_all = QPushButton("Load Candidate Flags")
         self.btn_load_all.setStyleSheet("background-color: #374151; color: white; padding: 6px 10px; border-radius: 4px; font-size: 11px;")
@@ -390,8 +405,130 @@ class CandidateReviewQueueWidget(QWidget):
         self.load_candidates(tiles)
 
     def load_small_items(self):
-        """Load the 'small_items' child cutout review group."""
-        self.load_non_ready_children(group_filter="small_items")
+        """Load the 'small_items' advisory child cutout review group."""
+        import json
+        tiles = []
+        with db.get_connection() as conn:
+            rows = conn.execute("""
+                SELECT id, parent_asset_id, filename, current_path, original_path,
+                       width, height, filter_verdict, pipeline_confidence, metadata_json
+                FROM assets
+                WHERE parent_asset_id IS NOT NULL
+                ORDER BY parent_asset_id ASC, id ASC
+            """).fetchall()
+            for r in rows:
+                meta = {}
+                if r["metadata_json"]:
+                    try:
+                        meta = json.loads(r["metadata_json"])
+                    except Exception:
+                        meta = {}
+                if meta.get("small_item") or meta.get("review_group") == "small_items" or "small_items" in (meta.get("advisory_flags") or []):
+                    tiles.append({
+                        "asset_id": r["id"],
+                        "parent_asset_id": r["parent_asset_id"],
+                        "candidate_type": "child_small_items",
+                        "review_group": "small_items",
+                        "advisory": True,
+                        "filename": r["filename"],
+                        "crop_path": r["current_path"] or r["original_path"],
+                        "box_x": 0, "box_y": 0, "box_w": r["width"], "box_h": r["height"],
+                        "score": f"advisory: small_item ({r['pipeline_confidence'] or 0:.1f}%)",
+                    })
+        self.status_lbl.setText(f"Loaded {len(tiles)} advisory small-item quick-scan tile(s).")
+        self.status_lbl.setStyleSheet("color: #34d399;")
+        self.history.clear()
+        self.load_candidates(tiles)
+
+    def load_leftover_artifacts(self):
+        """Load blocking leftover-artifact child cutout tiles."""
+        self.load_non_ready_children(group_filter="leftover_artifact")
+
+    def load_stratified_children(self):
+        """Load the stratified 5-band child calibration tiles (manifest JSON if present, else live DB sample)."""
+        import json
+        manifest_p = Path("reports") / "validation" / "pass15_audits" / "stratified_child_tiles.json"
+        tiles = []
+        if manifest_p.exists():
+            try:
+                tiles = json.loads(manifest_p.read_text(encoding="utf-8"))
+            except Exception:
+                tiles = []
+        if not tiles:
+            with db.get_connection() as conn:
+                rows = conn.execute("""
+                    SELECT id, parent_asset_id, filename, current_path, original_path,
+                           width, height, pipeline_confidence
+                    FROM assets
+                    WHERE parent_asset_id IS NOT NULL
+                    ORDER BY id ASC
+                """).fetchall()
+            for r in rows[:60]:
+                tiles.append({
+                    "asset_id": r["id"],
+                    "parent_asset_id": r["parent_asset_id"],
+                    "candidate_type": "child_cutout_tile",
+                    "filename": r["filename"],
+                    "crop_path": r["current_path"] or r["original_path"],
+                    "box_x": 0, "box_y": 0, "box_w": r["width"], "box_h": r["height"],
+                    "score": f"conf={r['pipeline_confidence'] or 0:.2f}%",
+                })
+        self.status_lbl.setText(f"Loaded {len(tiles)} stratified child calibration tile(s).")
+        self.status_lbl.setStyleSheet("color: #818cf8;")
+        self.history.clear()
+        self.load_candidates(tiles)
+
+    def load_advisory_quickscan(self):
+        """Load advisory child tiles (small_items + advisory: low confidence >=70%) and quick-scan sheet summaries."""
+        import json
+        tiles = []
+        audit_dir = Path("reports") / "validation" / "pass15_audits"
+        for sheet_name, label in [
+            ("small_items_dev55_108_quickscan.png", "Quick-Scan Sheet: Small Items"),
+            ("advisory_low_conf_quickscan.png", "Quick-Scan Sheet: Advisory Low Confidence (>=70%)"),
+        ]:
+            sp = audit_dir / sheet_name
+            if sp.exists():
+                tiles.append({
+                    "asset_id": 0,
+                    "candidate_type": "quick_scan_sheet",
+                    "filename": sheet_name,
+                    "crop_path": str(sp),
+                    "box_x": 0, "box_y": 0, "box_w": 0, "box_h": 0,
+                    "score": label,
+                })
+        with db.get_connection() as conn:
+            rows = conn.execute("""
+                SELECT id, parent_asset_id, filename, current_path, original_path,
+                       width, height, filter_verdict, pipeline_confidence, metadata_json
+                FROM assets
+                WHERE parent_asset_id IS NOT NULL
+                  AND COALESCE(filter_verdict, 'GAME_READY') = 'GAME_READY'
+                ORDER BY parent_asset_id ASC, id ASC
+            """).fetchall()
+            for r in rows:
+                meta = {}
+                if r["metadata_json"]:
+                    try:
+                        meta = json.loads(r["metadata_json"])
+                    except Exception:
+                        meta = {}
+                adv = meta.get("advisory_flags") or []
+                if adv:
+                    tiles.append({
+                        "asset_id": r["id"],
+                        "parent_asset_id": r["parent_asset_id"],
+                        "candidate_type": f"advisory_{'_'.join(adv)}",
+                        "advisory": True,
+                        "filename": r["filename"],
+                        "crop_path": r["current_path"] or r["original_path"],
+                        "box_x": 0, "box_y": 0, "box_w": r["width"], "box_h": r["height"],
+                        "score": f"advisory: {', '.join(adv)} ({r['pipeline_confidence'] or 0:.1f}%)",
+                    })
+        self.status_lbl.setText(f"Loaded {len(tiles)} advisory quick-scan item(s)/sheet(s).")
+        self.status_lbl.setStyleSheet("color: #34d399;")
+        self.history.clear()
+        self.load_candidates(tiles)
 
     def load_unverified_sparkles(self):
         """Populate tile review queue with unverified sparkle sweep candidates (human-labeled only on clicks)."""

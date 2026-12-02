@@ -726,9 +726,9 @@ class CollectionSplitterEngine:
 
             # Save extracted image preserving transparency if present
             if cropped.mode in ("RGBA", "LA") or (cropped.mode == "P" and "transparency" in cropped.info):
-                cropped.save(dest_file, format="PNG", optimize=True)
+                cropped.save(dest_file, format="PNG", compress_level=1)
             elif dest_file.suffix.lower() == ".png":
-                cropped.save(dest_file, format="PNG", optimize=True)
+                cropped.save(dest_file, format="PNG", compress_level=1)
             elif dest_file.suffix.lower() == ".webp":
                 cropped.save(dest_file, format="WEBP", lossless=True)
             else:

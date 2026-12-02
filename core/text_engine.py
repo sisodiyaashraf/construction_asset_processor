@@ -105,6 +105,11 @@ def check_ocr_plausibility(
     return True, "plausible"
 
 
+_SHARED_RAPID_READER = None
+_SHARED_OCR_CACHE: Optional[Dict[str, Any]] = None
+_SHARED_OCR_CACHE_SIG: Optional[Tuple[bool, int, int]] = None
+
+
 class RapidOCRAdapter:
     """
     Adapter for RapidOCR neural text recognition (ONNX-powered).
@@ -118,6 +123,10 @@ class RapidOCRAdapter:
         self._init_error = None
 
     def check_availability(self) -> Tuple[bool, str]:
+        if _SHARED_RAPID_READER is not None:
+            self._is_importable = True
+            self._import_checked = True
+            return True, "RapidOCR library is installed and ready."
         if self._import_checked:
             if self._is_importable:
                 return True, "RapidOCR library is installed and ready."
@@ -138,6 +147,10 @@ class RapidOCRAdapter:
             return False, self._init_error
 
     def get_reader(self):
+        global _SHARED_RAPID_READER
+        if _SHARED_RAPID_READER is not None:
+            self._reader = _SHARED_RAPID_READER
+            return self._reader
         if not self._is_importable:
             avail, _ = self.check_availability()
             if not avail:
@@ -145,7 +158,8 @@ class RapidOCRAdapter:
         if self._reader is None:
             try:
                 from rapidocr_onnxruntime import RapidOCR
-                self._reader = RapidOCR()
+                _SHARED_RAPID_READER = RapidOCR()
+                self._reader = _SHARED_RAPID_READER
             except Exception as e:
                 logger.warning("Failed to initialize RapidOCR reader: %s", e)
                 return None
@@ -409,17 +423,49 @@ class TextDetectionEngine:
         self._ocr_cache = self._load_ocr_cache()
 
     def _load_ocr_cache(self) -> Dict[str, Any]:
+        global _SHARED_OCR_CACHE, _SHARED_OCR_CACHE_SIG
         if self._cache_path.exists():
+            st = self._cache_path.stat()
+            sig = (True, int(st.st_mtime_ns), int(st.st_size))
+            if _SHARED_OCR_CACHE is not None and _SHARED_OCR_CACHE_SIG == sig:
+                return _SHARED_OCR_CACHE
             try:
-                return json.loads(self._cache_path.read_text(encoding="utf-8"))
+                data = json.loads(self._cache_path.read_text(encoding="utf-8"))
+                if isinstance(data, dict):
+                    _SHARED_OCR_CACHE = data
+                    _SHARED_OCR_CACHE_SIG = sig
+                    return _SHARED_OCR_CACHE
             except Exception:
-                return {}
-        return {}
+                pass
+        _SHARED_OCR_CACHE = {}
+        _SHARED_OCR_CACHE_SIG = (False, 0, 0)
+        return _SHARED_OCR_CACHE
 
     def _save_ocr_cache(self):
+        global _SHARED_OCR_CACHE, _SHARED_OCR_CACHE_SIG
         try:
             self._cache_path.parent.mkdir(parents=True, exist_ok=True)
-            self._cache_path.write_text(json.dumps(self._ocr_cache), encoding="utf-8")
+            payload = json.dumps(self._ocr_cache)
+            tmp_path = self._cache_path.with_suffix(".tmp")
+            with open(tmp_path, "w", encoding="utf-8") as f:
+                f.write(payload)
+            for attempt in range(4):
+                try:
+                    os.replace(str(tmp_path), str(self._cache_path))
+                    break
+                except OSError:
+                    if attempt == 3:
+                        with open(self._cache_path, "w", encoding="utf-8") as f:
+                            f.write(payload)
+                        try:
+                            tmp_path.unlink(missing_ok=True)
+                        except Exception:
+                            pass
+                    else:
+                        time.sleep(0.03)
+            st = self._cache_path.stat()
+            _SHARED_OCR_CACHE = self._ocr_cache
+            _SHARED_OCR_CACHE_SIG = (True, int(st.st_mtime_ns), int(st.st_size))
         except Exception as e:
             logger.warning("Failed to persist OCR cache: %s", e)
 
@@ -447,7 +493,7 @@ class TextDetectionEngine:
             "glyph_geometry_active": True,
         }
 
-    def detect_text(self, image_input: Any, asset_meta: Optional[Dict[str, Any]] = None) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]], str, str]:
+    def detect_text(self, image_input: Any, asset_meta: Optional[Dict[str, Any]] = None, skip_secondary: bool = False) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]], str, str]:
         """
         Main interface to detect candidate text regions and structural suppressed candidates.
         Returns: (candidate_regions, suppressed_candidates, model_name, model_version)
@@ -529,6 +575,9 @@ class TextDetectionEngine:
                             "is_glyph_only": not plausible,
                             "plausibility_reason": p_reason,
                         })
+
+        if skip_secondary:
+            return list(ocr_regions), [], active_model, active_version
 
         # 2. Secondary Neural OCR Fallback: EasyOCR (if RapidOCR produced no results)
         if not ocr_regions:

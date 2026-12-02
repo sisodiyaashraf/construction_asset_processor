@@ -131,7 +131,16 @@ class WatermarkProcessor(BaseProcessor):
         gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
 
         # Evaluate which candidates qualify for inpainting
-        to_inpaint = list(sparkle_cands)  # Verified sparkles qualify in ANY category
+        to_inpaint = []
+        queued_unverified_low_sym = []
+        for c in sparkle_cands:
+            if c.get("should_remove", True):
+                to_inpaint.append(c)
+            else:
+                c["removal_method"] = "flagged_not_removed_low_sym"
+                c["score_after"] = float(c.get("ncc_score") or 0.0)
+                c["reduction_pct"] = 0.0
+                queued_unverified_low_sym.append(c)
         non_qualifying_generic = []
         for c in generic_cands:
             if is_protected:
@@ -145,6 +154,45 @@ class WatermarkProcessor(BaseProcessor):
                 to_inpaint.append(c)
             else:
                 non_qualifying_generic.append(c)
+
+        if not to_inpaint and queued_unverified_low_sym:
+            # Flag & queue to ground_truth without modifying the image (Pass 15 Req 5b)
+            crop_dir = Path("reports") / "validation"
+            crop_dir.mkdir(parents=True, exist_ok=True)
+            stem = Path(filename).stem
+            for qi, qc in enumerate(queued_unverified_low_sym, start=1):
+                qbx, qby, qbw, qbh = int(qc["x"]), int(qc["y"]), int(qc["width"]), int(qc["height"])
+                pad = 20
+                qx1, qy1 = max(0, qbx - pad), max(0, qby - pad)
+                qx2, qy2 = min(w, qbx + qbw + pad), min(h, qby + qbh + pad)
+                qcrop = bgr[qy1:qy2, qx1:qx2].copy()
+                cv2.rectangle(qcrop, (qbx - qx1, qby - qy1), (qbx - qx1 + qbw, qby - qy1 + qbh), (0, 165, 255), 2)
+                cp = crop_dir / f"{stem}_wm_candidate_{qi}.png"
+                cv2.imwrite(str(cp), qcrop)
+                db.record_candidate_review(
+                    asset_id=asset_id,
+                    candidate_type="Gemini Sparkle Mark",
+                    crop_path=str(cp),
+                    user_label="pending",
+                    box=(qbx, qby, qbw, qbh),
+                    notes=qc.get("detection_reason", "low_score_sym_gate_failed"),
+                    labeled_by="system",
+                    source="watermark_low_sym_gate",
+                )
+            return ProcessorResult(
+                processor_name=self.name,
+                output_path=None,
+                what_changed=f"Low-score sparkle candidate ({len(queued_unverified_low_sym)}) failed star-symmetry gate; flagged & queued without removal",
+                confidence=74.0,
+                warnings=[qc.get("detection_reason", "Low-score sparkle failed star-symmetry gate") for qc in queued_unverified_low_sym],
+                recommended_verdict="NEEDS_REVIEW",
+                metadata={
+                    "candidates": queued_unverified_low_sym,
+                    "queued_unverified_low_sym": len(queued_unverified_low_sym),
+                    "active_risk_flag": "watermark_unverified_low_sym",
+                    **meta,
+                },
+            )
 
         if not to_inpaint:
             return ProcessorResult(
