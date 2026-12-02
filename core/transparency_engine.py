@@ -294,8 +294,8 @@ def remove_checkerboard_rgba(img_bgr: np.ndarray, tones: Optional[List[Tuple[flo
         t_high = float(np.percentile(neu_b, 80))
     else:
         t_low, t_high = 180.0, 235.0
-    lo_b = min(t_low, t_high) - 22.0
-    hi_b = max(t_low, t_high) + 22.0
+    lo_b = min(t_low, t_high) - 18.0
+    hi_b = max(t_low, t_high) + 14.0
 
     cand_bg = ((sat < 26.0) & (gray >= lo_b) & (gray <= hi_b)).astype(np.uint8)
     _, labels, _, _ = cv2.connectedComponentsWithStats(cand_bg, connectivity=4)

@@ -12,7 +12,13 @@ import cv2
 import numpy as np
 from app.config import OUTPUT_DIR
 from core.processors.base import BaseProcessor, ProcessorResult, get_current_input, resolve_non_destructive_path
-from core.watermark_engine import WatermarkDetectionEngine
+from core.watermark_engine import (
+    WatermarkDetectionEngine,
+    MAX_INVERSE_STAR_UNMASKED_NCC,
+    MAX_INVERSE_STAR_MASKED_NCC,
+    MIN_SIGNED_POST_UNMASKED_NCC,
+    MIN_SIGNED_POST_MASKED_NCC,
+)
 
 
 class WatermarkProcessor(BaseProcessor):
@@ -204,21 +210,48 @@ class WatermarkProcessor(BaseProcessor):
                     working_bgr, bx, by, bw, bh, run_ring_cleanup=True
                 )
                 if did_rev:
-                    s_rev = self.detector.score_sparkle_box(rev_img, bx, by, bw, bh, cname)
-                    red_rev = (sc_before - max(0.0, s_rev)) / max(1e-6, sc_before) if sc_before > 0 else 1.0
+                    ax, ay, aw, ah = trace_info.get("aligned_box", (bx, by, bw, bh))
+                    signed_sc = self.detector.compute_signed_sparkle_scores(working_bgr, rev_img, ax, ay, aw, ah)
+                    s_rev = signed_sc["signed_m_post"] if cname == "Bottom-Right" else signed_sc["signed_u_post"]
+                    inv_u_post = signed_sc["inverse_star_u_post"]
+                    inv_m_post = signed_sc["inverse_star_m_post"]
+                    u_post = signed_sc["signed_u_post"]
+                    m_post = signed_sc["signed_m_post"]
+                    red_rev = (sc_before - s_rev) / max(1e-6, sc_before) if sc_before > 0 else 1.0
                     allowed_full = trace_info.get("allowed_mask_full")
                     if allowed_full is None:
                         allowed_full = self.detector.get_sparkle_inpaint_mask((h, w), bx, by, bw, bh, dilate_px=cfg["mask_dilation"]) > 0
                     out_diff_rev = int(np.max(np.abs(rev_img.astype(np.int16) - working_bgr.astype(np.int16))[~allowed_full])) if np.any(~allowed_full) else 0
+                    inv_star_tripped = (
+                        inv_u_post > MAX_INVERSE_STAR_UNMASKED_NCC
+                        or inv_m_post > MAX_INVERSE_STAR_MASKED_NCC
+                        or u_post < MIN_SIGNED_POST_UNMASKED_NCC
+                        or m_post < MIN_SIGNED_POST_MASKED_NCC
+                    )
+                    if inv_star_tripped:
+                        c["score_after"] = s_rev
+                        c["signed_scores"] = signed_sc
+                        c["reduction_pct"] = round(red_rev * 100.0, 1)
+                        c["removal_method"] = "reverted_inverse_star"
+                        method_counts["reverted"] += 1
+                        reverted_reasons.append(
+                            f"inverse_star guard ({bx},{by},{bw}x{bh}): inv_u={inv_u_post:+.4f}, inv_m={inv_m_post:+.4f}, post_u={u_post:+.4f}, post_m={m_post:+.4f}"
+                        )
+                        working_bgr = rev_img  # Kept only for before/after visual diagnostic crop; reverted below
+                        continue
                     if (sc_before <= 0 or red_rev >= cfg["min_residual_reduction"]) and out_diff_rev == 0:
                         allowed_union = allowed_union | allowed_full
                         working_bgr = rev_img
                         c["score_after"] = s_rev
+                        c["signed_scores"] = signed_sc
                         c["reduction_pct"] = round(red_rev * 100.0, 1)
                         ring_px = int(trace_info.get("ring_triggered_px", 0))
                         mname = "reverse_alpha+ring_telea" if ring_px >= 8 else "reverse_alpha"
                         c["removal_method"] = mname
                         c["ring_triggered_px"] = ring_px
+                        c["k_est"] = trace_info.get("k_est", 1.0)
+                        c["shift"] = trace_info.get("shift", (0, 0))
+                        c["sigma"] = trace_info.get("sigma", 0.0)
                         c["ring_trace_p95_before"] = trace_info.get("ring_trace_p95_before", 0.0)
                         c["ring_trace_p95_after"] = trace_info.get("ring_trace_p95_after", 0.0)
                         c["visible_trace"] = bool(trace_info.get("visible_trace", False))
@@ -233,18 +266,27 @@ class WatermarkProcessor(BaseProcessor):
                 cand_m = self.detector.get_sparkle_inpaint_mask((h, w), bx, by, bw, bh, dilate_px=cfg["mask_dilation"])
                 allowed_union = allowed_union | (cand_m > 0)
                 tel_img = cv2.inpaint(working_bgr, cand_m, cfg["inpaint_radius"], cv2.INPAINT_TELEA)
-                s_tel = self.detector.score_sparkle_box(tel_img, bx, by, bw, bh, cname)
-                red_tel = (sc_before - max(0.0, s_tel)) / max(1e-6, sc_before) if sc_before > 0 else 1.0
-                if sc_before > 0 and (s_tel >= sc_before or red_tel < cfg["min_residual_reduction"]):
+                signed_tel = self.detector.compute_signed_sparkle_scores(working_bgr, tel_img, bx, by, bw, bh)
+                s_tel = signed_tel["signed_m_post"] if cname == "Bottom-Right" else signed_tel["signed_u_post"]
+                red_tel = (sc_before - s_tel) / max(1e-6, sc_before) if sc_before > 0 else 1.0
+                inv_tel_tripped = (
+                    signed_tel["inverse_star_u_post"] > MAX_INVERSE_STAR_UNMASKED_NCC
+                    or signed_tel["inverse_star_m_post"] > MAX_INVERSE_STAR_MASKED_NCC
+                    or signed_tel["signed_u_post"] < MIN_SIGNED_POST_UNMASKED_NCC
+                    or signed_tel["signed_m_post"] < MIN_SIGNED_POST_MASKED_NCC
+                )
+                if inv_tel_tripped or (sc_before > 0 and (s_tel >= sc_before or red_tel < cfg["min_residual_reduction"])):
                     c["score_after"] = s_tel
+                    c["signed_scores"] = signed_tel
                     c["reduction_pct"] = round(red_tel * 100.0, 1)
-                    c["removal_method"] = "reverted"
+                    c["removal_method"] = "reverted_inverse_star" if inv_tel_tripped else "reverted"
                     method_counts["reverted"] += 1
-                    reverted_reasons.append(f"box=({bx},{by},{bw}x{bh}) score {sc_before:.4f}->{s_tel:.4f} (reduction {red_tel*100:.1f}% < 50%)")
+                    reverted_reasons.append(f"box=({bx},{by},{bw}x{bh}) score {sc_before:+.4f}->{s_tel:+.4f} (inv_u={signed_tel['inverse_star_u_post']:+.4f})")
                     working_bgr = tel_img  # Used only for crop visualization below; final output reverts cleanly
                 else:
                     working_bgr = tel_img
                     c["score_after"] = s_tel
+                    c["signed_scores"] = signed_tel
                     c["reduction_pct"] = round(red_tel * 100.0, 1)
                     c["removal_method"] = "telea_fallback"
                     method_counts["telea_fallback"] += 1

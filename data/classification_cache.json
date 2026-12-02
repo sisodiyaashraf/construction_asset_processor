@@ -1,0 +1,3592 @@
+{
+ "e69111e82787e2c765b761a88144064221b0556dda50b2315a563e706689bf50|3.4.0|0.015000|2.500000": {
+  "category": "other",
+  "composition_type": "single_object",
+  "confidence": 97.5,
+  "recommended_verdict": "GAME_READY",
+  "what_changed": "Category: other | Composition: single_object | Signals: [std=0.6, q_unif=0.33, comps=1] | Definitive",
+  "metadata": {
+   "classifier_version": "3.4.0",
+   "category": "other",
+   "main_category": "other",
+   "composition_type": "single_object",
+   "has_transparency": false,
+   "border_std": 0.6469754162254694,
+   "border_mean": 254.60406949626866,
+   "q_uniformity": 0.33,
+   "component_count": 1,
+   "row_bands": 1,
+   "small_frame_count": 1,
+   "aspect_ratio": 1.79,
+   "uncertain_classification": false,
+   "full_frame_scene": false,
+   "full_frame_scene_signals": {
+    "full_frame_scene": false,
+    "is_checkerboard": false,
+    "checkerboard_hits": [],
+    "checkerboard_tones": [],
+    "flat_white_border_frac": 1.0,
+    "white_row_ratio": 0.221,
+    "max_quadrant_white_frac": 0.845,
+    "min_quadrant_std": 59.18,
+    "top_bottom_color_diff": 34.3,
+    "ground_continuity": 0.217,
+    "top_sky_saturation": 10.4
+   },
+   "is_checkerboard_background": false,
+   "checkerboard_hits": [],
+   "ui_signals": {
+    "is_ui_asset": false
+   },
+   "sprite_grid_signals": {
+    "is_regular_sprite_grid": false,
+    "frames": 0,
+    "rows": 0
+   },
+   "scores": {
+    "background_scene": 0.0,
+    "single_object": 1.0,
+    "multiple_objects": 0.5,
+    "sprite_sheet": 0.1
+   }
+  }
+ },
+ "52dfaedf5cbfe5ac7299f63bd0f2b1ea5bc02ede4fd934141bbc6404363e2d1d|3.4.0|0.015000|2.500000": {
+  "category": "other",
+  "composition_type": "sprite_sheet",
+  "confidence": 93.6,
+  "recommended_verdict": "GAME_READY",
+  "what_changed": "Category: other | Composition: sprite_sheet | Signals: [std=0.6, q_unif=0.68, comps=0] | Definitive",
+  "metadata": {
+   "classifier_version": "3.4.0",
+   "category": "other",
+   "main_category": "other",
+   "composition_type": "sprite_sheet",
+   "has_transparency": false,
+   "border_std": 0.6057231468382539,
+   "border_mean": 254.63472481343283,
+   "q_uniformity": 0.68,
+   "component_count": 0,
+   "row_bands": 9,
+   "small_frame_count": 28,
+   "aspect_ratio": 1.79,
+   "uncertain_classification": false,
+   "full_frame_scene": false,
+   "full_frame_scene_signals": {
+    "full_frame_scene": false,
+    "is_checkerboard": false,
+    "checkerboard_hits": [],
+    "checkerboard_tones": [],
+    "flat_white_border_frac": 1.0,
+    "white_row_ratio": 0.342,
+    "max_quadrant_white_frac": 0.799,
+    "min_quadrant_std": 53.83,
+    "top_bottom_color_diff": 25.8,
+    "ground_continuity": 0.119,
+    "top_sky_saturation": 40.6
+   },
+   "is_checkerboard_background": false,
+   "checkerboard_hits": [],
+   "ui_signals": {
+    "is_ui_asset": false
+   },
+   "sprite_grid_signals": {
+    "is_regular_sprite_grid": false,
+    "frames": 38,
+    "rows": 5,
+    "row_counts": [
+     9,
+     7,
+     8,
+     8,
+     6
+    ],
+    "cv_h": 0.344,
+    "sim_mean": 0.387
+   },
+   "scores": {
+    "background_scene": 0.0,
+    "single_object": 0.55,
+    "multiple_objects": 0.5,
+    "sprite_sheet": 0.95
+   }
+  }
+ },
+ "5f4cbbf7a4d8ee6348e0d2382e7862168dc8abb85fb5fa6df0cadef21f4b28ab|3.4.0|0.015000|2.500000": {
+  "category": "other",
+  "composition_type": "multiple_objects",
+  "confidence": 98.0,
+  "recommended_verdict": "GAME_READY",
+  "what_changed": "Category: other | Composition: multiple_objects | Signals: [std=22.7, q_unif=0.96, comps=12] | Definitive",
+  "metadata": {
+   "classifier_version": "3.4.0",
+   "category": "other",
+   "main_category": "other",
+   "composition_type": "multiple_objects",
+   "has_transparency": false,
+   "border_std": 22.654925952971595,
+   "border_mean": 195.66862362132352,
+   "q_uniformity": 0.96,
+   "component_count": 12,
+   "row_bands": 7,
+   "small_frame_count": 12,
+   "aspect_ratio": 1.83,
+   "uncertain_classification": false,
+   "full_frame_scene": false,
+   "full_frame_scene_signals": {
+    "full_frame_scene": false,
+    "is_checkerboard": true,
+    "checkerboard_hits": [
+     [
+      "TopRow",
+      1.879,
+      46
+     ],
+     [
+      "BotRow",
+      1.808,
+      46
+     ],
+     [
+      "LeftCol",
+      1.252,
+      46
+     ],
+     [
+      "RightCol",
+      1.509,
+      46
+     ],
+     [
+      "TR",
+      1.559,
+      46
+     ]
+    ],
+    "checkerboard_tones": [
+     [
+      171.0,
+      219.0
+     ],
+     [
+      173.0,
+      218.0
+     ],
+     [
+      172.0,
+      217.0
+     ],
+     [
+      172.0,
+      217.0
+     ],
+     [
+      170.0,
+      218.0
+     ]
+    ],
+    "flat_white_border_frac": 0.0,
+    "white_row_ratio": 0.0,
+    "max_quadrant_white_frac": 0.0,
+    "min_quadrant_std": 53.93,
+    "top_bottom_color_diff": 52.8,
+    "ground_continuity": 1.0,
+    "top_sky_saturation": 29.5
+   },
+   "is_checkerboard_background": true,
+   "checkerboard_hits": [
+    [
+     "TopRow",
+     1.879,
+     46
+    ],
+    [
+     "BotRow",
+     1.808,
+     46
+    ],
+    [
+     "LeftCol",
+     1.252,
+     46
+    ],
+    [
+     "RightCol",
+     1.509,
+     46
+    ],
+    [
+     "TR",
+     1.559,
+     46
+    ]
+   ],
+   "ui_signals": {
+    "is_ui_asset": false,
+    "fg_frac": 0.275,
+    "slate_fg_frac": 0.221,
+    "solid_panels": 0,
+    "prefilter": "skipped_non_ui",
+    "inside_ocr": 0,
+    "short_inside_ocr": 0,
+    "total_ocr": 0
+   },
+   "sprite_grid_signals": {
+    "is_regular_sprite_grid": false,
+    "frames": 0,
+    "rows": 0
+   },
+   "scores": {
+    "background_scene": 0.0,
+    "single_object": 0.05,
+    "multiple_objects": 0.85,
+    "sprite_sheet": 0.1
+   }
+  }
+ },
+ "686122c833dee3ac042aa78992ad67073afcc496f0e362ca78e9e69a49821c90|3.4.0|0.015000|2.500000": {
+  "category": "other",
+  "composition_type": "sprite_sheet",
+  "confidence": 98.0,
+  "recommended_verdict": "GAME_READY",
+  "what_changed": "Category: other | Composition: sprite_sheet | Signals: [std=15.6, q_unif=0.86, comps=2] | Definitive",
+  "metadata": {
+   "classifier_version": "3.4.0",
+   "category": "other",
+   "main_category": "other",
+   "composition_type": "sprite_sheet",
+   "has_transparency": false,
+   "border_std": 15.648585215143537,
+   "border_mean": 252.62240091463414,
+   "q_uniformity": 0.86,
+   "component_count": 2,
+   "row_bands": 1,
+   "small_frame_count": 2,
+   "aspect_ratio": 8.32,
+   "uncertain_classification": false,
+   "full_frame_scene": false,
+   "full_frame_scene_signals": {
+    "full_frame_scene": false,
+    "is_checkerboard": false,
+    "checkerboard_hits": [],
+    "checkerboard_tones": [],
+    "flat_white_border_frac": 0.986,
+    "white_row_ratio": 0.155,
+    "max_quadrant_white_frac": 0.724,
+    "min_quadrant_std": 52.27,
+    "top_bottom_color_diff": 1.9,
+    "ground_continuity": 0.711,
+    "top_sky_saturation": 24.6
+   },
+   "is_checkerboard_background": false,
+   "checkerboard_hits": [],
+   "ui_signals": {
+    "is_ui_asset": false
+   },
+   "sprite_grid_signals": {
+    "is_regular_sprite_grid": false,
+    "frames": 0,
+    "rows": 0
+   },
+   "scores": {
+    "background_scene": 0.3,
+    "single_object": 0.2,
+    "multiple_objects": 0.25,
+    "sprite_sheet": 0.95
+   }
+  }
+ },
+ "04b67a7e6b2662ec4f7ded50aa86dc402ed7fffdd126e58355bdb8b7e9a494af|3.4.0|0.015000|2.500000": {
+  "category": "other",
+  "composition_type": "multiple_objects",
+  "confidence": 95.8,
+  "recommended_verdict": "GAME_READY",
+  "what_changed": "Category: other | Composition: multiple_objects | Signals: [std=0.6, q_unif=0.39, comps=5] | Definitive",
+  "metadata": {
+   "classifier_version": "3.4.0",
+   "category": "other",
+   "main_category": "other",
+   "composition_type": "multiple_objects",
+   "has_transparency": false,
+   "border_std": 0.5624354790227941,
+   "border_mean": 254.7071828358209,
+   "q_uniformity": 0.39,
+   "component_count": 5,
+   "row_bands": 3,
+   "small_frame_count": 5,
+   "aspect_ratio": 1.79,
+   "uncertain_classification": false,
+   "full_frame_scene": false,
+   "full_frame_scene_signals": {
+    "full_frame_scene": false,
+    "is_checkerboard": false,
+    "checkerboard_hits": [],
+    "checkerboard_tones": [],
+    "flat_white_border_frac": 1.0,
+    "white_row_ratio": 0.305,
+    "max_quadrant_white_frac": 0.838,
+    "min_quadrant_std": 54.86,
+    "top_bottom_color_diff": 16.6,
+    "ground_continuity": 0.0,
+    "top_sky_saturation": 8.5
+   },
+   "is_checkerboard_background": false,
+   "checkerboard_hits": [],
+   "ui_signals": {
+    "is_ui_asset": false,
+    "fg_frac": 0.278,
+    "slate_fg_frac": 0.132,
+    "solid_panels": 2,
+    "prefilter": "skipped_non_ui",
+    "inside_ocr": 0,
+    "short_inside_ocr": 0,
+    "total_ocr": 0
+   },
+   "sprite_grid_signals": {
+    "is_regular_sprite_grid": false,
+    "frames": 4,
+    "rows": 0
+   },
+   "scores": {
+    "background_scene": 0.0,
+    "single_object": 0.55,
+    "multiple_objects": 1.0,
+    "sprite_sheet": 0.1
+   }
+  }
+ },
+ "efee9d5c11e0597c57df0f3ebf3dbcc69e0fff1ee3ca3f4497d768c797b0f841|3.4.0|0.015000|2.500000": {
+  "category": "other",
+  "composition_type": "multiple_objects",
+  "confidence": 95.8,
+  "recommended_verdict": "GAME_READY",
+  "what_changed": "Category: other | Composition: multiple_objects | Signals: [std=0.6, q_unif=0.95, comps=9] | Definitive",
+  "metadata": {
+   "classifier_version": "3.4.0",
+   "category": "other",
+   "main_category": "other",
+   "composition_type": "multiple_objects",
+   "has_transparency": false,
+   "border_std": 0.6455488888110184,
+   "border_mean": 254.6029500932836,
+   "q_uniformity": 0.95,
+   "component_count": 9,
+   "row_bands": 6,
+   "small_frame_count": 9,
+   "aspect_ratio": 1.79,
+   "uncertain_classification": false,
+   "full_frame_scene": false,
+   "full_frame_scene_signals": {
+    "full_frame_scene": false,
+    "is_checkerboard": false,
+    "checkerboard_hits": [],
+    "checkerboard_tones": [],
+    "flat_white_border_frac": 1.0,
+    "white_row_ratio": 0.314,
+    "max_quadrant_white_frac": 0.682,
+    "min_quadrant_std": 74.96,
+    "top_bottom_color_diff": 108.7,
+    "ground_continuity": 0.308,
+    "top_sky_saturation": 28.3
+   },
+   "is_checkerboard_background": false,
+   "checkerboard_hits": [],
+   "ui_signals": {
+    "is_ui_asset": false,
+    "fg_frac": 0.313,
+    "slate_fg_frac": 0.205,
+    "solid_panels": 4,
+    "prefilter": "skipped_non_ui",
+    "inside_ocr": 0,
+    "short_inside_ocr": 0,
+    "total_ocr": 0
+   },
+   "sprite_grid_signals": {
+    "is_regular_sprite_grid": false,
+    "frames": 9,
+    "rows": 0
+   },
+   "scores": {
+    "background_scene": 0.33,
+    "single_object": 0.55,
+    "multiple_objects": 1.0,
+    "sprite_sheet": 0.1
+   }
+  }
+ },
+ "a6e9659a3ca1c877b46f429b14305a65245f574b910f6d597784638e7dc2ce3f|3.4.0|0.015000|2.500000": {
+  "category": "other",
+  "composition_type": "multiple_objects",
+  "confidence": 95.8,
+  "recommended_verdict": "GAME_READY",
+  "what_changed": "Category: other | Composition: multiple_objects | Signals: [std=0.6, q_unif=0.93, comps=9] | Definitive",
+  "metadata": {
+   "classifier_version": "3.4.0",
+   "category": "other",
+   "main_category": "other",
+   "composition_type": "multiple_objects",
+   "has_transparency": false,
+   "border_std": 0.602133843649931,
+   "border_mean": 254.65288013059703,
+   "q_uniformity": 0.93,
+   "component_count": 9,
+   "row_bands": 6,
+   "small_frame_count": 9,
+   "aspect_ratio": 1.79,
+   "uncertain_classification": false,
+   "full_frame_scene": false,
+   "full_frame_scene_signals": {
+    "full_frame_scene": false,
+    "is_checkerboard": false,
+    "checkerboard_hits": [],
+    "checkerboard_tones": [],
+    "flat_white_border_frac": 1.0,
+    "white_row_ratio": 0.34,
+    "max_quadrant_white_frac": 0.634,
+    "min_quadrant_std": 82.38,
+    "top_bottom_color_diff": 107.2,
+    "ground_continuity": 0.429,
+    "top_sky_saturation": 32.6
+   },
+   "is_checkerboard_background": false,
+   "checkerboard_hits": [],
+   "ui_signals": {
+    "is_ui_asset": false,
+    "fg_frac": 0.383,
+    "slate_fg_frac": 0.148,
+    "solid_panels": 8,
+    "prefilter": "skipped_non_ui",
+    "inside_ocr": 0,
+    "short_inside_ocr": 0,
+    "total_ocr": 0
+   },
+   "sprite_grid_signals": {
+    "is_regular_sprite_grid": false,
+    "frames": 7,
+    "rows": 0
+   },
+   "scores": {
+    "background_scene": 0.31,
+    "single_object": 0.55,
+    "multiple_objects": 1.0,
+    "sprite_sheet": 0.1
+   }
+  }
+ },
+ "680ca76ebb9578dc5d237e41ec8a550f8ce7b2dd759e547b2f11f63c20648a30|3.4.0|0.015000|2.500000": {
+  "category": "other",
+  "composition_type": "multiple_objects",
+  "confidence": 88.6,
+  "recommended_verdict": "GAME_READY",
+  "what_changed": "Category: other | Composition: multiple_objects | Signals: [std=0.6, q_unif=0.25, comps=3] | Definitive",
+  "metadata": {
+   "classifier_version": "3.4.0",
+   "category": "other",
+   "main_category": "other",
+   "composition_type": "multiple_objects",
+   "has_transparency": false,
+   "border_std": 0.5658674663782849,
+   "border_mean": 254.68506296641792,
+   "q_uniformity": 0.25,
+   "component_count": 3,
+   "row_bands": 3,
+   "small_frame_count": 3,
+   "aspect_ratio": 1.79,
+   "uncertain_classification": false,
+   "full_frame_scene": false,
+   "full_frame_scene_signals": {
+    "full_frame_scene": false,
+    "is_checkerboard": false,
+    "checkerboard_hits": [],
+    "checkerboard_tones": [],
+    "flat_white_border_frac": 1.0,
+    "white_row_ratio": 0.454,
+    "max_quadrant_white_frac": 0.643,
+    "min_quadrant_std": 74.13,
+    "top_bottom_color_diff": 88.6,
+    "ground_continuity": 0.585,
+    "top_sky_saturation": 12.6
+   },
+   "is_checkerboard_background": false,
+   "checkerboard_hits": [],
+   "ui_signals": {
+    "is_ui_asset": false,
+    "fg_frac": 0.381,
+    "slate_fg_frac": 0.131,
+    "solid_panels": 0,
+    "prefilter": "skipped_non_ui",
+    "inside_ocr": 0,
+    "short_inside_ocr": 0,
+    "total_ocr": 0
+   },
+   "sprite_grid_signals": {
+    "is_regular_sprite_grid": false,
+    "frames": 0,
+    "rows": 0
+   },
+   "scores": {
+    "background_scene": 0.0,
+    "single_object": 0.55,
+    "multiple_objects": 0.83,
+    "sprite_sheet": 0.1
+   }
+  }
+ },
+ "58059c5c33d83cfa965063ce68024d89d0e1ae3a8be4c74b98b2c65fce56d0a3|3.4.0|0.015000|2.500000": {
+  "category": "other",
+  "composition_type": "sprite_sheet",
+  "confidence": 93.6,
+  "recommended_verdict": "GAME_READY",
+  "what_changed": "Category: other | Composition: sprite_sheet | Signals: [std=0.6, q_unif=0.91, comps=0] | Definitive",
+  "metadata": {
+   "classifier_version": "3.4.0",
+   "category": "other",
+   "main_category": "other",
+   "composition_type": "sprite_sheet",
+   "has_transparency": false,
+   "border_std": 0.5824675661145057,
+   "border_mean": 254.69038013059702,
+   "q_uniformity": 0.91,
+   "component_count": 0,
+   "row_bands": 4,
+   "small_frame_count": 32,
+   "aspect_ratio": 1.79,
+   "uncertain_classification": false,
+   "full_frame_scene": false,
+   "full_frame_scene_signals": {
+    "full_frame_scene": false,
+    "is_checkerboard": false,
+    "checkerboard_hits": [],
+    "checkerboard_tones": [],
+    "flat_white_border_frac": 1.0,
+    "white_row_ratio": 0.154,
+    "max_quadrant_white_frac": 0.802,
+    "min_quadrant_std": 66.54,
+    "top_bottom_color_diff": 40.6,
+    "ground_continuity": 0.239,
+    "top_sky_saturation": 19.1
+   },
+   "is_checkerboard_background": false,
+   "checkerboard_hits": [],
+   "ui_signals": {
+    "is_ui_asset": false
+   },
+   "sprite_grid_signals": {
+    "is_regular_sprite_grid": true,
+    "frames": 32,
+    "rows": 4,
+    "row_counts": [
+     8,
+     8,
+     8,
+     8
+    ],
+    "cv_h": 0.035,
+    "sim_mean": 0.698
+   },
+   "scores": {
+    "background_scene": 0.27,
+    "single_object": 0.55,
+    "multiple_objects": 0.5,
+    "sprite_sheet": 0.95
+   }
+  }
+ },
+ "a268e10f3cf2422c3fa3e2ba2f0d63c165b03955e9af26cc5e9bc6748cbb85ac|3.4.0|0.015000|2.500000": {
+  "category": "other",
+  "composition_type": "multiple_objects",
+  "confidence": 95.8,
+  "recommended_verdict": "GAME_READY",
+  "what_changed": "Category: other | Composition: multiple_objects | Signals: [std=0.7, q_unif=0.92, comps=16] | Definitive",
+  "metadata": {
+   "classifier_version": "3.4.0",
+   "category": "other",
+   "main_category": "other",
+   "composition_type": "multiple_objects",
+   "has_transparency": false,
+   "border_std": 0.7311198640372425,
+   "border_mean": 254.5014109141791,
+   "q_uniformity": 0.92,
+   "component_count": 16,
+   "row_bands": 2,
+   "small_frame_count": 16,
+   "aspect_ratio": 1.79,
+   "uncertain_classification": false,
+   "full_frame_scene": false,
+   "full_frame_scene_signals": {
+    "full_frame_scene": false,
+    "is_checkerboard": false,
+    "checkerboard_hits": [],
+    "checkerboard_tones": [],
+    "flat_white_border_frac": 1.0,
+    "white_row_ratio": 0.098,
+    "max_quadrant_white_frac": 0.645,
+    "min_quadrant_std": 79.47,
+    "top_bottom_color_diff": 45.9,
+    "ground_continuity": 0.358,
+    "top_sky_saturation": 33.2
+   },
+   "is_checkerboard_background": false,
+   "checkerboard_hits": [],
+   "ui_signals": {
+    "is_ui_asset": false,
+    "fg_frac": 0.363,
+    "slate_fg_frac": 0.23,
+    "solid_panels": 0,
+    "prefilter": "skipped_non_ui",
+    "inside_ocr": 0,
+    "short_inside_ocr": 0,
+    "total_ocr": 0
+   },
+   "sprite_grid_signals": {
+    "is_regular_sprite_grid": false,
+    "frames": 16,
+    "rows": 0
+   },
+   "scores": {
+    "background_scene": 0.3,
+    "single_object": 0.55,
+    "multiple_objects": 1.0,
+    "sprite_sheet": 0.1
+   }
+  }
+ },
+ "c44a598bc5a861393cca25edddfd4737b0811aadc9b32e66ab9b6577a495c47e|3.4.0|0.015000|2.500000": {
+  "category": "other",
+  "composition_type": "multiple_objects",
+  "confidence": 95.8,
+  "recommended_verdict": "GAME_READY",
+  "what_changed": "Category: other | Composition: multiple_objects | Signals: [std=0.7, q_unif=0.94, comps=16] | Definitive",
+  "metadata": {
+   "classifier_version": "3.4.0",
+   "category": "other",
+   "main_category": "other",
+   "composition_type": "multiple_objects",
+   "has_transparency": false,
+   "border_std": 0.6820862686435502,
+   "border_mean": 254.5441114738806,
+   "q_uniformity": 0.94,
+   "component_count": 16,
+   "row_bands": 2,
+   "small_frame_count": 16,
+   "aspect_ratio": 1.79,
+   "uncertain_classification": false,
+   "full_frame_scene": false,
+   "full_frame_scene_signals": {
+    "full_frame_scene": false,
+    "is_checkerboard": false,
+    "checkerboard_hits": [],
+    "checkerboard_tones": [],
+    "flat_white_border_frac": 1.0,
+    "white_row_ratio": 0.086,
+    "max_quadrant_white_frac": 0.641,
+    "min_quadrant_std": 83.6,
+    "top_bottom_color_diff": 52.6,
+    "ground_continuity": 0.289,
+    "top_sky_saturation": 35.3
+   },
+   "is_checkerboard_background": false,
+   "checkerboard_hits": [],
+   "ui_signals": {
+    "is_ui_asset": false,
+    "fg_frac": 0.363,
+    "slate_fg_frac": 0.252,
+    "solid_panels": 0,
+    "prefilter": "skipped_non_ui",
+    "inside_ocr": 0,
+    "short_inside_ocr": 0,
+    "total_ocr": 0
+   },
+   "sprite_grid_signals": {
+    "is_regular_sprite_grid": false,
+    "frames": 16,
+    "rows": 0
+   },
+   "scores": {
+    "background_scene": 0.32,
+    "single_object": 0.55,
+    "multiple_objects": 1.0,
+    "sprite_sheet": 0.1
+   }
+  }
+ },
+ "4be2dd842df7b18773b59b435a51a58b1a5bbc43e2a227e143b53a4fb067cb24|3.4.0|0.015000|2.500000": {
+  "category": "other",
+  "composition_type": "single_object",
+  "confidence": 97.0,
+  "recommended_verdict": "GAME_READY",
+  "what_changed": "Category: other | Composition: single_object | Signals: [std=3.8, q_unif=0.75, comps=1] | Definitive",
+  "metadata": {
+   "classifier_version": "3.4.0",
+   "category": "other",
+   "main_category": "other",
+   "composition_type": "single_object",
+   "has_transparency": false,
+   "border_std": 3.7644583655606656,
+   "border_mean": 197.10869715073528,
+   "q_uniformity": 0.75,
+   "component_count": 1,
+   "row_bands": 1,
+   "small_frame_count": 1,
+   "aspect_ratio": 1.83,
+   "uncertain_classification": false,
+   "full_frame_scene": false,
+   "full_frame_scene_signals": {
+    "full_frame_scene": false,
+    "is_checkerboard": false,
+    "checkerboard_hits": [],
+    "checkerboard_tones": [],
+    "flat_white_border_frac": 0.0,
+    "white_row_ratio": 0.0,
+    "max_quadrant_white_frac": 0.0,
+    "min_quadrant_std": 46.93,
+    "top_bottom_color_diff": 12.1,
+    "ground_continuity": 1.0,
+    "top_sky_saturation": 16.4
+   },
+   "is_checkerboard_background": false,
+   "checkerboard_hits": [],
+   "ui_signals": {
+    "is_ui_asset": false
+   },
+   "sprite_grid_signals": {
+    "is_regular_sprite_grid": false,
+    "frames": 0,
+    "rows": 0
+   },
+   "scores": {
+    "background_scene": 0.41,
+    "single_object": 0.97,
+    "multiple_objects": 0.47,
+    "sprite_sheet": 0.1
+   }
+  }
+ },
+ "5c650c91b97f1fbef3bef2d08d58271a76c0530ab28ae4d4dc060919670f0891|3.4.0|0.015000|2.500000": {
+  "category": "other",
+  "composition_type": "multiple_objects",
+  "confidence": 95.8,
+  "recommended_verdict": "GAME_READY",
+  "what_changed": "Category: other | Composition: multiple_objects | Signals: [std=1.0, q_unif=0.36, comps=6] | Definitive",
+  "metadata": {
+   "classifier_version": "3.4.0",
+   "category": "other",
+   "main_category": "other",
+   "composition_type": "multiple_objects",
+   "has_transparency": false,
+   "border_std": 0.9612748639430614,
+   "border_mean": 254.15757929104478,
+   "q_uniformity": 0.36,
+   "component_count": 6,
+   "row_bands": 5,
+   "small_frame_count": 11,
+   "aspect_ratio": 1.79,
+   "uncertain_classification": false,
+   "full_frame_scene": false,
+   "full_frame_scene_signals": {
+    "full_frame_scene": false,
+    "is_checkerboard": false,
+    "checkerboard_hits": [],
+    "checkerboard_tones": [],
+    "flat_white_border_frac": 1.0,
+    "white_row_ratio": 0.515,
+    "max_quadrant_white_frac": 0.887,
+    "min_quadrant_std": 43.77,
+    "top_bottom_color_diff": 1.7,
+    "ground_continuity": 0.146,
+    "top_sky_saturation": 2.3
+   },
+   "is_checkerboard_background": false,
+   "checkerboard_hits": [],
+   "ui_signals": {
+    "is_ui_asset": false,
+    "fg_frac": 0.197,
+    "slate_fg_frac": 0.647,
+    "solid_panels": 3,
+    "prefilter": "skipped_non_ui",
+    "inside_ocr": 0,
+    "short_inside_ocr": 0,
+    "total_ocr": 0
+   },
+   "sprite_grid_signals": {
+    "is_regular_sprite_grid": false,
+    "frames": 13,
+    "rows": 0
+   },
+   "scores": {
+    "background_scene": 0.0,
+    "single_object": 0.55,
+    "multiple_objects": 1.0,
+    "sprite_sheet": 0.1
+   }
+  }
+ },
+ "edc0e03aa2df6e2699fb6cbdb67fdf981253c5279750cd3c6ba3ade092974dd7|3.4.0|0.015000|2.500000": {
+  "category": "other",
+  "composition_type": "multiple_objects",
+  "confidence": 95.8,
+  "recommended_verdict": "GAME_READY",
+  "what_changed": "Category: other | Composition: multiple_objects | Signals: [std=0.8, q_unif=0.72, comps=10] | Definitive",
+  "metadata": {
+   "classifier_version": "3.4.0",
+   "category": "other",
+   "main_category": "other",
+   "composition_type": "multiple_objects",
+   "has_transparency": false,
+   "border_std": 0.8428485015338449,
+   "border_mean": 254.45950326492536,
+   "q_uniformity": 0.72,
+   "component_count": 10,
+   "row_bands": 5,
+   "small_frame_count": 15,
+   "aspect_ratio": 1.79,
+   "uncertain_classification": false,
+   "full_frame_scene": false,
+   "full_frame_scene_signals": {
+    "full_frame_scene": false,
+    "is_checkerboard": false,
+    "checkerboard_hits": [],
+    "checkerboard_tones": [],
+    "flat_white_border_frac": 1.0,
+    "white_row_ratio": 0.301,
+    "max_quadrant_white_frac": 0.764,
+    "min_quadrant_std": 63.92,
+    "top_bottom_color_diff": 51.5,
+    "ground_continuity": 0.381,
+    "top_sky_saturation": 16.3
+   },
+   "is_checkerboard_background": false,
+   "checkerboard_hits": [],
+   "ui_signals": {
+    "is_ui_asset": false,
+    "fg_frac": 0.298,
+    "inside_ocr": 0,
+    "short_inside_ocr": 0,
+    "total_ocr": 7,
+    "in_ratio": 0.0
+   },
+   "sprite_grid_signals": {
+    "is_regular_sprite_grid": false,
+    "frames": 15,
+    "rows": 0
+   },
+   "scores": {
+    "background_scene": 0.02,
+    "single_object": 0.55,
+    "multiple_objects": 1.0,
+    "sprite_sheet": 0.1
+   }
+  }
+ },
+ "5ea0b0f1050ebcfa0cf5798f13a0cf5886036c1d97b2465efb5a31051bdd36d4|3.4.0|0.015000|2.500000": {
+  "category": "other",
+  "composition_type": "multiple_objects",
+  "confidence": 88.6,
+  "recommended_verdict": "GAME_READY",
+  "what_changed": "Category: other | Composition: multiple_objects | Signals: [std=0.6, q_unif=0.23, comps=3] | Definitive",
+  "metadata": {
+   "classifier_version": "3.4.0",
+   "category": "other",
+   "main_category": "other",
+   "composition_type": "multiple_objects",
+   "has_transparency": false,
+   "border_std": 0.6301390931819412,
+   "border_mean": 254.61174207089553,
+   "q_uniformity": 0.23,
+   "component_count": 3,
+   "row_bands": 3,
+   "small_frame_count": 3,
+   "aspect_ratio": 1.79,
+   "uncertain_classification": false,
+   "full_frame_scene": false,
+   "full_frame_scene_signals": {
+    "full_frame_scene": false,
+    "is_checkerboard": false,
+    "checkerboard_hits": [],
+    "checkerboard_tones": [],
+    "flat_white_border_frac": 1.0,
+    "white_row_ratio": 0.456,
+    "max_quadrant_white_frac": 0.643,
+    "min_quadrant_std": 75.02,
+    "top_bottom_color_diff": 88.9,
+    "ground_continuity": 0.586,
+    "top_sky_saturation": 12.2
+   },
+   "is_checkerboard_background": false,
+   "checkerboard_hits": [],
+   "ui_signals": {
+    "is_ui_asset": false,
+    "fg_frac": 0.395,
+    "slate_fg_frac": 0.158,
+    "solid_panels": 0,
+    "prefilter": "skipped_non_ui",
+    "inside_ocr": 0,
+    "short_inside_ocr": 0,
+    "total_ocr": 0
+   },
+   "sprite_grid_signals": {
+    "is_regular_sprite_grid": false,
+    "frames": 0,
+    "rows": 0
+   },
+   "scores": {
+    "background_scene": 0.0,
+    "single_object": 0.55,
+    "multiple_objects": 0.83,
+    "sprite_sheet": 0.1
+   }
+  }
+ },
+ "2cbfa6468897e5fba05f41cac82d6454915a7915f6311fa93e7d6f4ddf8d9bbe|3.4.0|0.015000|2.500000": {
+  "category": "other",
+  "composition_type": "multiple_objects",
+  "confidence": 95.8,
+  "recommended_verdict": "GAME_READY",
+  "what_changed": "Category: other | Composition: multiple_objects | Signals: [std=0.6, q_unif=0.63, comps=12] | Definitive",
+  "metadata": {
+   "classifier_version": "3.4.0",
+   "category": "other",
+   "main_category": "other",
+   "composition_type": "multiple_objects",
+   "has_transparency": false,
+   "border_std": 0.5741135383548059,
+   "border_mean": 254.6818796641791,
+   "q_uniformity": 0.63,
+   "component_count": 12,
+   "row_bands": 4,
+   "small_frame_count": 17,
+   "aspect_ratio": 1.79,
+   "uncertain_classification": false,
+   "full_frame_scene": false,
+   "full_frame_scene_signals": {
+    "full_frame_scene": false,
+    "is_checkerboard": false,
+    "checkerboard_hits": [],
+    "checkerboard_tones": [],
+    "flat_white_border_frac": 1.0,
+    "white_row_ratio": 0.385,
+    "max_quadrant_white_frac": 0.686,
+    "min_quadrant_std": 80.54,
+    "top_bottom_color_diff": 17.5,
+    "ground_continuity": 0.264,
+    "top_sky_saturation": 33.7
+   },
+   "is_checkerboard_background": false,
+   "checkerboard_hits": [],
+   "ui_signals": {
+    "is_ui_asset": false,
+    "fg_frac": 0.389,
+    "inside_ocr": 1,
+    "short_inside_ocr": 1,
+    "total_ocr": 1,
+    "in_ratio": 1.0
+   },
+   "sprite_grid_signals": {
+    "is_regular_sprite_grid": false,
+    "frames": 11,
+    "rows": 0
+   },
+   "scores": {
+    "background_scene": 0.0,
+    "single_object": 0.55,
+    "multiple_objects": 1.0,
+    "sprite_sheet": 0.1
+   }
+  }
+ },
+ "697ac9fa1b4ee0e0deaefb0c254bb1230c364bc233309bcdece66f59525cc4a0|3.4.0|0.015000|2.500000": {
+  "category": "other",
+  "composition_type": "multiple_objects",
+  "confidence": 95.8,
+  "recommended_verdict": "GAME_READY",
+  "what_changed": "Category: other | Composition: multiple_objects | Signals: [std=0.8, q_unif=0.67, comps=4] | Definitive",
+  "metadata": {
+   "classifier_version": "3.4.0",
+   "category": "other",
+   "main_category": "other",
+   "composition_type": "multiple_objects",
+   "has_transparency": false,
+   "border_std": 0.7711619138530141,
+   "border_mean": 243.61485541044777,
+   "q_uniformity": 0.67,
+   "component_count": 4,
+   "row_bands": 5,
+   "small_frame_count": 19,
+   "aspect_ratio": 1.79,
+   "uncertain_classification": false,
+   "full_frame_scene": false,
+   "full_frame_scene_signals": {
+    "full_frame_scene": false,
+    "is_checkerboard": false,
+    "checkerboard_hits": [],
+    "checkerboard_tones": [],
+    "flat_white_border_frac": 1.0,
+    "white_row_ratio": 0.281,
+    "max_quadrant_white_frac": 0.796,
+    "min_quadrant_std": 53.35,
+    "top_bottom_color_diff": 33.4,
+    "ground_continuity": 0.183,
+    "top_sky_saturation": 29.4
+   },
+   "is_checkerboard_background": false,
+   "checkerboard_hits": [],
+   "ui_signals": {
+    "is_ui_asset": false,
+    "fg_frac": 0.198,
+    "slate_fg_frac": 0.164,
+    "solid_panels": 0,
+    "prefilter": "skipped_non_ui",
+    "inside_ocr": 0,
+    "short_inside_ocr": 0,
+    "total_ocr": 0
+   },
+   "sprite_grid_signals": {
+    "is_regular_sprite_grid": false,
+    "frames": 20,
+    "rows": 0
+   },
+   "scores": {
+    "background_scene": 0.0,
+    "single_object": 0.55,
+    "multiple_objects": 1.0,
+    "sprite_sheet": 0.1
+   }
+  }
+ },
+ "016030d7dff6bfadbd6393020658fc7453ab24ef7bc45dc7026f941ec1cada9d|3.4.0|0.015000|2.500000": {
+  "category": "other",
+  "composition_type": "multiple_objects",
+  "confidence": 95.8,
+  "recommended_verdict": "GAME_READY",
+  "what_changed": "Category: other | Composition: multiple_objects | Signals: [std=0.6, q_unif=0.60, comps=6] | Definitive",
+  "metadata": {
+   "classifier_version": "3.4.0",
+   "category": "other",
+   "main_category": "other",
+   "composition_type": "multiple_objects",
+   "has_transparency": false,
+   "border_std": 0.5821969612842902,
+   "border_mean": 254.69453125,
+   "q_uniformity": 0.6,
+   "component_count": 6,
+   "row_bands": 3,
+   "small_frame_count": 12,
+   "aspect_ratio": 1.79,
+   "uncertain_classification": false,
+   "full_frame_scene": false,
+   "full_frame_scene_signals": {
+    "full_frame_scene": false,
+    "is_checkerboard": false,
+    "checkerboard_hits": [],
+    "checkerboard_tones": [],
+    "flat_white_border_frac": 1.0,
+    "white_row_ratio": 0.278,
+    "max_quadrant_white_frac": 0.749,
+    "min_quadrant_std": 91.9,
+    "top_bottom_color_diff": 17.8,
+    "ground_continuity": 0.215,
+    "top_sky_saturation": 28.0
+   },
+   "is_checkerboard_background": false,
+   "checkerboard_hits": [],
+   "ui_signals": {
+    "is_ui_asset": false,
+    "fg_frac": 0.335,
+    "slate_fg_frac": 0.291,
+    "solid_panels": 4,
+    "prefilter": "skipped_non_ui",
+    "inside_ocr": 0,
+    "short_inside_ocr": 0,
+    "total_ocr": 0
+   },
+   "sprite_grid_signals": {
+    "is_regular_sprite_grid": false,
+    "frames": 15,
+    "rows": 0
+   },
+   "scores": {
+    "background_scene": 0.0,
+    "single_object": 0.55,
+    "multiple_objects": 1.0,
+    "sprite_sheet": 0.1
+   }
+  }
+ },
+ "b177d72236a95e653c0ca594d9ef8b183a719e1fb87aab5e57ac09daffc83b81|3.4.0|0.015000|2.500000": {
+  "category": "other",
+  "composition_type": "multiple_objects",
+  "confidence": 95.8,
+  "recommended_verdict": "GAME_READY",
+  "what_changed": "Category: other | Composition: multiple_objects | Signals: [std=0.6, q_unif=0.41, comps=7] | Definitive",
+  "metadata": {
+   "classifier_version": "3.4.0",
+   "category": "other",
+   "main_category": "other",
+   "composition_type": "multiple_objects",
+   "has_transparency": false,
+   "border_std": 0.5878456551017861,
+   "border_mean": 254.68051539179103,
+   "q_uniformity": 0.41,
+   "component_count": 7,
+   "row_bands": 2,
+   "small_frame_count": 21,
+   "aspect_ratio": 1.79,
+   "uncertain_classification": false,
+   "full_frame_scene": false,
+   "full_frame_scene_signals": {
+    "full_frame_scene": false,
+    "is_checkerboard": false,
+    "checkerboard_hits": [],
+    "checkerboard_tones": [],
+    "flat_white_border_frac": 1.0,
+    "white_row_ratio": 0.186,
+    "max_quadrant_white_frac": 0.796,
+    "min_quadrant_std": 81.06,
+    "top_bottom_color_diff": 13.7,
+    "ground_continuity": 0.235,
+    "top_sky_saturation": 22.3
+   },
+   "is_checkerboard_background": false,
+   "checkerboard_hits": [],
+   "ui_signals": {
+    "is_ui_asset": false,
+    "fg_frac": 0.28,
+    "slate_fg_frac": 0.346,
+    "solid_panels": 2,
+    "prefilter": "skipped_non_ui",
+    "inside_ocr": 0,
+    "short_inside_ocr": 0,
+    "total_ocr": 0
+   },
+   "sprite_grid_signals": {
+    "is_regular_sprite_grid": false,
+    "frames": 22,
+    "rows": 0
+   },
+   "scores": {
+    "background_scene": 0.0,
+    "single_object": 0.55,
+    "multiple_objects": 1.0,
+    "sprite_sheet": 0.1
+   }
+  }
+ },
+ "eb5ca5a668ac14b67b42dffe9b558c64e1f956415eed4b0b7683bc3cc66e9fe8|3.4.0|0.015000|2.500000": {
+  "category": "other",
+  "composition_type": "multiple_objects",
+  "confidence": 95.8,
+  "recommended_verdict": "GAME_READY",
+  "what_changed": "Category: other | Composition: multiple_objects | Signals: [std=0.7, q_unif=0.76, comps=4] | Definitive",
+  "metadata": {
+   "classifier_version": "3.4.0",
+   "category": "other",
+   "main_category": "other",
+   "composition_type": "multiple_objects",
+   "has_transparency": false,
+   "border_std": 0.6534648752817708,
+   "border_mean": 254.64158115671643,
+   "q_uniformity": 0.76,
+   "component_count": 4,
+   "row_bands": 4,
+   "small_frame_count": 4,
+   "aspect_ratio": 1.79,
+   "uncertain_classification": false,
+   "full_frame_scene": false,
+   "full_frame_scene_signals": {
+    "full_frame_scene": false,
+    "is_checkerboard": false,
+    "checkerboard_hits": [],
+    "checkerboard_tones": [],
+    "flat_white_border_frac": 1.0,
+    "white_row_ratio": 0.252,
+    "max_quadrant_white_frac": 0.6,
+    "min_quadrant_std": 85.67,
+    "top_bottom_color_diff": 109.5,
+    "ground_continuity": 0.398,
+    "top_sky_saturation": 47.6
+   },
+   "is_checkerboard_background": false,
+   "checkerboard_hits": [],
+   "ui_signals": {
+    "is_ui_asset": false,
+    "fg_frac": 0.439,
+    "slate_fg_frac": 0.169,
+    "solid_panels": 0,
+    "prefilter": "skipped_non_ui",
+    "inside_ocr": 0,
+    "short_inside_ocr": 0,
+    "total_ocr": 0
+   },
+   "sprite_grid_signals": {
+    "is_regular_sprite_grid": false,
+    "frames": 0,
+    "rows": 0
+   },
+   "scores": {
+    "background_scene": 0.08,
+    "single_object": 0.55,
+    "multiple_objects": 1.0,
+    "sprite_sheet": 0.1
+   }
+  }
+ },
+ "664d9897e6e25aca82332134469249e7b791bb39c467e61ac2ca28c8b680daac|3.4.0|0.015000|2.500000": {
+  "category": "other",
+  "composition_type": "multiple_objects",
+  "confidence": 98.0,
+  "recommended_verdict": "GAME_READY",
+  "what_changed": "Category: other | Composition: multiple_objects | Signals: [std=28.0, q_unif=0.89, comps=6] | Definitive",
+  "metadata": {
+   "classifier_version": "3.4.0",
+   "category": "other",
+   "main_category": "other",
+   "composition_type": "multiple_objects",
+   "has_transparency": false,
+   "border_std": 28.049188581438322,
+   "border_mean": 172.20746783088236,
+   "q_uniformity": 0.89,
+   "component_count": 6,
+   "row_bands": 12,
+   "small_frame_count": 16,
+   "aspect_ratio": 1.83,
+   "uncertain_classification": false,
+   "full_frame_scene": false,
+   "full_frame_scene_signals": {
+    "full_frame_scene": false,
+    "is_checkerboard": true,
+    "checkerboard_hits": [
+     [
+      "TopRow",
+      1.877,
+      46
+     ],
+     [
+      "BotRow",
+      1.831,
+      46
+     ],
+     [
+      "LeftCol",
+      1.562,
+      48
+     ],
+     [
+      "RightCol",
+      1.632,
+      48
+     ],
+     [
+      "TL",
+      1.375,
+      46
+     ],
+     [
+      "TR",
+      1.337,
+      46
+     ],
+     [
+      "BL",
+      1.505,
+      46
+     ]
+    ],
+    "checkerboard_tones": [
+     [
+      144.0,
+      199.0
+     ],
+     [
+      142.0,
+      200.0
+     ],
+     [
+      143.0,
+      200.0
+     ],
+     [
+      142.0,
+      201.0
+     ],
+     [
+      143.0,
+      199.0
+     ],
+     [
+      143.0,
+      200.0
+     ],
+     [
+      142.0,
+      200.0
+     ]
+    ],
+    "flat_white_border_frac": 0.0,
+    "white_row_ratio": 0.0,
+    "max_quadrant_white_frac": 0.001,
+    "min_quadrant_std": 42.02,
+    "top_bottom_color_diff": 13.1,
+    "ground_continuity": 0.996,
+    "top_sky_saturation": 54.9
+   },
+   "is_checkerboard_background": true,
+   "checkerboard_hits": [
+    [
+     "TopRow",
+     1.877,
+     46
+    ],
+    [
+     "BotRow",
+     1.831,
+     46
+    ],
+    [
+     "LeftCol",
+     1.562,
+     48
+    ],
+    [
+     "RightCol",
+     1.632,
+     48
+    ],
+    [
+     "TL",
+     1.375,
+     46
+    ],
+    [
+     "TR",
+     1.337,
+     46
+    ],
+    [
+     "BL",
+     1.505,
+     46
+    ]
+   ],
+   "ui_signals": {
+    "is_ui_asset": false,
+    "fg_frac": 0.293,
+    "slate_fg_frac": 0.307,
+    "solid_panels": 1,
+    "prefilter": "skipped_non_ui",
+    "inside_ocr": 0,
+    "short_inside_ocr": 0,
+    "total_ocr": 0
+   },
+   "sprite_grid_signals": {
+    "is_regular_sprite_grid": false,
+    "frames": 0,
+    "rows": 0
+   },
+   "scores": {
+    "background_scene": 0.0,
+    "single_object": 0.05,
+    "multiple_objects": 0.85,
+    "sprite_sheet": 0.1
+   }
+  }
+ },
+ "1029434f3efea2ff1c3e27e718e0a83787903c94345f8550bb9fee1bade0a23b|3.4.0|0.015000|2.500000": {
+  "category": "other",
+  "composition_type": "sprite_sheet",
+  "confidence": 89.5,
+  "recommended_verdict": "GAME_READY",
+  "what_changed": "Category: other | Composition: sprite_sheet | Signals: [std=71.7, q_unif=0.47, comps=15] | Definitive",
+  "metadata": {
+   "classifier_version": "3.4.0",
+   "category": "other",
+   "main_category": "other",
+   "composition_type": "sprite_sheet",
+   "has_transparency": false,
+   "border_std": 71.69211246989524,
+   "border_mean": 198.09501524390245,
+   "q_uniformity": 0.47,
+   "component_count": 15,
+   "row_bands": 2,
+   "small_frame_count": 15,
+   "aspect_ratio": 8.32,
+   "uncertain_classification": false,
+   "full_frame_scene": false,
+   "full_frame_scene_signals": {
+    "full_frame_scene": false,
+    "is_checkerboard": false,
+    "checkerboard_hits": [],
+    "checkerboard_tones": [],
+    "flat_white_border_frac": 0.597,
+    "white_row_ratio": 0.151,
+    "max_quadrant_white_frac": 0.619,
+    "min_quadrant_std": 66.48,
+    "top_bottom_color_diff": 185.7,
+    "ground_continuity": 0.499,
+    "top_sky_saturation": 11.2
+   },
+   "is_checkerboard_background": false,
+   "checkerboard_hits": [],
+   "ui_signals": {
+    "is_ui_asset": false
+   },
+   "sprite_grid_signals": {
+    "is_regular_sprite_grid": false,
+    "frames": 0,
+    "rows": 0
+   },
+   "scores": {
+    "background_scene": 0.67,
+    "single_object": 0.05,
+    "multiple_objects": 0.5,
+    "sprite_sheet": 0.95
+   }
+  }
+ },
+ "5d5c75e669aa0079659ebcdfeacd24095808b9cb65cecea5a7613ec55b9354a1|3.4.0|0.015000|2.500000": {
+  "category": "other",
+  "composition_type": "multiple_objects",
+  "confidence": 91.0,
+  "recommended_verdict": "GAME_READY",
+  "what_changed": "Category: other | Composition: multiple_objects | Signals: [std=35.7, q_unif=0.91, comps=1] | Definitive",
+  "metadata": {
+   "classifier_version": "3.4.0",
+   "category": "other",
+   "main_category": "other",
+   "composition_type": "multiple_objects",
+   "has_transparency": false,
+   "border_std": 35.660635176350716,
+   "border_mean": 151.92142693014705,
+   "q_uniformity": 0.91,
+   "component_count": 1,
+   "row_bands": 6,
+   "small_frame_count": 19,
+   "aspect_ratio": 1.83,
+   "uncertain_classification": false,
+   "full_frame_scene": false,
+   "full_frame_scene_signals": {
+    "full_frame_scene": false,
+    "is_checkerboard": true,
+    "checkerboard_hits": [
+     [
+      "TopRow",
+      1.901,
+      46
+     ],
+     [
+      "BotRow",
+      1.881,
+      46
+     ],
+     [
+      "LeftCol",
+      1.762,
+      48
+     ],
+     [
+      "RightCol",
+      1.641,
+      48
+     ],
+     [
+      "TL",
+      1.191,
+      48
+     ],
+     [
+      "BL",
+      1.557,
+      46
+     ]
+    ],
+    "checkerboard_tones": [
+     [
+      115.0,
+      189.0
+     ],
+     [
+      114.0,
+      187.0
+     ],
+     [
+      115.0,
+      188.0
+     ],
+     [
+      115.0,
+      188.0
+     ],
+     [
+      115.0,
+      189.0
+     ],
+     [
+      114.0,
+      188.0
+     ]
+    ],
+    "flat_white_border_frac": 0.0,
+    "white_row_ratio": 0.0,
+    "max_quadrant_white_frac": 0.0,
+    "min_quadrant_std": 43.5,
+    "top_bottom_color_diff": 16.1,
+    "ground_continuity": 1.0,
+    "top_sky_saturation": 47.0
+   },
+   "is_checkerboard_background": true,
+   "checkerboard_hits": [
+    [
+     "TopRow",
+     1.901,
+     46
+    ],
+    [
+     "BotRow",
+     1.881,
+     46
+    ],
+    [
+     "LeftCol",
+     1.762,
+     48
+    ],
+    [
+     "RightCol",
+     1.641,
+     48
+    ],
+    [
+     "TL",
+     1.191,
+     48
+    ],
+    [
+     "BL",
+     1.557,
+     46
+    ]
+   ],
+   "ui_signals": {
+    "is_ui_asset": false,
+    "fg_frac": 0.286,
+    "inside_ocr": 1,
+    "short_inside_ocr": 1,
+    "total_ocr": 1,
+    "in_ratio": 1.0
+   },
+   "sprite_grid_signals": {
+    "is_regular_sprite_grid": false,
+    "frames": 0,
+    "rows": 0
+   },
+   "scores": {
+    "background_scene": 0.0,
+    "single_object": 0.5,
+    "multiple_objects": 0.85,
+    "sprite_sheet": 0.1
+   }
+  }
+ },
+ "5afeb82dcfc7025329db0714790100fa5103fa7393f58f08aa0d7b23f34e1752|3.4.0|0.015000|2.500000": {
+  "category": "other",
+  "composition_type": "multiple_objects",
+  "confidence": 95.8,
+  "recommended_verdict": "GAME_READY",
+  "what_changed": "Category: other | Composition: multiple_objects | Signals: [std=0.6, q_unif=0.82, comps=7] | Definitive",
+  "metadata": {
+   "classifier_version": "3.4.0",
+   "category": "other",
+   "main_category": "other",
+   "composition_type": "multiple_objects",
+   "has_transparency": false,
+   "border_std": 0.6175486408726856,
+   "border_mean": 254.65377798507464,
+   "q_uniformity": 0.82,
+   "component_count": 7,
+   "row_bands": 3,
+   "small_frame_count": 18,
+   "aspect_ratio": 1.79,
+   "uncertain_classification": false,
+   "full_frame_scene": false,
+   "full_frame_scene_signals": {
+    "full_frame_scene": false,
+    "is_checkerboard": false,
+    "checkerboard_hits": [],
+    "checkerboard_tones": [],
+    "flat_white_border_frac": 1.0,
+    "white_row_ratio": 0.258,
+    "max_quadrant_white_frac": 0.733,
+    "min_quadrant_std": 86.91,
+    "top_bottom_color_diff": 44.6,
+    "ground_continuity": 0.253,
+    "top_sky_saturation": 23.1
+   },
+   "is_checkerboard_background": false,
+   "checkerboard_hits": [],
+   "ui_signals": {
+    "is_ui_asset": false,
+    "fg_frac": 0.334,
+    "slate_fg_frac": 0.219,
+    "solid_panels": 2,
+    "prefilter": "skipped_non_ui",
+    "inside_ocr": 0,
+    "short_inside_ocr": 0,
+    "total_ocr": 0
+   },
+   "sprite_grid_signals": {
+    "is_regular_sprite_grid": false,
+    "frames": 19,
+    "rows": 0
+   },
+   "scores": {
+    "background_scene": 0.16,
+    "single_object": 0.55,
+    "multiple_objects": 1.0,
+    "sprite_sheet": 0.1
+   }
+  }
+ },
+ "283d11ba2af0e1d6753897c66c00cf659193bf07fdb0c2be719ad170df64e8e3|3.4.0|0.015000|2.500000": {
+  "category": "environment",
+  "composition_type": "background_scene",
+  "confidence": 98.0,
+  "recommended_verdict": "GAME_READY",
+  "what_changed": "Category: environment | Composition: background_scene | Signals: [std=39.3, q_unif=0.09, comps=2] | Definitive",
+  "metadata": {
+   "classifier_version": "3.4.0",
+   "category": "environment",
+   "main_category": "environment",
+   "composition_type": "background_scene",
+   "has_transparency": false,
+   "border_std": 39.325231600869365,
+   "border_mean": 161.92430037313432,
+   "q_uniformity": 0.09,
+   "component_count": 2,
+   "row_bands": 5,
+   "small_frame_count": 5,
+   "aspect_ratio": 1.79,
+   "uncertain_classification": false,
+   "full_frame_scene": true,
+   "full_frame_scene_signals": {
+    "full_frame_scene": true,
+    "is_checkerboard": false,
+    "checkerboard_hits": [],
+    "checkerboard_tones": [],
+    "flat_white_border_frac": 0.013,
+    "white_row_ratio": 0.0,
+    "max_quadrant_white_frac": 0.021,
+    "min_quadrant_std": 27.47,
+    "top_bottom_color_diff": 116.5,
+    "ground_continuity": 0.979,
+    "top_sky_saturation": 126.0
+   },
+   "is_checkerboard_background": false,
+   "checkerboard_hits": [],
+   "ui_signals": {
+    "is_ui_asset": false
+   },
+   "sprite_grid_signals": {
+    "is_regular_sprite_grid": false,
+    "frames": 0,
+    "rows": 0
+   },
+   "scores": {
+    "background_scene": 0.96,
+    "single_object": 0.2,
+    "multiple_objects": 0.17,
+    "sprite_sheet": 0.1
+   }
+  }
+ },
+ "ef2868161558dab4c45f2103402be23f2ae3d093c6ebdd0425b295916499d497|3.4.0|0.015000|2.500000": {
+  "category": "other",
+  "composition_type": "single_object",
+  "confidence": 69.2,
+  "recommended_verdict": "NEEDS_REVIEW",
+  "what_changed": "Category: other | Composition: single_object | Signals: [std=0.9, q_unif=0.55, comps=0] | Uncertain",
+  "metadata": {
+   "classifier_version": "3.4.0",
+   "category": "other",
+   "main_category": "other",
+   "composition_type": "single_object",
+   "has_transparency": false,
+   "border_std": 0.8826156820913644,
+   "border_mean": 59.054535914179105,
+   "q_uniformity": 0.55,
+   "component_count": 0,
+   "row_bands": 15,
+   "small_frame_count": 0,
+   "aspect_ratio": 1.79,
+   "uncertain_classification": true,
+   "full_frame_scene": false,
+   "full_frame_scene_signals": {
+    "full_frame_scene": false,
+    "is_checkerboard": false,
+    "checkerboard_hits": [],
+    "checkerboard_tones": [],
+    "flat_white_border_frac": 0.0,
+    "white_row_ratio": 0.0,
+    "max_quadrant_white_frac": 0.012,
+    "min_quadrant_std": 25.56,
+    "top_bottom_color_diff": 6.6,
+    "ground_continuity": 0.922,
+    "top_sky_saturation": 70.6
+   },
+   "is_checkerboard_background": false,
+   "checkerboard_hits": [],
+   "ui_signals": {
+    "is_ui_asset": false
+   },
+   "sprite_grid_signals": {
+    "is_regular_sprite_grid": false,
+    "frames": 0,
+    "rows": 0
+   },
+   "scores": {
+    "background_scene": 0.33,
+    "single_object": 0.55,
+    "multiple_objects": 0.5,
+    "sprite_sheet": 0.1
+   }
+  }
+ },
+ "9387671f6bf7c38c363a453fe0a1c84172c9ce88530ab105454bfc0375c08074|3.4.0|0.015000|2.500000": {
+  "category": "other",
+  "composition_type": "single_object",
+  "confidence": 69.2,
+  "recommended_verdict": "NEEDS_REVIEW",
+  "what_changed": "Category: other | Composition: single_object | Signals: [std=1.0, q_unif=0.24, comps=0] | Uncertain",
+  "metadata": {
+   "classifier_version": "3.4.0",
+   "category": "other",
+   "main_category": "other",
+   "composition_type": "single_object",
+   "has_transparency": false,
+   "border_std": 0.9950098757699758,
+   "border_mean": 45.64111473880597,
+   "q_uniformity": 0.24,
+   "component_count": 0,
+   "row_bands": 0,
+   "small_frame_count": 0,
+   "aspect_ratio": 1.79,
+   "uncertain_classification": true,
+   "full_frame_scene": false,
+   "full_frame_scene_signals": {
+    "full_frame_scene": false,
+    "is_checkerboard": false,
+    "checkerboard_hits": [],
+    "checkerboard_tones": [],
+    "flat_white_border_frac": 0.0,
+    "white_row_ratio": 0.0,
+    "max_quadrant_white_frac": 0.004,
+    "min_quadrant_std": 20.11,
+    "top_bottom_color_diff": 16.8,
+    "ground_continuity": 0.964,
+    "top_sky_saturation": 74.5
+   },
+   "is_checkerboard_background": false,
+   "checkerboard_hits": [],
+   "ui_signals": {
+    "is_ui_asset": false
+   },
+   "sprite_grid_signals": {
+    "is_regular_sprite_grid": false,
+    "frames": 0,
+    "rows": 0
+   },
+   "scores": {
+    "background_scene": 0.33,
+    "single_object": 0.55,
+    "multiple_objects": 0.5,
+    "sprite_sheet": 0.1
+   }
+  }
+ },
+ "27f6e359959d96204f8522cc12bb7744af4b58645e3f1e101a47850ea6c88d5d|3.4.0|0.015000|2.500000": {
+  "category": "ui",
+  "composition_type": "multiple_objects",
+  "confidence": 98.0,
+  "recommended_verdict": "GAME_READY",
+  "what_changed": "Category: ui | Composition: multiple_objects | Signals: [std=22.2, q_unif=0.47, comps=3] | Definitive",
+  "metadata": {
+   "classifier_version": "3.4.0",
+   "category": "ui",
+   "main_category": "ui",
+   "composition_type": "multiple_objects",
+   "has_transparency": false,
+   "border_std": 22.23568165406164,
+   "border_mean": 185.6496968283582,
+   "q_uniformity": 0.47,
+   "component_count": 3,
+   "row_bands": 2,
+   "small_frame_count": 10,
+   "aspect_ratio": 1.79,
+   "uncertain_classification": false,
+   "full_frame_scene": false,
+   "full_frame_scene_signals": {
+    "full_frame_scene": false,
+    "is_checkerboard": true,
+    "checkerboard_hits": [
+     [
+      "TopRow",
+      1.737,
+      92
+     ],
+     [
+      "BotRow",
+      1.538,
+      92
+     ],
+     [
+      "LeftCol",
+      1.891,
+      92
+     ],
+     [
+      "RightCol",
+      1.624,
+      92
+     ],
+     [
+      "TL",
+      1.215,
+      92
+     ]
+    ],
+    "checkerboard_tones": [
+     [
+      163.0,
+      208.0
+     ],
+     [
+      162.0,
+      209.0
+     ],
+     [
+      164.0,
+      208.0
+     ],
+     [
+      164.0,
+      208.0
+     ],
+     [
+      163.0,
+      208.0
+     ]
+    ],
+    "flat_white_border_frac": 0.0,
+    "white_row_ratio": 0.0,
+    "max_quadrant_white_frac": 0.007,
+    "min_quadrant_std": 62.33,
+    "top_bottom_color_diff": 5.6,
+    "ground_continuity": 0.634,
+    "top_sky_saturation": 36.7
+   },
+   "is_checkerboard_background": true,
+   "checkerboard_hits": [
+    [
+     "TopRow",
+     1.737,
+     92
+    ],
+    [
+     "BotRow",
+     1.538,
+     92
+    ],
+    [
+     "LeftCol",
+     1.891,
+     92
+    ],
+    [
+     "RightCol",
+     1.624,
+     92
+    ],
+    [
+     "TL",
+     1.215,
+     92
+    ]
+   ],
+   "ui_signals": {
+    "is_ui_asset": true,
+    "fg_frac": 0.635,
+    "inside_ocr": 14,
+    "short_inside_ocr": 14,
+    "total_ocr": 14,
+    "in_ratio": 1.0
+   },
+   "sprite_grid_signals": {
+    "is_regular_sprite_grid": false,
+    "frames": 0,
+    "rows": 0
+   },
+   "scores": {
+    "background_scene": 0.0,
+    "single_object": 0.05,
+    "multiple_objects": 0.85,
+    "sprite_sheet": 0.1
+   }
+  }
+ },
+ "162cc432b3c9e082d67954aa1c7c09b726048e578b4ae8805ea4a16d29b8e008|3.4.0|0.015000|2.500000": {
+  "category": "other",
+  "composition_type": "multiple_objects",
+  "confidence": 95.8,
+  "recommended_verdict": "GAME_READY",
+  "what_changed": "Category: other | Composition: multiple_objects | Signals: [std=0.6, q_unif=0.80, comps=13] | Definitive",
+  "metadata": {
+   "classifier_version": "3.4.0",
+   "category": "other",
+   "main_category": "other",
+   "composition_type": "multiple_objects",
+   "has_transparency": false,
+   "border_std": 0.6246854699071133,
+   "border_mean": 254.63717350746268,
+   "q_uniformity": 0.8,
+   "component_count": 13,
+   "row_bands": 2,
+   "small_frame_count": 20,
+   "aspect_ratio": 1.79,
+   "uncertain_classification": false,
+   "full_frame_scene": false,
+   "full_frame_scene_signals": {
+    "full_frame_scene": false,
+    "is_checkerboard": false,
+    "checkerboard_hits": [],
+    "checkerboard_tones": [],
+    "flat_white_border_frac": 1.0,
+    "white_row_ratio": 0.085,
+    "max_quadrant_white_frac": 0.665,
+    "min_quadrant_std": 74.62,
+    "top_bottom_color_diff": 42.7,
+    "ground_continuity": 0.303,
+    "top_sky_saturation": 34.0
+   },
+   "is_checkerboard_background": false,
+   "checkerboard_hits": [],
+   "ui_signals": {
+    "is_ui_asset": false,
+    "fg_frac": 0.366,
+    "slate_fg_frac": 0.224,
+    "solid_panels": 3,
+    "prefilter": "skipped_non_ui",
+    "inside_ocr": 0,
+    "short_inside_ocr": 0,
+    "total_ocr": 0
+   },
+   "sprite_grid_signals": {
+    "is_regular_sprite_grid": false,
+    "frames": 20,
+    "rows": 0
+   },
+   "scores": {
+    "background_scene": 0.14,
+    "single_object": 0.55,
+    "multiple_objects": 1.0,
+    "sprite_sheet": 0.1
+   }
+  }
+ },
+ "316a258b7371467278e44767892b005e355ae3a89cf85b5022d0b8af9f8c19d2|3.4.0|0.015000|2.500000": {
+  "category": "other",
+  "composition_type": "multiple_objects",
+  "confidence": 95.8,
+  "recommended_verdict": "GAME_READY",
+  "what_changed": "Category: other | Composition: multiple_objects | Signals: [std=0.6, q_unif=0.80, comps=14] | Definitive",
+  "metadata": {
+   "classifier_version": "3.4.0",
+   "category": "other",
+   "main_category": "other",
+   "composition_type": "multiple_objects",
+   "has_transparency": false,
+   "border_std": 0.6371830227429361,
+   "border_mean": 254.67489505597015,
+   "q_uniformity": 0.8,
+   "component_count": 14,
+   "row_bands": 2,
+   "small_frame_count": 14,
+   "aspect_ratio": 1.79,
+   "uncertain_classification": false,
+   "full_frame_scene": false,
+   "full_frame_scene_signals": {
+    "full_frame_scene": false,
+    "is_checkerboard": false,
+    "checkerboard_hits": [],
+    "checkerboard_tones": [],
+    "flat_white_border_frac": 1.0,
+    "white_row_ratio": 0.1,
+    "max_quadrant_white_frac": 0.729,
+    "min_quadrant_std": 76.02,
+    "top_bottom_color_diff": 68.9,
+    "ground_continuity": 0.37,
+    "top_sky_saturation": 21.6
+   },
+   "is_checkerboard_background": false,
+   "checkerboard_hits": [],
+   "ui_signals": {
+    "is_ui_asset": false,
+    "fg_frac": 0.333,
+    "slate_fg_frac": 0.094,
+    "solid_panels": 0,
+    "prefilter": "skipped_non_ui",
+    "inside_ocr": 0,
+    "short_inside_ocr": 0,
+    "total_ocr": 0
+   },
+   "sprite_grid_signals": {
+    "is_regular_sprite_grid": false,
+    "frames": 14,
+    "rows": 0
+   },
+   "scores": {
+    "background_scene": 0.13,
+    "single_object": 0.55,
+    "multiple_objects": 1.0,
+    "sprite_sheet": 0.1
+   }
+  }
+ },
+ "4d8529e2d10619ccd1990a02ecc800e5cb1bba76cbf589c66af5fe9a22c6985c|3.4.0|0.015000|2.500000": {
+  "category": "other",
+  "composition_type": "multiple_objects",
+  "confidence": 95.8,
+  "recommended_verdict": "GAME_READY",
+  "what_changed": "Category: other | Composition: multiple_objects | Signals: [std=0.6, q_unif=0.64, comps=9] | Definitive",
+  "metadata": {
+   "classifier_version": "3.4.0",
+   "category": "other",
+   "main_category": "other",
+   "composition_type": "multiple_objects",
+   "has_transparency": false,
+   "border_std": 0.567405389763897,
+   "border_mean": 254.70993470149253,
+   "q_uniformity": 0.64,
+   "component_count": 9,
+   "row_bands": 2,
+   "small_frame_count": 22,
+   "aspect_ratio": 1.79,
+   "uncertain_classification": false,
+   "full_frame_scene": false,
+   "full_frame_scene_signals": {
+    "full_frame_scene": false,
+    "is_checkerboard": false,
+    "checkerboard_hits": [],
+    "checkerboard_tones": [],
+    "flat_white_border_frac": 1.0,
+    "white_row_ratio": 0.137,
+    "max_quadrant_white_frac": 0.728,
+    "min_quadrant_std": 80.5,
+    "top_bottom_color_diff": 30.8,
+    "ground_continuity": 0.235,
+    "top_sky_saturation": 38.2
+   },
+   "is_checkerboard_background": false,
+   "checkerboard_hits": [],
+   "ui_signals": {
+    "is_ui_asset": false,
+    "fg_frac": 0.386,
+    "inside_ocr": 4,
+    "short_inside_ocr": 4,
+    "total_ocr": 4,
+    "in_ratio": 1.0
+   },
+   "sprite_grid_signals": {
+    "is_regular_sprite_grid": false,
+    "frames": 20,
+    "rows": 0
+   },
+   "scores": {
+    "background_scene": 0.0,
+    "single_object": 0.55,
+    "multiple_objects": 1.0,
+    "sprite_sheet": 0.1
+   }
+  }
+ },
+ "04cd1ddb6b186d7579aec1546dab851e8af9c79b06ef7406e4ae4ae1b0221326|3.4.0|0.015000|2.500000": {
+  "category": "other",
+  "composition_type": "multiple_objects",
+  "confidence": 95.8,
+  "recommended_verdict": "GAME_READY",
+  "what_changed": "Category: other | Composition: multiple_objects | Signals: [std=0.9, q_unif=0.46, comps=4] | Definitive",
+  "metadata": {
+   "classifier_version": "3.4.0",
+   "category": "other",
+   "main_category": "other",
+   "composition_type": "multiple_objects",
+   "has_transparency": false,
+   "border_std": 0.9150746492098308,
+   "border_mean": 254.1070545708955,
+   "q_uniformity": 0.46,
+   "component_count": 4,
+   "row_bands": 6,
+   "small_frame_count": 16,
+   "aspect_ratio": 1.79,
+   "uncertain_classification": false,
+   "full_frame_scene": false,
+   "full_frame_scene_signals": {
+    "full_frame_scene": false,
+    "is_checkerboard": false,
+    "checkerboard_hits": [],
+    "checkerboard_tones": [],
+    "flat_white_border_frac": 1.0,
+    "white_row_ratio": 0.296,
+    "max_quadrant_white_frac": 0.875,
+    "min_quadrant_std": 50.65,
+    "top_bottom_color_diff": 19.8,
+    "ground_continuity": 0.224,
+    "top_sky_saturation": 13.5
+   },
+   "is_checkerboard_background": false,
+   "checkerboard_hits": [],
+   "ui_signals": {
+    "is_ui_asset": false,
+    "fg_frac": 0.219,
+    "slate_fg_frac": 0.373,
+    "solid_panels": 3,
+    "prefilter": "skipped_non_ui",
+    "inside_ocr": 0,
+    "short_inside_ocr": 0,
+    "total_ocr": 0
+   },
+   "sprite_grid_signals": {
+    "is_regular_sprite_grid": false,
+    "frames": 15,
+    "rows": 0
+   },
+   "scores": {
+    "background_scene": 0.0,
+    "single_object": 0.55,
+    "multiple_objects": 1.0,
+    "sprite_sheet": 0.1
+   }
+  }
+ },
+ "de43f4c3c241813148e71654072283ec9ab05bf8dfc6ce85a52e7482e5a64a25|3.4.0|0.015000|2.500000": {
+  "category": "other",
+  "composition_type": "multiple_objects",
+  "confidence": 95.8,
+  "recommended_verdict": "GAME_READY",
+  "what_changed": "Category: other | Composition: multiple_objects | Signals: [std=1.0, q_unif=0.81, comps=8] | Definitive",
+  "metadata": {
+   "classifier_version": "3.4.0",
+   "category": "other",
+   "main_category": "other",
+   "composition_type": "multiple_objects",
+   "has_transparency": false,
+   "border_std": 0.9859907958689258,
+   "border_mean": 254.01232509328358,
+   "q_uniformity": 0.81,
+   "component_count": 8,
+   "row_bands": 2,
+   "small_frame_count": 8,
+   "aspect_ratio": 1.79,
+   "uncertain_classification": false,
+   "full_frame_scene": false,
+   "full_frame_scene_signals": {
+    "full_frame_scene": false,
+    "is_checkerboard": false,
+    "checkerboard_hits": [],
+    "checkerboard_tones": [],
+    "flat_white_border_frac": 1.0,
+    "white_row_ratio": 0.268,
+    "max_quadrant_white_frac": 0.784,
+    "min_quadrant_std": 64.55,
+    "top_bottom_color_diff": 18.5,
+    "ground_continuity": 0.237,
+    "top_sky_saturation": 7.1
+   },
+   "is_checkerboard_background": false,
+   "checkerboard_hits": [],
+   "ui_signals": {
+    "is_ui_asset": false,
+    "fg_frac": 0.23,
+    "slate_fg_frac": 0.523,
+    "solid_panels": 4,
+    "prefilter": "skipped_non_ui",
+    "inside_ocr": 0,
+    "short_inside_ocr": 0,
+    "total_ocr": 0
+   },
+   "sprite_grid_signals": {
+    "is_regular_sprite_grid": false,
+    "frames": 7,
+    "rows": 0
+   },
+   "scores": {
+    "background_scene": 0.15,
+    "single_object": 0.55,
+    "multiple_objects": 1.0,
+    "sprite_sheet": 0.1
+   }
+  }
+ },
+ "6efa7a781bd96b3d256764e6bc5fd4c4dda6ecb41cd35eb9b6feaa475607e9fb|3.4.0|0.015000|2.500000": {
+  "category": "other",
+  "composition_type": "multiple_objects",
+  "confidence": 95.8,
+  "recommended_verdict": "GAME_READY",
+  "what_changed": "Category: other | Composition: multiple_objects | Signals: [std=0.7, q_unif=0.75, comps=14] | Definitive",
+  "metadata": {
+   "classifier_version": "3.4.0",
+   "category": "other",
+   "main_category": "other",
+   "composition_type": "multiple_objects",
+   "has_transparency": false,
+   "border_std": 0.6832359803721635,
+   "border_mean": 254.74295708955225,
+   "q_uniformity": 0.75,
+   "component_count": 14,
+   "row_bands": 3,
+   "small_frame_count": 20,
+   "aspect_ratio": 1.79,
+   "uncertain_classification": false,
+   "full_frame_scene": false,
+   "full_frame_scene_signals": {
+    "full_frame_scene": false,
+    "is_checkerboard": false,
+    "checkerboard_hits": [],
+    "checkerboard_tones": [],
+    "flat_white_border_frac": 1.0,
+    "white_row_ratio": 0.189,
+    "max_quadrant_white_frac": 0.719,
+    "min_quadrant_std": 74.17,
+    "top_bottom_color_diff": 65.5,
+    "ground_continuity": 0.39,
+    "top_sky_saturation": 24.4
+   },
+   "is_checkerboard_background": false,
+   "checkerboard_hits": [],
+   "ui_signals": {
+    "is_ui_asset": false,
+    "fg_frac": 0.406,
+    "inside_ocr": 0,
+    "short_inside_ocr": 0,
+    "total_ocr": 2,
+    "in_ratio": 0.0
+   },
+   "sprite_grid_signals": {
+    "is_regular_sprite_grid": false,
+    "frames": 20,
+    "rows": 0
+   },
+   "scores": {
+    "background_scene": 0.07,
+    "single_object": 0.55,
+    "multiple_objects": 1.0,
+    "sprite_sheet": 0.1
+   }
+  }
+ },
+ "00b681b5f03d19b3140902c3cd44acf3fd35c2b8ce529a0b36b916d7766e1893|3.4.0|0.015000|2.500000": {
+  "category": "ui",
+  "composition_type": "multiple_objects",
+  "confidence": 98.0,
+  "recommended_verdict": "GAME_READY",
+  "what_changed": "Category: ui | Composition: multiple_objects | Signals: [std=31.1, q_unif=0.74, comps=3] | Definitive",
+  "metadata": {
+   "classifier_version": "3.4.0",
+   "category": "ui",
+   "main_category": "ui",
+   "composition_type": "multiple_objects",
+   "has_transparency": false,
+   "border_std": 31.069890958379244,
+   "border_mean": 163.02449860074626,
+   "q_uniformity": 0.74,
+   "component_count": 3,
+   "row_bands": 1,
+   "small_frame_count": 7,
+   "aspect_ratio": 1.79,
+   "uncertain_classification": false,
+   "full_frame_scene": false,
+   "full_frame_scene_signals": {
+    "full_frame_scene": false,
+    "is_checkerboard": true,
+    "checkerboard_hits": [
+     [
+      "TopRow",
+      1.762,
+      86
+     ],
+     [
+      "BotRow",
+      1.689,
+      86
+     ],
+     [
+      "LeftCol",
+      1.642,
+      86
+     ],
+     [
+      "RightCol",
+      1.599,
+      86
+     ],
+     [
+      "TL",
+      1.269,
+      86
+     ],
+     [
+      "TR",
+      1.271,
+      86
+     ],
+     [
+      "BL",
+      0.928,
+      86
+     ]
+    ],
+    "checkerboard_tones": [
+     [
+      131.0,
+      195.0
+     ],
+     [
+      131.0,
+      194.0
+     ],
+     [
+      130.0,
+      195.0
+     ],
+     [
+      130.0,
+      195.0
+     ],
+     [
+      131.0,
+      195.0
+     ],
+     [
+      131.0,
+      195.0
+     ],
+     [
+      129.0,
+      194.0
+     ]
+    ],
+    "flat_white_border_frac": 0.0,
+    "white_row_ratio": 0.0,
+    "max_quadrant_white_frac": 0.034,
+    "min_quadrant_std": 43.27,
+    "top_bottom_color_diff": 39.1,
+    "ground_continuity": 0.898,
+    "top_sky_saturation": 20.6
+   },
+   "is_checkerboard_background": true,
+   "checkerboard_hits": [
+    [
+     "TopRow",
+     1.762,
+     86
+    ],
+    [
+     "BotRow",
+     1.689,
+     86
+    ],
+    [
+     "LeftCol",
+     1.642,
+     86
+    ],
+    [
+     "RightCol",
+     1.599,
+     86
+    ],
+    [
+     "TL",
+     1.269,
+     86
+    ],
+    [
+     "TR",
+     1.271,
+     86
+    ],
+    [
+     "BL",
+     0.928,
+     86
+    ]
+   ],
+   "ui_signals": {
+    "is_ui_asset": true,
+    "fg_frac": 0.458,
+    "inside_ocr": 14,
+    "short_inside_ocr": 14,
+    "total_ocr": 14,
+    "in_ratio": 1.0
+   },
+   "sprite_grid_signals": {
+    "is_regular_sprite_grid": false,
+    "frames": 0,
+    "rows": 0
+   },
+   "scores": {
+    "background_scene": 0.0,
+    "single_object": 0.05,
+    "multiple_objects": 0.85,
+    "sprite_sheet": 0.1
+   }
+  }
+ },
+ "7c5a7ea4f776afb244ec7b88bd87029842bd9772ecb746b414041921ca49d2ca|3.4.0|0.015000|2.500000": {
+  "category": "other",
+  "composition_type": "multiple_objects",
+  "confidence": 95.8,
+  "recommended_verdict": "GAME_READY",
+  "what_changed": "Category: other | Composition: multiple_objects | Signals: [std=0.7, q_unif=0.73, comps=10] | Definitive",
+  "metadata": {
+   "classifier_version": "3.4.0",
+   "category": "other",
+   "main_category": "other",
+   "composition_type": "multiple_objects",
+   "has_transparency": false,
+   "border_std": 0.6707551916032265,
+   "border_mean": 254.56236007462687,
+   "q_uniformity": 0.73,
+   "component_count": 10,
+   "row_bands": 3,
+   "small_frame_count": 13,
+   "aspect_ratio": 1.79,
+   "uncertain_classification": false,
+   "full_frame_scene": false,
+   "full_frame_scene_signals": {
+    "full_frame_scene": false,
+    "is_checkerboard": false,
+    "checkerboard_hits": [],
+    "checkerboard_tones": [],
+    "flat_white_border_frac": 1.0,
+    "white_row_ratio": 0.338,
+    "max_quadrant_white_frac": 0.773,
+    "min_quadrant_std": 73.24,
+    "top_bottom_color_diff": 23.8,
+    "ground_continuity": 0.272,
+    "top_sky_saturation": 26.8
+   },
+   "is_checkerboard_background": false,
+   "checkerboard_hits": [],
+   "ui_signals": {
+    "is_ui_asset": false,
+    "fg_frac": 0.254,
+    "slate_fg_frac": 0.256,
+    "solid_panels": 0,
+    "prefilter": "skipped_non_ui",
+    "inside_ocr": 0,
+    "short_inside_ocr": 0,
+    "total_ocr": 0
+   },
+   "sprite_grid_signals": {
+    "is_regular_sprite_grid": false,
+    "frames": 12,
+    "rows": 0
+   },
+   "scores": {
+    "background_scene": 0.04,
+    "single_object": 0.55,
+    "multiple_objects": 1.0,
+    "sprite_sheet": 0.1
+   }
+  }
+ },
+ "ed4eb4630594826d2f94ca6f4a00526b63318cba1d6cf886607fa0eb1964bf25|3.4.0|0.015000|2.500000": {
+  "category": "other",
+  "composition_type": "multiple_objects",
+  "confidence": 95.8,
+  "recommended_verdict": "GAME_READY",
+  "what_changed": "Category: other | Composition: multiple_objects | Signals: [std=0.6, q_unif=0.66, comps=10] | Definitive",
+  "metadata": {
+   "classifier_version": "3.4.0",
+   "category": "other",
+   "main_category": "other",
+   "composition_type": "multiple_objects",
+   "has_transparency": false,
+   "border_std": 0.5732786242480231,
+   "border_mean": 254.71953125,
+   "q_uniformity": 0.66,
+   "component_count": 10,
+   "row_bands": 3,
+   "small_frame_count": 15,
+   "aspect_ratio": 1.79,
+   "uncertain_classification": false,
+   "full_frame_scene": false,
+   "full_frame_scene_signals": {
+    "full_frame_scene": false,
+    "is_checkerboard": false,
+    "checkerboard_hits": [],
+    "checkerboard_tones": [],
+    "flat_white_border_frac": 1.0,
+    "white_row_ratio": 0.283,
+    "max_quadrant_white_frac": 0.744,
+    "min_quadrant_std": 69.73,
+    "top_bottom_color_diff": 105.8,
+    "ground_continuity": 0.326,
+    "top_sky_saturation": 17.1
+   },
+   "is_checkerboard_background": false,
+   "checkerboard_hits": [],
+   "ui_signals": {
+    "is_ui_asset": false,
+    "fg_frac": 0.297,
+    "slate_fg_frac": 0.249,
+    "solid_panels": 2,
+    "prefilter": "skipped_non_ui",
+    "inside_ocr": 0,
+    "short_inside_ocr": 0,
+    "total_ocr": 0
+   },
+   "sprite_grid_signals": {
+    "is_regular_sprite_grid": false,
+    "frames": 15,
+    "rows": 0
+   },
+   "scores": {
+    "background_scene": 0.0,
+    "single_object": 0.55,
+    "multiple_objects": 1.0,
+    "sprite_sheet": 0.1
+   }
+  }
+ },
+ "4162a057d7e4d47279faac5ee035d3f2a7b2ab8decfd7e1166e8c447cc315030|3.4.0|0.015000|2.500000": {
+  "category": "other",
+  "composition_type": "multiple_objects",
+  "confidence": 69.2,
+  "recommended_verdict": "NEEDS_REVIEW",
+  "what_changed": "Category: other | Composition: multiple_objects | Signals: [std=0.8, q_unif=0.43, comps=5] | Uncertain",
+  "metadata": {
+   "classifier_version": "3.4.0",
+   "category": "other",
+   "main_category": "other",
+   "composition_type": "multiple_objects",
+   "has_transparency": false,
+   "border_std": 0.7705057819037512,
+   "border_mean": 254.47636432926828,
+   "q_uniformity": 0.43,
+   "component_count": 5,
+   "row_bands": 1,
+   "small_frame_count": 5,
+   "aspect_ratio": 8.32,
+   "uncertain_classification": true,
+   "full_frame_scene": false,
+   "full_frame_scene_signals": {
+    "full_frame_scene": false,
+    "is_checkerboard": false,
+    "checkerboard_hits": [],
+    "checkerboard_tones": [],
+    "flat_white_border_frac": 1.0,
+    "white_row_ratio": 0.213,
+    "max_quadrant_white_frac": 0.525,
+    "min_quadrant_std": 78.98,
+    "top_bottom_color_diff": 43.2,
+    "ground_continuity": 0.296,
+    "top_sky_saturation": 6.2
+   },
+   "is_checkerboard_background": false,
+   "checkerboard_hits": [],
+   "ui_signals": {
+    "is_ui_asset": false,
+    "fg_frac": 0.554,
+    "slate_fg_frac": 0.881,
+    "solid_panels": 4,
+    "prefilter": "skipped_non_ui",
+    "inside_ocr": 0,
+    "short_inside_ocr": 0,
+    "total_ocr": 0
+   },
+   "sprite_grid_signals": {
+    "is_regular_sprite_grid": false,
+    "frames": 0,
+    "rows": 0
+   },
+   "scores": {
+    "background_scene": 0.0,
+    "single_object": 0.55,
+    "multiple_objects": 1.0,
+    "sprite_sheet": 0.95
+   }
+  }
+ },
+ "288365aebf7ec030fd287461faf38bea7504784ef37639777652f7c284573f1d|3.4.0|0.015000|2.500000": {
+  "category": "other",
+  "composition_type": "single_object",
+  "confidence": 97.5,
+  "recommended_verdict": "GAME_READY",
+  "what_changed": "Category: other | Composition: single_object | Signals: [std=0.7, q_unif=0.64, comps=1] | Definitive",
+  "metadata": {
+   "classifier_version": "3.4.0",
+   "category": "other",
+   "main_category": "other",
+   "composition_type": "single_object",
+   "has_transparency": false,
+   "border_std": 0.6553734103544142,
+   "border_mean": 254.57702891791044,
+   "q_uniformity": 0.64,
+   "component_count": 1,
+   "row_bands": 4,
+   "small_frame_count": 9,
+   "aspect_ratio": 1.79,
+   "uncertain_classification": false,
+   "full_frame_scene": false,
+   "full_frame_scene_signals": {
+    "full_frame_scene": false,
+    "is_checkerboard": false,
+    "checkerboard_hits": [],
+    "checkerboard_tones": [],
+    "flat_white_border_frac": 1.0,
+    "white_row_ratio": 0.663,
+    "max_quadrant_white_frac": 0.961,
+    "min_quadrant_std": 14.24,
+    "top_bottom_color_diff": 11.3,
+    "ground_continuity": 0.021,
+    "top_sky_saturation": 1.7
+   },
+   "is_checkerboard_background": false,
+   "checkerboard_hits": [],
+   "ui_signals": {
+    "is_ui_asset": false
+   },
+   "sprite_grid_signals": {
+    "is_regular_sprite_grid": false,
+    "frames": 12,
+    "rows": 0
+   },
+   "scores": {
+    "background_scene": 0.0,
+    "single_object": 1.0,
+    "multiple_objects": 0.5,
+    "sprite_sheet": 0.1
+   }
+  }
+ },
+ "1a95d1314d0ce162c3e0e9547d747701045167c0bf401b10f899e8cd9e4bafd8|3.4.0|0.015000|2.500000": {
+  "category": "other",
+  "composition_type": "multiple_objects",
+  "confidence": 95.8,
+  "recommended_verdict": "GAME_READY",
+  "what_changed": "Category: other | Composition: multiple_objects | Signals: [std=0.8, q_unif=0.38, comps=6] | Definitive",
+  "metadata": {
+   "classifier_version": "3.4.0",
+   "category": "other",
+   "main_category": "other",
+   "composition_type": "multiple_objects",
+   "has_transparency": false,
+   "border_std": 0.8263805939579211,
+   "border_mean": 254.2123484141791,
+   "q_uniformity": 0.38,
+   "component_count": 6,
+   "row_bands": 6,
+   "small_frame_count": 12,
+   "aspect_ratio": 1.79,
+   "uncertain_classification": false,
+   "full_frame_scene": false,
+   "full_frame_scene_signals": {
+    "full_frame_scene": false,
+    "is_checkerboard": false,
+    "checkerboard_hits": [],
+    "checkerboard_tones": [],
+    "flat_white_border_frac": 1.0,
+    "white_row_ratio": 0.311,
+    "max_quadrant_white_frac": 0.793,
+    "min_quadrant_std": 53.0,
+    "top_bottom_color_diff": 10.3,
+    "ground_continuity": 0.359,
+    "top_sky_saturation": 7.9
+   },
+   "is_checkerboard_background": false,
+   "checkerboard_hits": [],
+   "ui_signals": {
+    "is_ui_asset": false,
+    "fg_frac": 0.273,
+    "slate_fg_frac": 0.857,
+    "solid_panels": 1,
+    "prefilter": "skipped_non_ui",
+    "inside_ocr": 0,
+    "short_inside_ocr": 0,
+    "total_ocr": 0
+   },
+   "sprite_grid_signals": {
+    "is_regular_sprite_grid": false,
+    "frames": 11,
+    "rows": 0
+   },
+   "scores": {
+    "background_scene": 0.0,
+    "single_object": 0.55,
+    "multiple_objects": 1.0,
+    "sprite_sheet": 0.1
+   }
+  }
+ },
+ "798f40b1b31719751021b6ebd461d69c0a560bffb58070d728572e599f4d6a15|3.4.0|0.015000|2.500000": {
+  "category": "other",
+  "composition_type": "multiple_objects",
+  "confidence": 95.8,
+  "recommended_verdict": "GAME_READY",
+  "what_changed": "Category: other | Composition: multiple_objects | Signals: [std=0.7, q_unif=0.60, comps=8] | Definitive",
+  "metadata": {
+   "classifier_version": "3.4.0",
+   "category": "other",
+   "main_category": "other",
+   "composition_type": "multiple_objects",
+   "has_transparency": false,
+   "border_std": 0.7013113496889141,
+   "border_mean": 254.5696478544776,
+   "q_uniformity": 0.6,
+   "component_count": 8,
+   "row_bands": 1,
+   "small_frame_count": 8,
+   "aspect_ratio": 1.79,
+   "uncertain_classification": false,
+   "full_frame_scene": false,
+   "full_frame_scene_signals": {
+    "full_frame_scene": false,
+    "is_checkerboard": false,
+    "checkerboard_hits": [],
+    "checkerboard_tones": [],
+    "flat_white_border_frac": 1.0,
+    "white_row_ratio": 0.174,
+    "max_quadrant_white_frac": 0.722,
+    "min_quadrant_std": 74.1,
+    "top_bottom_color_diff": 21.3,
+    "ground_continuity": 0.382,
+    "top_sky_saturation": 47.4
+   },
+   "is_checkerboard_background": false,
+   "checkerboard_hits": [],
+   "ui_signals": {
+    "is_ui_asset": false,
+    "fg_frac": 0.357,
+    "slate_fg_frac": 0.276,
+    "solid_panels": 4,
+    "prefilter": "skipped_non_ui",
+    "inside_ocr": 0,
+    "short_inside_ocr": 0,
+    "total_ocr": 0
+   },
+   "sprite_grid_signals": {
+    "is_regular_sprite_grid": false,
+    "frames": 5,
+    "rows": 0
+   },
+   "scores": {
+    "background_scene": 0.0,
+    "single_object": 0.55,
+    "multiple_objects": 1.0,
+    "sprite_sheet": 0.1
+   }
+  }
+ },
+ "afe6197a78b3ae5d0536cfc075fd60d67170792c5533e276c0d098bce204e693|3.4.0|0.015000|2.500000": {
+  "category": "environment",
+  "composition_type": "background_scene",
+  "confidence": 95.8,
+  "recommended_verdict": "GAME_READY",
+  "what_changed": "Category: environment | Composition: background_scene | Signals: [std=57.4, q_unif=0.48, comps=1] | Definitive",
+  "metadata": {
+   "classifier_version": "3.4.0",
+   "category": "environment",
+   "main_category": "environment",
+   "composition_type": "background_scene",
+   "has_transparency": false,
+   "border_std": 57.37565524303901,
+   "border_mean": 133.08100513059702,
+   "q_uniformity": 0.48,
+   "component_count": 1,
+   "row_bands": 13,
+   "small_frame_count": 3,
+   "aspect_ratio": 1.79,
+   "uncertain_classification": false,
+   "full_frame_scene": true,
+   "full_frame_scene_signals": {
+    "full_frame_scene": true,
+    "is_checkerboard": false,
+    "checkerboard_hits": [],
+    "checkerboard_tones": [],
+    "flat_white_border_frac": 0.0,
+    "white_row_ratio": 0.0,
+    "max_quadrant_white_frac": 0.0,
+    "min_quadrant_std": 37.92,
+    "top_bottom_color_diff": 214.2,
+    "ground_continuity": 1.0,
+    "top_sky_saturation": 83.0
+   },
+   "is_checkerboard_background": false,
+   "checkerboard_hits": [],
+   "ui_signals": {
+    "is_ui_asset": false
+   },
+   "sprite_grid_signals": {
+    "is_regular_sprite_grid": false,
+    "frames": 0,
+    "rows": 0
+   },
+   "scores": {
+    "background_scene": 0.96,
+    "single_object": 0.5,
+    "multiple_objects": 0.0,
+    "sprite_sheet": 0.1
+   }
+  }
+ },
+ "25d1db6aada1ee795245382edd3e5d68349b6aaf88a4b4d2b623937f6db22f09|3.4.0|0.015000|2.500000": {
+  "category": "environment",
+  "composition_type": "background_scene",
+  "confidence": 95.8,
+  "recommended_verdict": "GAME_READY",
+  "what_changed": "Category: environment | Composition: background_scene | Signals: [std=57.2, q_unif=0.25, comps=1] | Definitive",
+  "metadata": {
+   "classifier_version": "3.4.0",
+   "category": "environment",
+   "main_category": "environment",
+   "composition_type": "background_scene",
+   "has_transparency": false,
+   "border_std": 57.2338161818299,
+   "border_mean": 147.02459188432834,
+   "q_uniformity": 0.25,
+   "component_count": 1,
+   "row_bands": 1,
+   "small_frame_count": 1,
+   "aspect_ratio": 1.79,
+   "uncertain_classification": false,
+   "full_frame_scene": true,
+   "full_frame_scene_signals": {
+    "full_frame_scene": true,
+    "is_checkerboard": false,
+    "checkerboard_hits": [],
+    "checkerboard_tones": [],
+    "flat_white_border_frac": 0.0,
+    "white_row_ratio": 0.0,
+    "max_quadrant_white_frac": 0.0,
+    "min_quadrant_std": 22.24,
+    "top_bottom_color_diff": 228.1,
+    "ground_continuity": 0.999,
+    "top_sky_saturation": 87.0
+   },
+   "is_checkerboard_background": false,
+   "checkerboard_hits": [],
+   "ui_signals": {
+    "is_ui_asset": false
+   },
+   "sprite_grid_signals": {
+    "is_regular_sprite_grid": false,
+    "frames": 0,
+    "rows": 0
+   },
+   "scores": {
+    "background_scene": 0.96,
+    "single_object": 0.5,
+    "multiple_objects": 0.0,
+    "sprite_sheet": 0.1
+   }
+  }
+ },
+ "8bb6512596a61b892ef62324deda98525b0a61e81507117b523e912b84fe28cf|3.4.0|0.015000|2.500000": {
+  "category": "environment",
+  "composition_type": "background_scene",
+  "confidence": 98.0,
+  "recommended_verdict": "GAME_READY",
+  "what_changed": "Category: environment | Composition: background_scene | Signals: [std=54.7, q_unif=0.13, comps=3] | Definitive",
+  "metadata": {
+   "classifier_version": "3.4.0",
+   "category": "environment",
+   "main_category": "environment",
+   "composition_type": "background_scene",
+   "has_transparency": false,
+   "border_std": 54.6779209237053,
+   "border_mean": 146.42733208955224,
+   "q_uniformity": 0.13,
+   "component_count": 3,
+   "row_bands": 1,
+   "small_frame_count": 5,
+   "aspect_ratio": 1.79,
+   "uncertain_classification": false,
+   "full_frame_scene": true,
+   "full_frame_scene_signals": {
+    "full_frame_scene": true,
+    "is_checkerboard": false,
+    "checkerboard_hits": [],
+    "checkerboard_tones": [],
+    "flat_white_border_frac": 0.0,
+    "white_row_ratio": 0.0,
+    "max_quadrant_white_frac": 0.0,
+    "min_quadrant_std": 26.2,
+    "top_bottom_color_diff": 206.9,
+    "ground_continuity": 1.0,
+    "top_sky_saturation": 79.7
+   },
+   "is_checkerboard_background": false,
+   "checkerboard_hits": [],
+   "ui_signals": {
+    "is_ui_asset": false
+   },
+   "sprite_grid_signals": {
+    "is_regular_sprite_grid": false,
+    "frames": 0,
+    "rows": 0
+   },
+   "scores": {
+    "background_scene": 0.96,
+    "single_object": 0.05,
+    "multiple_objects": 0.33,
+    "sprite_sheet": 0.1
+   }
+  }
+ },
+ "9b531ec1ef607e3462036bcfceb7ff101a10adf50e6856b90b115a2fe530fa51|3.4.0|0.015000|2.500000": {
+  "category": "other",
+  "composition_type": "multiple_objects",
+  "confidence": 95.8,
+  "recommended_verdict": "GAME_READY",
+  "what_changed": "Category: other | Composition: multiple_objects | Signals: [std=0.8, q_unif=0.57, comps=6] | Definitive",
+  "metadata": {
+   "classifier_version": "3.4.0",
+   "category": "other",
+   "main_category": "other",
+   "composition_type": "multiple_objects",
+   "has_transparency": false,
+   "border_std": 0.8426004106401496,
+   "border_mean": 254.29889225746268,
+   "q_uniformity": 0.57,
+   "component_count": 6,
+   "row_bands": 5,
+   "small_frame_count": 12,
+   "aspect_ratio": 1.79,
+   "uncertain_classification": false,
+   "full_frame_scene": false,
+   "full_frame_scene_signals": {
+    "full_frame_scene": false,
+    "is_checkerboard": false,
+    "checkerboard_hits": [],
+    "checkerboard_tones": [],
+    "flat_white_border_frac": 1.0,
+    "white_row_ratio": 0.374,
+    "max_quadrant_white_frac": 0.775,
+    "min_quadrant_std": 50.09,
+    "top_bottom_color_diff": 31.3,
+    "ground_continuity": 0.66,
+    "top_sky_saturation": 6.9
+   },
+   "is_checkerboard_background": false,
+   "checkerboard_hits": [],
+   "ui_signals": {
+    "is_ui_asset": false,
+    "fg_frac": 0.334,
+    "inside_ocr": 0,
+    "short_inside_ocr": 0,
+    "total_ocr": 14,
+    "in_ratio": 0.0
+   },
+   "sprite_grid_signals": {
+    "is_regular_sprite_grid": false,
+    "frames": 10,
+    "rows": 0
+   },
+   "scores": {
+    "background_scene": 0.0,
+    "single_object": 0.55,
+    "multiple_objects": 1.0,
+    "sprite_sheet": 0.1
+   }
+  }
+ },
+ "58919d6df355e5900501ca70ec0a64e48387e7d370d616755f7b2e16cf864a18|3.4.0|0.015000|2.500000": {
+  "category": "other",
+  "composition_type": "multiple_objects",
+  "confidence": 95.8,
+  "recommended_verdict": "GAME_READY",
+  "what_changed": "Category: other | Composition: multiple_objects | Signals: [std=1.1, q_unif=0.43, comps=6] | Definitive",
+  "metadata": {
+   "classifier_version": "3.4.0",
+   "category": "other",
+   "main_category": "other",
+   "composition_type": "multiple_objects",
+   "has_transparency": false,
+   "border_std": 1.1026762898251201,
+   "border_mean": 253.60595848880598,
+   "q_uniformity": 0.43,
+   "component_count": 6,
+   "row_bands": 6,
+   "small_frame_count": 15,
+   "aspect_ratio": 1.79,
+   "uncertain_classification": false,
+   "full_frame_scene": false,
+   "full_frame_scene_signals": {
+    "full_frame_scene": false,
+    "is_checkerboard": false,
+    "checkerboard_hits": [],
+    "checkerboard_tones": [],
+    "flat_white_border_frac": 1.0,
+    "white_row_ratio": 0.456,
+    "max_quadrant_white_frac": 0.814,
+    "min_quadrant_std": 56.81,
+    "top_bottom_color_diff": 0.8,
+    "ground_continuity": 0.378,
+    "top_sky_saturation": 15.4
+   },
+   "is_checkerboard_background": false,
+   "checkerboard_hits": [],
+   "ui_signals": {
+    "is_ui_asset": false,
+    "fg_frac": 0.263,
+    "inside_ocr": 0,
+    "short_inside_ocr": 0,
+    "total_ocr": 2,
+    "in_ratio": 0.0
+   },
+   "sprite_grid_signals": {
+    "is_regular_sprite_grid": false,
+    "frames": 17,
+    "rows": 0
+   },
+   "scores": {
+    "background_scene": 0.0,
+    "single_object": 0.55,
+    "multiple_objects": 1.0,
+    "sprite_sheet": 0.1
+   }
+  }
+ },
+ "ed636f58137e01c828c9cb82200939d2067a7ace6ee81a45bbf32484f59ab4e1|3.4.0|0.015000|2.500000": {
+  "category": "other",
+  "composition_type": "single_object",
+  "confidence": 97.5,
+  "recommended_verdict": "GAME_READY",
+  "what_changed": "Category: other | Composition: single_object | Signals: [std=0.9, q_unif=0.71, comps=1] | Definitive",
+  "metadata": {
+   "classifier_version": "3.4.0",
+   "category": "other",
+   "main_category": "other",
+   "composition_type": "single_object",
+   "has_transparency": false,
+   "border_std": 0.8954949718674519,
+   "border_mean": 228.4682674632353,
+   "q_uniformity": 0.71,
+   "component_count": 1,
+   "row_bands": 1,
+   "small_frame_count": 1,
+   "aspect_ratio": 1.83,
+   "uncertain_classification": false,
+   "full_frame_scene": false,
+   "full_frame_scene_signals": {
+    "full_frame_scene": false,
+    "is_checkerboard": false,
+    "checkerboard_hits": [],
+    "checkerboard_tones": [],
+    "flat_white_border_frac": 0.0,
+    "white_row_ratio": 0.0,
+    "max_quadrant_white_frac": 0.001,
+    "min_quadrant_std": 43.48,
+    "top_bottom_color_diff": 19.6,
+    "ground_continuity": 0.986,
+    "top_sky_saturation": 25.5
+   },
+   "is_checkerboard_background": false,
+   "checkerboard_hits": [],
+   "ui_signals": {
+    "is_ui_asset": false
+   },
+   "sprite_grid_signals": {
+    "is_regular_sprite_grid": false,
+    "frames": 0,
+    "rows": 0
+   },
+   "scores": {
+    "background_scene": 0.02,
+    "single_object": 1.0,
+    "multiple_objects": 0.5,
+    "sprite_sheet": 0.1
+   }
+  }
+ },
+ "1143e237fc6efebddcea6816072addf6a98b9743420ea98f587a6891f5970b57|3.4.0|0.015000|2.500000": {
+  "category": "environment",
+  "composition_type": "background_scene",
+  "confidence": 98.0,
+  "recommended_verdict": "GAME_READY",
+  "what_changed": "Category: environment | Composition: background_scene | Signals: [std=54.0, q_unif=0.18, comps=2] | Definitive",
+  "metadata": {
+   "classifier_version": "3.4.0",
+   "category": "environment",
+   "main_category": "environment",
+   "composition_type": "background_scene",
+   "has_transparency": false,
+   "border_std": 54.027459239462125,
+   "border_mean": 141.3371035447761,
+   "q_uniformity": 0.18,
+   "component_count": 2,
+   "row_bands": 1,
+   "small_frame_count": 2,
+   "aspect_ratio": 1.79,
+   "uncertain_classification": false,
+   "full_frame_scene": true,
+   "full_frame_scene_signals": {
+    "full_frame_scene": true,
+    "is_checkerboard": false,
+    "checkerboard_hits": [],
+    "checkerboard_tones": [],
+    "flat_white_border_frac": 0.0,
+    "white_row_ratio": 0.0,
+    "max_quadrant_white_frac": 0.0,
+    "min_quadrant_std": 23.12,
+    "top_bottom_color_diff": 176.2,
+    "ground_continuity": 1.0,
+    "top_sky_saturation": 89.7
+   },
+   "is_checkerboard_background": false,
+   "checkerboard_hits": [],
+   "ui_signals": {
+    "is_ui_asset": false
+   },
+   "sprite_grid_signals": {
+    "is_regular_sprite_grid": false,
+    "frames": 0,
+    "rows": 0
+   },
+   "scores": {
+    "background_scene": 0.96,
+    "single_object": 0.2,
+    "multiple_objects": 0.17,
+    "sprite_sheet": 0.1
+   }
+  }
+ },
+ "92f7de6ff2347939dd8ac440f8d5df6ed138a341f45b22ad2015c4a0211cca70|3.4.0|0.015000|2.500000": {
+  "category": "environment",
+  "composition_type": "background_scene",
+  "confidence": 98.0,
+  "recommended_verdict": "GAME_READY",
+  "what_changed": "Category: environment | Composition: background_scene | Signals: [std=64.4, q_unif=0.39, comps=2] | Definitive",
+  "metadata": {
+   "classifier_version": "3.4.0",
+   "category": "environment",
+   "main_category": "environment",
+   "composition_type": "background_scene",
+   "has_transparency": false,
+   "border_std": 64.44967774104673,
+   "border_mean": 132.28878264925373,
+   "q_uniformity": 0.39,
+   "component_count": 2,
+   "row_bands": 5,
+   "small_frame_count": 3,
+   "aspect_ratio": 1.79,
+   "uncertain_classification": false,
+   "full_frame_scene": true,
+   "full_frame_scene_signals": {
+    "full_frame_scene": true,
+    "is_checkerboard": false,
+    "checkerboard_hits": [],
+    "checkerboard_tones": [],
+    "flat_white_border_frac": 0.0,
+    "white_row_ratio": 0.0,
+    "max_quadrant_white_frac": 0.0,
+    "min_quadrant_std": 34.9,
+    "top_bottom_color_diff": 245.8,
+    "ground_continuity": 1.0,
+    "top_sky_saturation": 98.8
+   },
+   "is_checkerboard_background": false,
+   "checkerboard_hits": [],
+   "ui_signals": {
+    "is_ui_asset": false
+   },
+   "sprite_grid_signals": {
+    "is_regular_sprite_grid": false,
+    "frames": 0,
+    "rows": 0
+   },
+   "scores": {
+    "background_scene": 0.96,
+    "single_object": 0.2,
+    "multiple_objects": 0.17,
+    "sprite_sheet": 0.1
+   }
+  }
+ },
+ "6f4bda2de87eb4a7017dbfc341fd3f7b22ab21f9bc160afdaff2142b3d4ac6db|3.4.0|0.015000|2.500000": {
+  "category": "environment",
+  "composition_type": "background_scene",
+  "confidence": 95.8,
+  "recommended_verdict": "GAME_READY",
+  "what_changed": "Category: environment | Composition: background_scene | Signals: [std=61.9, q_unif=0.75, comps=1] | Definitive",
+  "metadata": {
+   "classifier_version": "3.4.0",
+   "category": "environment",
+   "main_category": "environment",
+   "composition_type": "background_scene",
+   "has_transparency": false,
+   "border_std": 61.92986021997667,
+   "border_mean": 127.86027285447761,
+   "q_uniformity": 0.75,
+   "component_count": 1,
+   "row_bands": 2,
+   "small_frame_count": 2,
+   "aspect_ratio": 1.79,
+   "uncertain_classification": false,
+   "full_frame_scene": true,
+   "full_frame_scene_signals": {
+    "full_frame_scene": true,
+    "is_checkerboard": false,
+    "checkerboard_hits": [],
+    "checkerboard_tones": [],
+    "flat_white_border_frac": 0.0,
+    "white_row_ratio": 0.0,
+    "max_quadrant_white_frac": 0.0,
+    "min_quadrant_std": 31.22,
+    "top_bottom_color_diff": 225.8,
+    "ground_continuity": 1.0,
+    "top_sky_saturation": 89.4
+   },
+   "is_checkerboard_background": false,
+   "checkerboard_hits": [],
+   "ui_signals": {
+    "is_ui_asset": false
+   },
+   "sprite_grid_signals": {
+    "is_regular_sprite_grid": false,
+    "frames": 0,
+    "rows": 0
+   },
+   "scores": {
+    "background_scene": 0.96,
+    "single_object": 0.5,
+    "multiple_objects": 0.0,
+    "sprite_sheet": 0.1
+   }
+  }
+ },
+ "6120ce4d4c82e350017aaca81bd554581c5e46b4971909513cb2ec184790a002|3.4.0|0.015000|2.500000": {
+  "category": "environment",
+  "composition_type": "background_scene",
+  "confidence": 95.8,
+  "recommended_verdict": "GAME_READY",
+  "what_changed": "Category: environment | Composition: background_scene | Signals: [std=40.1, q_unif=0.00, comps=1] | Definitive",
+  "metadata": {
+   "classifier_version": "3.4.0",
+   "category": "environment",
+   "main_category": "environment",
+   "composition_type": "background_scene",
+   "has_transparency": false,
+   "border_std": 40.065107923559076,
+   "border_mean": 151.49315531716417,
+   "q_uniformity": 0.0,
+   "component_count": 1,
+   "row_bands": 3,
+   "small_frame_count": 2,
+   "aspect_ratio": 1.79,
+   "uncertain_classification": false,
+   "full_frame_scene": true,
+   "full_frame_scene_signals": {
+    "full_frame_scene": true,
+    "is_checkerboard": false,
+    "checkerboard_hits": [],
+    "checkerboard_tones": [],
+    "flat_white_border_frac": 0.0,
+    "white_row_ratio": 0.0,
+    "max_quadrant_white_frac": 0.0,
+    "min_quadrant_std": 17.48,
+    "top_bottom_color_diff": 220.3,
+    "ground_continuity": 1.0,
+    "top_sky_saturation": 100.3
+   },
+   "is_checkerboard_background": false,
+   "checkerboard_hits": [],
+   "ui_signals": {
+    "is_ui_asset": false
+   },
+   "sprite_grid_signals": {
+    "is_regular_sprite_grid": false,
+    "frames": 0,
+    "rows": 0
+   },
+   "scores": {
+    "background_scene": 0.96,
+    "single_object": 0.5,
+    "multiple_objects": 0.0,
+    "sprite_sheet": 0.1
+   }
+  }
+ },
+ "f4732c4a68f47a9b152c6bb70ef28e43e6a2dfc7b4f2953500eed3b399b594da|3.4.0|0.015000|2.500000": {
+  "category": "other",
+  "composition_type": "multiple_objects",
+  "confidence": 98.0,
+  "recommended_verdict": "GAME_READY",
+  "what_changed": "Category: other | Composition: multiple_objects | Signals: [std=19.9, q_unif=0.75, comps=5] | Definitive",
+  "metadata": {
+   "classifier_version": "3.4.0",
+   "category": "other",
+   "main_category": "other",
+   "composition_type": "multiple_objects",
+   "has_transparency": false,
+   "border_std": 19.87844038134533,
+   "border_mean": 205.384765625,
+   "q_uniformity": 0.75,
+   "component_count": 5,
+   "row_bands": 5,
+   "small_frame_count": 25,
+   "aspect_ratio": 1.83,
+   "uncertain_classification": false,
+   "full_frame_scene": false,
+   "full_frame_scene_signals": {
+    "full_frame_scene": false,
+    "is_checkerboard": true,
+    "checkerboard_hits": [
+     [
+      "TopRow",
+      1.808,
+      46
+     ],
+     [
+      "BotRow",
+      1.505,
+      46
+     ],
+     [
+      "RightCol",
+      1.59,
+      46
+     ]
+    ],
+    "checkerboard_tones": [
+     [
+      182.0,
+      224.0
+     ],
+     [
+      187.0,
+      227.0
+     ],
+     [
+      187.0,
+      225.0
+     ]
+    ],
+    "flat_white_border_frac": 0.0,
+    "white_row_ratio": 0.0,
+    "max_quadrant_white_frac": 0.003,
+    "min_quadrant_std": 47.76,
+    "top_bottom_color_diff": 99.8,
+    "ground_continuity": 0.994,
+    "top_sky_saturation": 48.9
+   },
+   "is_checkerboard_background": true,
+   "checkerboard_hits": [
+    [
+     "TopRow",
+     1.808,
+     46
+    ],
+    [
+     "BotRow",
+     1.505,
+     46
+    ],
+    [
+     "RightCol",
+     1.59,
+     46
+    ]
+   ],
+   "ui_signals": {
+    "is_ui_asset": false,
+    "fg_frac": 0.5,
+    "inside_ocr": 0,
+    "short_inside_ocr": 0,
+    "total_ocr": 33,
+    "in_ratio": 0.0
+   },
+   "sprite_grid_signals": {
+    "is_regular_sprite_grid": false,
+    "frames": 0,
+    "rows": 0
+   },
+   "scores": {
+    "background_scene": 0.0,
+    "single_object": 0.05,
+    "multiple_objects": 0.85,
+    "sprite_sheet": 0.1
+   }
+  }
+ },
+ "518ddd5a65ef90d697fe21bdec0bfdac1d07a78e107cf06645f50f73b34e773a|3.4.0|0.015000|2.500000": {
+  "category": "other",
+  "composition_type": "multiple_objects",
+  "confidence": 95.8,
+  "recommended_verdict": "GAME_READY",
+  "what_changed": "Category: other | Composition: multiple_objects | Signals: [std=0.7, q_unif=0.57, comps=13] | Definitive",
+  "metadata": {
+   "classifier_version": "3.4.0",
+   "category": "other",
+   "main_category": "other",
+   "composition_type": "multiple_objects",
+   "has_transparency": false,
+   "border_std": 0.7118884761332079,
+   "border_mean": 254.54658348880596,
+   "q_uniformity": 0.57,
+   "component_count": 13,
+   "row_bands": 3,
+   "small_frame_count": 22,
+   "aspect_ratio": 1.79,
+   "uncertain_classification": false,
+   "full_frame_scene": false,
+   "full_frame_scene_signals": {
+    "full_frame_scene": false,
+    "is_checkerboard": false,
+    "checkerboard_hits": [],
+    "checkerboard_tones": [],
+    "flat_white_border_frac": 1.0,
+    "white_row_ratio": 0.182,
+    "max_quadrant_white_frac": 0.778,
+    "min_quadrant_std": 66.26,
+    "top_bottom_color_diff": 65.5,
+    "ground_continuity": 0.385,
+    "top_sky_saturation": 20.8
+   },
+   "is_checkerboard_background": false,
+   "checkerboard_hits": [],
+   "ui_signals": {
+    "is_ui_asset": false,
+    "fg_frac": 0.34,
+    "inside_ocr": 1,
+    "short_inside_ocr": 1,
+    "total_ocr": 2,
+    "in_ratio": 0.5
+   },
+   "sprite_grid_signals": {
+    "is_regular_sprite_grid": false,
+    "frames": 22,
+    "rows": 0
+   },
+   "scores": {
+    "background_scene": 0.0,
+    "single_object": 0.55,
+    "multiple_objects": 1.0,
+    "sprite_sheet": 0.1
+   }
+  }
+ },
+ "03fd2c31d9bdc88f6d2a71b4a508c6bad08e80b0886cb3dc39fd92abdb1ced93|3.4.0|0.015000|2.500000": {
+  "category": "other",
+  "composition_type": "multiple_objects",
+  "confidence": 95.8,
+  "recommended_verdict": "GAME_READY",
+  "what_changed": "Category: other | Composition: multiple_objects | Signals: [std=0.7, q_unif=0.61, comps=5] | Definitive",
+  "metadata": {
+   "classifier_version": "3.4.0",
+   "category": "other",
+   "main_category": "other",
+   "composition_type": "multiple_objects",
+   "has_transparency": false,
+   "border_std": 0.7277132437573997,
+   "border_mean": 254.46545009328358,
+   "q_uniformity": 0.61,
+   "component_count": 5,
+   "row_bands": 4,
+   "small_frame_count": 21,
+   "aspect_ratio": 1.79,
+   "uncertain_classification": false,
+   "full_frame_scene": false,
+   "full_frame_scene_signals": {
+    "full_frame_scene": false,
+    "is_checkerboard": false,
+    "checkerboard_hits": [],
+    "checkerboard_tones": [],
+    "flat_white_border_frac": 1.0,
+    "white_row_ratio": 0.367,
+    "max_quadrant_white_frac": 0.778,
+    "min_quadrant_std": 56.92,
+    "top_bottom_color_diff": 9.8,
+    "ground_continuity": 0.111,
+    "top_sky_saturation": 26.8
+   },
+   "is_checkerboard_background": false,
+   "checkerboard_hits": [],
+   "ui_signals": {
+    "is_ui_asset": false,
+    "fg_frac": 0.261,
+    "inside_ocr": 0,
+    "short_inside_ocr": 0,
+    "total_ocr": 4,
+    "in_ratio": 0.0
+   },
+   "sprite_grid_signals": {
+    "is_regular_sprite_grid": false,
+    "frames": 19,
+    "rows": 0
+   },
+   "scores": {
+    "background_scene": 0.0,
+    "single_object": 0.55,
+    "multiple_objects": 1.0,
+    "sprite_sheet": 0.1
+   }
+  }
+ },
+ "1d3fc1f63a5f96987cef13185a3bd9ce72d4f65e6cf0faaebdbe779c8c17a943|3.4.0|0.015000|2.500000": {
+  "category": "other",
+  "composition_type": "multiple_objects",
+  "confidence": 95.8,
+  "recommended_verdict": "GAME_READY",
+  "what_changed": "Category: other | Composition: multiple_objects | Signals: [std=0.6, q_unif=0.60, comps=14] | Definitive",
+  "metadata": {
+   "classifier_version": "3.4.0",
+   "category": "other",
+   "main_category": "other",
+   "composition_type": "multiple_objects",
+   "has_transparency": false,
+   "border_std": 0.6073968203573575,
+   "border_mean": 254.67712220149255,
+   "q_uniformity": 0.6,
+   "component_count": 14,
+   "row_bands": 3,
+   "small_frame_count": 14,
+   "aspect_ratio": 1.79,
+   "uncertain_classification": false,
+   "full_frame_scene": false,
+   "full_frame_scene_signals": {
+    "full_frame_scene": false,
+    "is_checkerboard": false,
+    "checkerboard_hits": [],
+    "checkerboard_tones": [],
+    "flat_white_border_frac": 1.0,
+    "white_row_ratio": 0.203,
+    "max_quadrant_white_frac": 0.686,
+    "min_quadrant_std": 69.08,
+    "top_bottom_color_diff": 15.1,
+    "ground_continuity": 0.419,
+    "top_sky_saturation": 18.7
+   },
+   "is_checkerboard_background": false,
+   "checkerboard_hits": [],
+   "ui_signals": {
+    "is_ui_asset": false,
+    "fg_frac": 0.459,
+    "inside_ocr": 2,
+    "short_inside_ocr": 2,
+    "total_ocr": 3,
+    "in_ratio": 0.667
+   },
+   "sprite_grid_signals": {
+    "is_regular_sprite_grid": false,
+    "frames": 11,
+    "rows": 0
+   },
+   "scores": {
+    "background_scene": 0.0,
+    "single_object": 0.55,
+    "multiple_objects": 1.0,
+    "sprite_sheet": 0.1
+   }
+  }
+ }
+}

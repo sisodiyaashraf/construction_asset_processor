@@ -1,0 +1,1734 @@
+{
+  "cold_timing": {
+    "n": 55,
+    "wall_sec": 2158.92,
+    "sum_asset_sec": 2157.64,
+    "total_min": 35.96,
+    "mean_sec": 39.23,
+    "median_sec": 36.85,
+    "p90_sec": 62.97,
+    "max_sec": 93.63,
+    "extrapolated_161_sec": 6316.0,
+    "extrapolated_161_min": 105.27,
+    "warm_classification_55_sec": 1.98,
+    "warm_classification_hits": 55,
+    "step_shares": {
+      "splitter": {
+        "sec": 984.49,
+        "share_pct": 46.94
+      },
+      "background_removal": {
+        "sec": 422.08,
+        "share_pct": 20.13
+      },
+      "text_cleanup": {
+        "sec": 333.89,
+        "share_pct": 15.92
+      },
+      "classification": {
+        "sec": 211.13,
+        "share_pct": 10.07
+      },
+      "watermark_cleanup": {
+        "sec": 85.87,
+        "share_pct": 4.09
+      },
+      "validate": {
+        "sec": 40.72,
+        "share_pct": 1.94
+      },
+      "dedupe": {
+        "sec": 15.15,
+        "share_pct": 0.72
+      },
+      "edge_cleanup": {
+        "sec": 3.86,
+        "share_pct": 0.18
+      },
+      "renaming": {
+        "sec": 0.02,
+        "share_pct": 0.0
+      }
+    }
+  },
+  "verdicts_15": {
+    "GAME_READY": 3,
+    "NEEDS_REVIEW": 11,
+    "DUPLICATE_REVIEW": 1
+  },
+  "verdicts_40": {
+    "NEEDS_REVIEW": 31,
+    "GAME_READY": 9
+  },
+  "verdicts_55": {
+    "GAME_READY": 12,
+    "NEEDS_REVIEW": 42,
+    "DUPLICATE_REVIEW": 1
+  },
+  "review_rate_55_pct": 76.36,
+  "review_reasons_55": {
+    "small_items_review|sparkle_residual_trace|splitter_needs_review|verdict_needs_review|watermark_cleanup_needs_review": 1,
+    "child_leftover_artifact|splitter_needs_review|text_cleanup_needs_review|text_machine_edge_overlap|verdict_needs_review": 1,
+    "child_leftover_artifact|splitter_needs_review|verdict_needs_review": 16,
+    "small_items_review|splitter_needs_review|text_cleanup_needs_review|text_machine_edge_overlap|verdict_needs_review": 1,
+    "child_low_confidence|splitter_needs_review|verdict_needs_review": 6,
+    "child_low_confidence|sparkle_residual_trace|splitter_needs_review|verdict_needs_review|watermark_cleanup_needs_review": 4,
+    "small_items_review|splitter_needs_review|verdict_needs_review": 4,
+    "possibly_missed_object|splitter_needs_review|verdict_needs_review": 4,
+    "classification_needs_review|verdict_needs_review": 3,
+    "text_cleanup_needs_review|verdict_needs_review": 1,
+    "possibly_missed_object|splitter_needs_review|text_cleanup_needs_review|text_machine_edge_overlap|verdict_needs_review": 1
+  },
+  "diffs_vs_pass13": [
+    {
+      "asset_id": 2,
+      "filename": "excavator_excavation_site_background_02.png",
+      "pass13_verdict": "SPLIT_COMPLETE",
+      "pass14_verdict": "NEEDS_REVIEW",
+      "pass13_flags": [],
+      "pass14_flags": [
+        "sparkle_residual_trace",
+        "watermark_cleanup_needs_review",
+        "small_items_review",
+        "splitter_needs_review",
+        "verdict_needs_review"
+      ],
+      "pass13_children": {
+        "completed": 43
+      },
+      "pass14_children": {
+        "completed": 43
+      }
+    },
+    {
+      "asset_id": 3,
+      "filename": "excavator_excavation_site_background_03.png",
+      "pass13_verdict": "NEEDS_REVIEW",
+      "pass14_verdict": "NEEDS_REVIEW",
+      "pass13_flags": [
+        "text_machine_edge_overlap",
+        "text_cleanup_needs_review",
+        "verdict_needs_review"
+      ],
+      "pass14_flags": [
+        "text_machine_edge_overlap",
+        "text_cleanup_needs_review",
+        "child_leftover_artifact",
+        "splitter_needs_review",
+        "verdict_needs_review"
+      ],
+      "pass13_children": {
+        "completed": 11
+      },
+      "pass14_children": {
+        "completed": 11
+      }
+    },
+    {
+      "asset_id": 7,
+      "filename": "excavator_excavation_site_background_yellow_01.png",
+      "pass13_verdict": "SPLIT_COMPLETE",
+      "pass14_verdict": "NEEDS_REVIEW",
+      "pass13_flags": [],
+      "pass14_flags": [
+        "child_leftover_artifact",
+        "splitter_needs_review",
+        "verdict_needs_review"
+      ],
+      "pass13_children": {
+        "completed": 6
+      },
+      "pass14_children": {
+        "completed": 6
+      }
+    },
+    {
+      "asset_id": 10,
+      "filename": "excavator_excavation_site_background_09.png",
+      "pass13_verdict": "NEEDS_REVIEW",
+      "pass14_verdict": "NEEDS_REVIEW",
+      "pass13_flags": [
+        "text_machine_edge_overlap",
+        "text_cleanup_needs_review",
+        "verdict_needs_review"
+      ],
+      "pass14_flags": [
+        "text_machine_edge_overlap",
+        "text_cleanup_needs_review",
+        "small_items_review",
+        "splitter_needs_review",
+        "verdict_needs_review"
+      ],
+      "pass13_children": {
+        "completed": 8
+      },
+      "pass14_children": {
+        "completed": 8
+      }
+    },
+    {
+      "asset_id": 26,
+      "filename": "construction_building_scene_background_01.png",
+      "pass13_verdict": "SPLIT_COMPLETE",
+      "pass14_verdict": "NEEDS_REVIEW",
+      "pass13_flags": [],
+      "pass14_flags": [
+        "child_low_confidence",
+        "splitter_needs_review",
+        "verdict_needs_review"
+      ],
+      "pass13_children": {
+        "completed": 9
+      },
+      "pass14_children": {
+        "completed": 9
+      }
+    },
+    {
+      "asset_id": 27,
+      "filename": "construction_building_scene_background_02.png",
+      "pass13_verdict": "SPLIT_COMPLETE",
+      "pass14_verdict": "NEEDS_REVIEW",
+      "pass13_flags": [],
+      "pass14_flags": [
+        "child_low_confidence",
+        "splitter_needs_review",
+        "verdict_needs_review"
+      ],
+      "pass13_children": {
+        "completed": 9
+      },
+      "pass14_children": {
+        "completed": 9
+      }
+    },
+    {
+      "asset_id": 29,
+      "filename": "construction_building_scene_background_04.png",
+      "pass13_verdict": "SPLIT_COMPLETE",
+      "pass14_verdict": "NEEDS_REVIEW",
+      "pass13_flags": [],
+      "pass14_flags": [
+        "sparkle_residual_trace",
+        "watermark_cleanup_needs_review",
+        "child_low_confidence",
+        "splitter_needs_review",
+        "verdict_needs_review"
+      ],
+      "pass13_children": {
+        "completed": 5
+      },
+      "pass14_children": {
+        "completed": 5
+      }
+    },
+    {
+      "asset_id": 52,
+      "filename": "Gemini_Generated_Image_7oyv1t7oyv1t7oyv (1).png",
+      "pass13_verdict": "SPLIT_COMPLETE",
+      "pass14_verdict": "NEEDS_REVIEW",
+      "pass13_flags": [],
+      "pass14_flags": [
+        "child_low_confidence",
+        "splitter_needs_review",
+        "verdict_needs_review"
+      ],
+      "pass13_children": {
+        "completed": 16
+      },
+      "pass14_children": {
+        "completed": 16
+      }
+    },
+    {
+      "asset_id": 53,
+      "filename": "Gemini_Generated_Image_7oyv1t7oyv1t7oyv.png",
+      "pass13_verdict": "SPLIT_COMPLETE",
+      "pass14_verdict": "NEEDS_REVIEW",
+      "pass13_flags": [],
+      "pass14_flags": [
+        "child_leftover_artifact",
+        "splitter_needs_review",
+        "verdict_needs_review"
+      ],
+      "pass13_children": {
+        "completed": 16
+      },
+      "pass14_children": {
+        "completed": 16
+      }
+    },
+    {
+      "asset_id": 55,
+      "filename": "Gemini_Generated_Image_8j4twm8j4twm8j4t (1).png",
+      "pass13_verdict": "SPLIT_COMPLETE",
+      "pass14_verdict": "NEEDS_REVIEW",
+      "pass13_flags": [],
+      "pass14_flags": [
+        "child_leftover_artifact",
+        "splitter_needs_review",
+        "verdict_needs_review"
+      ],
+      "pass13_children": {
+        "completed": 10
+      },
+      "pass14_children": {
+        "completed": 10
+      }
+    },
+    {
+      "asset_id": 65,
+      "filename": "Gemini_Generated_Image_bp9f73bp9f73bp9f.png",
+      "pass13_verdict": "SPLIT_COMPLETE",
+      "pass14_verdict": "NEEDS_REVIEW",
+      "pass13_flags": [],
+      "pass14_flags": [
+        "sparkle_residual_trace",
+        "watermark_cleanup_needs_review",
+        "child_low_confidence",
+        "splitter_needs_review",
+        "verdict_needs_review"
+      ],
+      "pass13_children": {
+        "completed": 15
+      },
+      "pass14_children": {
+        "completed": 15
+      }
+    },
+    {
+      "asset_id": 159,
+      "filename": "Gemini_Generated_Image_xq0zzxq0zzxq0zzx (2).png",
+      "pass13_verdict": "DUPLICATE_REVIEW",
+      "pass14_verdict": "DUPLICATE_REVIEW",
+      "pass13_flags": [
+        "near_duplicate",
+        "dedupe_duplicate_review",
+        "verdict_duplicate_review"
+      ],
+      "pass14_flags": [
+        "near_duplicate",
+        "dedupe_duplicate_review",
+        "sparkle_residual_trace",
+        "watermark_cleanup_needs_review",
+        "child_low_confidence",
+        "splitter_needs_review",
+        "verdict_duplicate_review"
+      ],
+      "pass13_children": {
+        "completed": 6
+      },
+      "pass14_children": {
+        "completed": 6
+      }
+    },
+    {
+      "asset_id": 11,
+      "filename": "excavator_excavation_site_background_10.png",
+      "pass13_verdict": "SPLIT_COMPLETE",
+      "pass14_verdict": "NEEDS_REVIEW",
+      "pass13_flags": [],
+      "pass14_flags": [
+        "small_items_review",
+        "splitter_needs_review",
+        "verdict_needs_review"
+      ],
+      "pass13_children": {
+        "completed": 15
+      },
+      "pass14_children": {
+        "completed": 15
+      }
+    },
+    {
+      "asset_id": 12,
+      "filename": "excavator_excavation_site_background_11.png",
+      "pass13_verdict": "SPLIT_COMPLETE",
+      "pass14_verdict": "NEEDS_REVIEW",
+      "pass13_flags": [],
+      "pass14_flags": [
+        "child_leftover_artifact",
+        "splitter_needs_review",
+        "verdict_needs_review"
+      ],
+      "pass13_children": {
+        "completed": 20
+      },
+      "pass14_children": {
+        "completed": 20
+      }
+    },
+    {
+      "asset_id": 13,
+      "filename": "excavator_excavation_site_background_12.png",
+      "pass13_verdict": "SPLIT_COMPLETE",
+      "pass14_verdict": "NEEDS_REVIEW",
+      "pass13_flags": [],
+      "pass14_flags": [
+        "small_items_review",
+        "splitter_needs_review",
+        "verdict_needs_review"
+      ],
+      "pass13_children": {
+        "completed": 16
+      },
+      "pass14_children": {
+        "completed": 16
+      }
+    },
+    {
+      "asset_id": 15,
+      "filename": "excavator_excavation_site_background_14.png",
+      "pass13_verdict": "SPLIT_COMPLETE",
+      "pass14_verdict": "NEEDS_REVIEW",
+      "pass13_flags": [],
+      "pass14_flags": [
+        "child_leftover_artifact",
+        "splitter_needs_review",
+        "verdict_needs_review"
+      ],
+      "pass13_children": {
+        "completed": 19
+      },
+      "pass14_children": {
+        "completed": 19
+      }
+    },
+    {
+      "asset_id": 18,
+      "filename": "excavator_excavation_site_background_yellow_02.png",
+      "pass13_verdict": "SPLIT_COMPLETE",
+      "pass14_verdict": "NEEDS_REVIEW",
+      "pass13_flags": [],
+      "pass14_flags": [
+        "possibly_missed_object",
+        "splitter_needs_review",
+        "verdict_needs_review"
+      ],
+      "pass13_children": {
+        "completed": 3
+      },
+      "pass14_children": {
+        "completed": 3
+      }
+    },
+    {
+      "asset_id": 20,
+      "filename": "excavator_excavation_site_background_yellow_03.png",
+      "pass13_verdict": "SPLIT_COMPLETE",
+      "pass14_verdict": "NEEDS_REVIEW",
+      "pass13_flags": [],
+      "pass14_flags": [
+        "child_leftover_artifact",
+        "splitter_needs_review",
+        "verdict_needs_review"
+      ],
+      "pass13_children": {
+        "completed": 17
+      },
+      "pass14_children": {
+        "completed": 17
+      }
+    },
+    {
+      "asset_id": 21,
+      "filename": "excavator_excavation_site_background_18.png",
+      "pass13_verdict": "SPLIT_COMPLETE",
+      "pass14_verdict": "NEEDS_REVIEW",
+      "pass13_flags": [],
+      "pass14_flags": [
+        "small_items_review",
+        "splitter_needs_review",
+        "verdict_needs_review"
+      ],
+      "pass13_children": {
+        "completed": 5
+      },
+      "pass14_children": {
+        "completed": 5
+      }
+    },
+    {
+      "asset_id": 23,
+      "filename": "excavator_excavation_site_background_20.png",
+      "pass13_verdict": "SPLIT_COMPLETE",
+      "pass14_verdict": "NEEDS_REVIEW",
+      "pass13_flags": [],
+      "pass14_flags": [
+        "possibly_missed_object",
+        "splitter_needs_review",
+        "verdict_needs_review"
+      ],
+      "pass13_children": {
+        "completed": 19
+      },
+      "pass14_children": {
+        "completed": 19
+      }
+    },
+    {
+      "asset_id": 24,
+      "filename": "excavator_excavation_site_background_21.png",
+      "pass13_verdict": "SPLIT_COMPLETE",
+      "pass14_verdict": "NEEDS_REVIEW",
+      "pass13_flags": [],
+      "pass14_flags": [
+        "child_leftover_artifact",
+        "splitter_needs_review",
+        "verdict_needs_review"
+      ],
+      "pass13_children": {
+        "completed": 21
+      },
+      "pass14_children": {
+        "completed": 21
+      }
+    },
+    {
+      "asset_id": 37,
+      "filename": "construction_building_scene_background_11.png",
+      "pass13_verdict": "SPLIT_COMPLETE",
+      "pass14_verdict": "NEEDS_REVIEW",
+      "pass13_flags": [],
+      "pass14_flags": [
+        "possibly_missed_object",
+        "splitter_needs_review",
+        "verdict_needs_review"
+      ],
+      "pass13_children": {
+        "completed": 17
+      },
+      "pass14_children": {
+        "completed": 17
+      }
+    },
+    {
+      "asset_id": 46,
+      "filename": "construction_building_scene_background_18.png",
+      "pass13_verdict": "SPLIT_COMPLETE",
+      "pass14_verdict": "NEEDS_REVIEW",
+      "pass13_flags": [],
+      "pass14_flags": [
+        "child_leftover_artifact",
+        "splitter_needs_review",
+        "verdict_needs_review"
+      ],
+      "pass13_children": {
+        "completed": 20
+      },
+      "pass14_children": {
+        "completed": 20
+      }
+    },
+    {
+      "asset_id": 47,
+      "filename": "construction_building_scene_background_19.png",
+      "pass13_verdict": "SPLIT_COMPLETE",
+      "pass14_verdict": "NEEDS_REVIEW",
+      "pass13_flags": [],
+      "pass14_flags": [
+        "child_leftover_artifact",
+        "splitter_needs_review",
+        "verdict_needs_review"
+      ],
+      "pass13_children": {
+        "completed": 14
+      },
+      "pass14_children": {
+        "completed": 14
+      }
+    },
+    {
+      "asset_id": 64,
+      "filename": "Gemini_Generated_Image_bp9f73bp9f73bp9f (1).png",
+      "pass13_verdict": "SPLIT_COMPLETE",
+      "pass14_verdict": "NEEDS_REVIEW",
+      "pass13_flags": [],
+      "pass14_flags": [
+        "child_leftover_artifact",
+        "splitter_needs_review",
+        "verdict_needs_review"
+      ],
+      "pass13_children": {
+        "completed": 22
+      },
+      "pass14_children": {
+        "completed": 22
+      }
+    },
+    {
+      "asset_id": 68,
+      "filename": "Gemini_Generated_Image_d7vb5rd7vb5rd7vb (1).png",
+      "pass13_verdict": "SPLIT_COMPLETE",
+      "pass14_verdict": "NEEDS_REVIEW",
+      "pass13_flags": [],
+      "pass14_flags": [
+        "child_low_confidence",
+        "splitter_needs_review",
+        "verdict_needs_review"
+      ],
+      "pass13_children": {
+        "completed": 16
+      },
+      "pass14_children": {
+        "completed": 16
+      }
+    },
+    {
+      "asset_id": 69,
+      "filename": "Gemini_Generated_Image_d7vb5rd7vb5rd7vb.png",
+      "pass13_verdict": "SPLIT_COMPLETE",
+      "pass14_verdict": "NEEDS_REVIEW",
+      "pass13_flags": [],
+      "pass14_flags": [
+        "sparkle_residual_trace",
+        "watermark_cleanup_needs_review",
+        "child_low_confidence",
+        "splitter_needs_review",
+        "verdict_needs_review"
+      ],
+      "pass13_children": {
+        "completed": 8
+      },
+      "pass14_children": {
+        "completed": 8
+      }
+    },
+    {
+      "asset_id": 76,
+      "filename": "Gemini_Generated_Image_er2a7aer2a7aer2a (1).png",
+      "pass13_verdict": "SPLIT_COMPLETE",
+      "pass14_verdict": "NEEDS_REVIEW",
+      "pass13_flags": [],
+      "pass14_flags": [
+        "sparkle_residual_trace",
+        "watermark_cleanup_needs_review",
+        "child_low_confidence",
+        "splitter_needs_review",
+        "verdict_needs_review"
+      ],
+      "pass13_children": {
+        "completed": 20
+      },
+      "pass14_children": {
+        "completed": 20
+      }
+    },
+    {
+      "asset_id": 86,
+      "filename": "Gemini_Generated_Image_gwvbjogwvbjogwvb.png",
+      "pass13_verdict": "SPLIT_COMPLETE",
+      "pass14_verdict": "NEEDS_REVIEW",
+      "pass13_flags": [],
+      "pass14_flags": [
+        "child_low_confidence",
+        "splitter_needs_review",
+        "verdict_needs_review"
+      ],
+      "pass13_children": {
+        "completed": 8
+      },
+      "pass14_children": {
+        "completed": 8
+      }
+    },
+    {
+      "asset_id": 87,
+      "filename": "Gemini_Generated_Image_h3xne4h3xne4h3xn (1).png",
+      "pass13_verdict": "SPLIT_COMPLETE",
+      "pass14_verdict": "NEEDS_REVIEW",
+      "pass13_flags": [],
+      "pass14_flags": [
+        "child_leftover_artifact",
+        "splitter_needs_review",
+        "verdict_needs_review"
+      ],
+      "pass13_children": {
+        "completed": 11
+      },
+      "pass14_children": {
+        "completed": 11
+      }
+    },
+    {
+      "asset_id": 88,
+      "filename": "Gemini_Generated_Image_h3xne4h3xne4h3xn.png",
+      "pass13_verdict": "SPLIT_COMPLETE",
+      "pass14_verdict": "NEEDS_REVIEW",
+      "pass13_flags": [],
+      "pass14_flags": [
+        "child_leftover_artifact",
+        "splitter_needs_review",
+        "verdict_needs_review"
+      ],
+      "pass13_children": {
+        "completed": 14
+      },
+      "pass14_children": {
+        "completed": 14
+      }
+    },
+    {
+      "asset_id": 97,
+      "filename": "Gemini_Generated_Image_l96uy0l96uy0l96u (1).png",
+      "pass13_verdict": "SPLIT_COMPLETE",
+      "pass14_verdict": "NEEDS_REVIEW",
+      "pass13_flags": [],
+      "pass14_flags": [
+        "child_leftover_artifact",
+        "splitter_needs_review",
+        "verdict_needs_review"
+      ],
+      "pass13_children": {
+        "completed": 12
+      },
+      "pass14_children": {
+        "completed": 12
+      }
+    },
+    {
+      "asset_id": 108,
+      "filename": "Gemini_Generated_Image_mr8owemr8owemr8o (1).png",
+      "pass13_verdict": "SPLIT_COMPLETE",
+      "pass14_verdict": "NEEDS_REVIEW",
+      "pass13_flags": [],
+      "pass14_flags": [
+        "child_low_confidence",
+        "splitter_needs_review",
+        "verdict_needs_review"
+      ],
+      "pass13_children": {
+        "completed": 7
+      },
+      "pass14_children": {
+        "completed": 7
+      }
+    },
+    {
+      "asset_id": 123,
+      "filename": "Gemini_Generated_Image_nrxpx5nrxpx5nrxp (1).png",
+      "pass13_verdict": "SPLIT_COMPLETE",
+      "pass14_verdict": "NEEDS_REVIEW",
+      "pass13_flags": [],
+      "pass14_flags": [
+        "child_leftover_artifact",
+        "splitter_needs_review",
+        "verdict_needs_review"
+      ],
+      "pass13_children": {
+        "completed": 12
+      },
+      "pass14_children": {
+        "completed": 12
+      }
+    },
+    {
+      "asset_id": 124,
+      "filename": "Gemini_Generated_Image_nrxpx5nrxpx5nrxp.png",
+      "pass13_verdict": "SPLIT_COMPLETE",
+      "pass14_verdict": "NEEDS_REVIEW",
+      "pass13_flags": [],
+      "pass14_flags": [
+        "small_items_review",
+        "splitter_needs_review",
+        "verdict_needs_review"
+      ],
+      "pass13_children": {
+        "completed": 20
+      },
+      "pass14_children": {
+        "completed": 20
+      }
+    },
+    {
+      "asset_id": 141,
+      "filename": "Gemini_Generated_Image_qpaubnqpaubnqpau.png",
+      "pass13_verdict": "NEEDS_REVIEW",
+      "pass14_verdict": "NEEDS_REVIEW",
+      "pass13_flags": [
+        "text_machine_edge_overlap",
+        "text_cleanup_needs_review",
+        "verdict_needs_review"
+      ],
+      "pass14_flags": [
+        "text_machine_edge_overlap",
+        "text_cleanup_needs_review",
+        "possibly_missed_object",
+        "splitter_needs_review",
+        "verdict_needs_review"
+      ],
+      "pass13_children": {
+        "completed": 45
+      },
+      "pass14_children": {
+        "completed": 46
+      }
+    },
+    {
+      "asset_id": 144,
+      "filename": "Gemini_Generated_Image_r9byn5r9byn5r9by.png",
+      "pass13_verdict": "SPLIT_COMPLETE",
+      "pass14_verdict": "NEEDS_REVIEW",
+      "pass13_flags": [],
+      "pass14_flags": [
+        "child_leftover_artifact",
+        "splitter_needs_review",
+        "verdict_needs_review"
+      ],
+      "pass13_children": {
+        "completed": 20
+      },
+      "pass14_children": {
+        "completed": 20
+      }
+    },
+    {
+      "asset_id": 145,
+      "filename": "Gemini_Generated_Image_rgidd7rgidd7rgid.png",
+      "pass13_verdict": "SPLIT_COMPLETE",
+      "pass14_verdict": "NEEDS_REVIEW",
+      "pass13_flags": [],
+      "pass14_flags": [
+        "possibly_missed_object",
+        "splitter_needs_review",
+        "verdict_needs_review"
+      ],
+      "pass13_children": {
+        "completed": 26
+      },
+      "pass14_children": {
+        "completed": 26
+      }
+    },
+    {
+      "asset_id": 152,
+      "filename": "Gemini_Generated_Image_tbvtkxtbvtkxtbvt (1).png",
+      "pass13_verdict": "SPLIT_COMPLETE",
+      "pass14_verdict": "NEEDS_REVIEW",
+      "pass13_flags": [],
+      "pass14_flags": [
+        "child_leftover_artifact",
+        "splitter_needs_review",
+        "verdict_needs_review"
+      ],
+      "pass13_children": {
+        "completed": 13
+      },
+      "pass14_children": {
+        "completed": 13
+      }
+    }
+  ],
+  "sparkle_signed_dev55": [
+    {
+      "asset_id": 2,
+      "is_new7": true,
+      "corner": "Bottom-Right",
+      "gate_route": "standard",
+      "score_before": 0.8508,
+      "score_after": 0.0873,
+      "signed_u_pre": 0.0545,
+      "signed_u_post": -0.0389,
+      "signed_m_pre": 0.7184,
+      "signed_m_post": 0.0873,
+      "inverse_star_u_post": 0.0389,
+      "inverse_star_m_post": -0.0873,
+      "reverted": false,
+      "removed": false
+    },
+    {
+      "asset_id": 3,
+      "is_new7": true,
+      "corner": "Bottom-Right",
+      "gate_route": "standard",
+      "score_before": 0.3089,
+      "score_after": 0.0122,
+      "signed_u_pre": 0.314,
+      "signed_u_post": 0.0122,
+      "signed_m_pre": 0.314,
+      "signed_m_post": 0.0122,
+      "inverse_star_u_post": -0.0122,
+      "inverse_star_m_post": -0.0122,
+      "reverted": false,
+      "removed": false
+    },
+    {
+      "asset_id": 7,
+      "is_new7": false,
+      "corner": "Bottom-Right",
+      "gate_route": "standard",
+      "score_before": 0.5197,
+      "score_after": 0.0212,
+      "signed_u_pre": 0.2934,
+      "signed_u_post": -0.0998,
+      "signed_m_pre": 0.5197,
+      "signed_m_post": 0.0212,
+      "inverse_star_u_post": 0.0998,
+      "inverse_star_m_post": -0.0212,
+      "reverted": false,
+      "removed": false
+    },
+    {
+      "asset_id": 26,
+      "is_new7": false,
+      "corner": "Bottom-Right",
+      "gate_route": "standard",
+      "score_before": 0.5686,
+      "score_after": 0.0135,
+      "signed_u_pre": 0.2927,
+      "signed_u_post": 0.0294,
+      "signed_m_pre": 0.5686,
+      "signed_m_post": 0.0135,
+      "inverse_star_u_post": -0.0294,
+      "inverse_star_m_post": -0.0135,
+      "reverted": false,
+      "removed": false
+    },
+    {
+      "asset_id": 27,
+      "is_new7": false,
+      "corner": "Bottom-Right",
+      "gate_route": "standard",
+      "score_before": 0.6422,
+      "score_after": 0.0041,
+      "signed_u_pre": 0.293,
+      "signed_u_post": -0.0366,
+      "signed_m_pre": 0.6422,
+      "signed_m_post": 0.0041,
+      "inverse_star_u_post": 0.0366,
+      "inverse_star_m_post": -0.0041,
+      "reverted": false,
+      "removed": false
+    },
+    {
+      "asset_id": 29,
+      "is_new7": false,
+      "corner": "Bottom-Right",
+      "gate_route": "standard",
+      "score_before": 0.8933,
+      "score_after": -0.0045,
+      "signed_u_pre": 0.2934,
+      "signed_u_post": 0.1609,
+      "signed_m_pre": 0.8048,
+      "signed_m_post": -0.0045,
+      "inverse_star_u_post": -0.1609,
+      "inverse_star_m_post": 0.0045,
+      "reverted": false,
+      "removed": false
+    },
+    {
+      "asset_id": 51,
+      "is_new7": false,
+      "corner": "Bottom-Right",
+      "gate_route": "standard",
+      "score_before": 0.6701,
+      "score_after": -0.008,
+      "signed_u_pre": 0.186,
+      "signed_u_post": 0.0952,
+      "signed_m_pre": 0.5891,
+      "signed_m_post": -0.008,
+      "inverse_star_u_post": -0.0952,
+      "inverse_star_m_post": 0.008,
+      "reverted": false,
+      "removed": false
+    },
+    {
+      "asset_id": 52,
+      "is_new7": false,
+      "corner": "Bottom-Right",
+      "gate_route": "standard",
+      "score_before": 0.8876,
+      "score_after": 0.0331,
+      "signed_u_pre": 0.1979,
+      "signed_u_post": -0.1824,
+      "signed_m_pre": 0.8876,
+      "signed_m_post": 0.0331,
+      "inverse_star_u_post": 0.1824,
+      "inverse_star_m_post": -0.0331,
+      "reverted": false,
+      "removed": false
+    },
+    {
+      "asset_id": 53,
+      "is_new7": false,
+      "corner": "Bottom-Right",
+      "gate_route": "standard",
+      "score_before": 0.8815,
+      "score_after": -0.0197,
+      "signed_u_pre": 0.3314,
+      "signed_u_post": 0.2258,
+      "signed_m_pre": 0.7872,
+      "signed_m_post": -0.0197,
+      "inverse_star_u_post": -0.2258,
+      "inverse_star_m_post": 0.0197,
+      "reverted": false,
+      "removed": false
+    },
+    {
+      "asset_id": 54,
+      "is_new7": true,
+      "corner": "Bottom-Right",
+      "gate_route": "standard",
+      "score_before": 0.3929,
+      "score_after": -0.0139,
+      "signed_u_pre": 0.3929,
+      "signed_u_post": -0.0139,
+      "signed_m_pre": 0.3929,
+      "signed_m_post": -0.0139,
+      "inverse_star_u_post": 0.0139,
+      "inverse_star_m_post": 0.0139,
+      "reverted": false,
+      "removed": false
+    },
+    {
+      "asset_id": 65,
+      "is_new7": false,
+      "corner": "Bottom-Right",
+      "gate_route": "standard",
+      "score_before": 0.6036,
+      "score_after": 0.0082,
+      "signed_u_pre": 0.0817,
+      "signed_u_post": -0.1781,
+      "signed_m_pre": 0.5648,
+      "signed_m_post": 0.0082,
+      "inverse_star_u_post": 0.1781,
+      "inverse_star_m_post": -0.0082,
+      "reverted": false,
+      "removed": false
+    },
+    {
+      "asset_id": 159,
+      "is_new7": false,
+      "corner": "Bottom-Right",
+      "gate_route": "standard",
+      "score_before": 0.8441,
+      "score_after": 0.0412,
+      "signed_u_pre": 0.2931,
+      "signed_u_post": 0.1635,
+      "signed_m_pre": 0.7594,
+      "signed_m_post": 0.0412,
+      "inverse_star_u_post": -0.1635,
+      "inverse_star_m_post": -0.0412,
+      "reverted": false,
+      "removed": false
+    },
+    {
+      "asset_id": 12,
+      "is_new7": true,
+      "corner": "Bottom-Right",
+      "gate_route": "standard",
+      "score_before": 0.9165,
+      "score_after": 0.0335,
+      "signed_u_pre": 0.2319,
+      "signed_u_post": 0.1673,
+      "signed_m_pre": 0.0685,
+      "signed_m_post": 0.0335,
+      "inverse_star_u_post": -0.1673,
+      "inverse_star_m_post": -0.0335,
+      "reverted": false,
+      "removed": false
+    },
+    {
+      "asset_id": 18,
+      "is_new7": false,
+      "corner": "Bottom-Right",
+      "gate_route": "standard",
+      "score_before": 0.5551,
+      "score_after": 0.0082,
+      "signed_u_pre": 0.1657,
+      "signed_u_post": -0.1679,
+      "signed_m_pre": 0.5173,
+      "signed_m_post": 0.0082,
+      "inverse_star_u_post": 0.1679,
+      "inverse_star_m_post": -0.0082,
+      "reverted": false,
+      "removed": false
+    },
+    {
+      "asset_id": 20,
+      "is_new7": false,
+      "corner": "Bottom-Right",
+      "gate_route": "standard",
+      "score_before": 0.5993,
+      "score_after": -0.0055,
+      "signed_u_pre": 0.5993,
+      "signed_u_post": -0.0055,
+      "signed_m_pre": 0.5993,
+      "signed_m_post": -0.0055,
+      "inverse_star_u_post": 0.0055,
+      "inverse_star_m_post": 0.0055,
+      "reverted": false,
+      "removed": false
+    },
+    {
+      "asset_id": 21,
+      "is_new7": false,
+      "corner": "Bottom-Right",
+      "gate_route": "standard",
+      "score_before": 0.5104,
+      "score_after": 0.0086,
+      "signed_u_pre": 0.3085,
+      "signed_u_post": -0.0363,
+      "signed_m_pre": 0.5104,
+      "signed_m_post": 0.0086,
+      "inverse_star_u_post": 0.0363,
+      "inverse_star_m_post": -0.0086,
+      "reverted": false,
+      "removed": false
+    },
+    {
+      "asset_id": 23,
+      "is_new7": false,
+      "corner": "Bottom-Right",
+      "gate_route": "standard",
+      "score_before": 0.6092,
+      "score_after": 0.004,
+      "signed_u_pre": 0.6092,
+      "signed_u_post": 0.004,
+      "signed_m_pre": 0.6092,
+      "signed_m_post": 0.004,
+      "inverse_star_u_post": -0.004,
+      "inverse_star_m_post": -0.004,
+      "reverted": false,
+      "removed": false
+    },
+    {
+      "asset_id": 31,
+      "is_new7": false,
+      "corner": "Bottom-Right",
+      "gate_route": "standard",
+      "score_before": 0.6685,
+      "score_after": 0.0019,
+      "signed_u_pre": 0.6685,
+      "signed_u_post": 0.0019,
+      "signed_m_pre": 0.6685,
+      "signed_m_post": 0.0019,
+      "inverse_star_u_post": -0.0019,
+      "inverse_star_m_post": -0.0019,
+      "reverted": false,
+      "removed": false
+    },
+    {
+      "asset_id": 32,
+      "is_new7": false,
+      "corner": "Bottom-Right",
+      "gate_route": "standard",
+      "score_before": 0.859,
+      "score_after": -0.0132,
+      "signed_u_pre": 0.859,
+      "signed_u_post": -0.0132,
+      "signed_m_pre": 0.859,
+      "signed_m_post": -0.0132,
+      "inverse_star_u_post": 0.0132,
+      "inverse_star_m_post": 0.0132,
+      "reverted": false,
+      "removed": false
+    },
+    {
+      "asset_id": 33,
+      "is_new7": false,
+      "corner": "Bottom-Right",
+      "gate_route": "standard",
+      "score_before": 0.868,
+      "score_after": -0.033,
+      "signed_u_pre": 0.868,
+      "signed_u_post": -0.033,
+      "signed_m_pre": 0.868,
+      "signed_m_post": -0.033,
+      "inverse_star_u_post": 0.033,
+      "inverse_star_m_post": 0.033,
+      "reverted": false,
+      "removed": false
+    },
+    {
+      "asset_id": 37,
+      "is_new7": true,
+      "corner": "Bottom-Right",
+      "gate_route": "standard",
+      "score_before": 0.3899,
+      "score_after": 0.0005,
+      "signed_u_pre": 0.3899,
+      "signed_u_post": 0.0005,
+      "signed_m_pre": 0.3899,
+      "signed_m_post": 0.0005,
+      "inverse_star_u_post": -0.0005,
+      "inverse_star_m_post": -0.0005,
+      "reverted": false,
+      "removed": false
+    },
+    {
+      "asset_id": 47,
+      "is_new7": false,
+      "corner": "Bottom-Right",
+      "gate_route": "standard",
+      "score_before": 0.9185,
+      "score_after": 0.0213,
+      "signed_u_pre": 0.2525,
+      "signed_u_post": -0.0015,
+      "signed_m_pre": 0.8839,
+      "signed_m_post": 0.0213,
+      "inverse_star_u_post": 0.0015,
+      "inverse_star_m_post": -0.0213,
+      "reverted": false,
+      "removed": false
+    },
+    {
+      "asset_id": 64,
+      "is_new7": false,
+      "corner": "Bottom-Right",
+      "gate_route": "standard",
+      "score_before": 0.6589,
+      "score_after": -0.0207,
+      "signed_u_pre": 0.2037,
+      "signed_u_post": -0.0276,
+      "signed_m_pre": 0.6589,
+      "signed_m_post": -0.0207,
+      "inverse_star_u_post": 0.0276,
+      "inverse_star_m_post": 0.0207,
+      "reverted": false,
+      "removed": false
+    },
+    {
+      "asset_id": 68,
+      "is_new7": false,
+      "corner": "Bottom-Right",
+      "gate_route": "standard",
+      "score_before": 0.6819,
+      "score_after": -0.0001,
+      "signed_u_pre": 0.1777,
+      "signed_u_post": 0.0295,
+      "signed_m_pre": 0.6146,
+      "signed_m_post": -0.0001,
+      "inverse_star_u_post": -0.0295,
+      "inverse_star_m_post": 0.0001,
+      "reverted": false,
+      "removed": false
+    },
+    {
+      "asset_id": 69,
+      "is_new7": false,
+      "corner": "Bottom-Right",
+      "gate_route": "standard",
+      "score_before": 0.6876,
+      "score_after": 0.0186,
+      "signed_u_pre": -0.0494,
+      "signed_u_post": -0.2717,
+      "signed_m_pre": 0.6473,
+      "signed_m_post": 0.0186,
+      "inverse_star_u_post": 0.2717,
+      "inverse_star_m_post": -0.0186,
+      "reverted": false,
+      "removed": false
+    },
+    {
+      "asset_id": 76,
+      "is_new7": false,
+      "corner": "Bottom-Right",
+      "gate_route": "standard",
+      "score_before": 0.6373,
+      "score_after": -0.009,
+      "signed_u_pre": 0.1108,
+      "signed_u_post": -0.1974,
+      "signed_m_pre": 0.5983,
+      "signed_m_post": -0.009,
+      "inverse_star_u_post": 0.1974,
+      "inverse_star_m_post": 0.009,
+      "reverted": false,
+      "removed": false
+    },
+    {
+      "asset_id": 86,
+      "is_new7": false,
+      "corner": "Bottom-Right",
+      "gate_route": "standard",
+      "score_before": 0.5885,
+      "score_after": 0.0029,
+      "signed_u_pre": 0.5885,
+      "signed_u_post": 0.0029,
+      "signed_m_pre": 0.5885,
+      "signed_m_post": 0.0029,
+      "inverse_star_u_post": -0.0029,
+      "inverse_star_m_post": -0.0029,
+      "reverted": false,
+      "removed": false
+    },
+    {
+      "asset_id": 87,
+      "is_new7": true,
+      "corner": "Bottom-Right",
+      "gate_route": "standard",
+      "score_before": 0.6866,
+      "score_after": 0.0312,
+      "signed_u_pre": -0.0582,
+      "signed_u_post": -0.2194,
+      "signed_m_pre": 0.6264,
+      "signed_m_post": 0.0312,
+      "inverse_star_u_post": 0.2194,
+      "inverse_star_m_post": -0.0312,
+      "reverted": false,
+      "removed": false
+    },
+    {
+      "asset_id": 116,
+      "is_new7": false,
+      "corner": "Bottom-Right",
+      "gate_route": "standard",
+      "score_before": 0.8702,
+      "score_after": 0.0055,
+      "signed_u_pre": 0.8702,
+      "signed_u_post": 0.0055,
+      "signed_m_pre": 0.8702,
+      "signed_m_post": 0.0055,
+      "inverse_star_u_post": -0.0055,
+      "inverse_star_m_post": -0.0055,
+      "reverted": false,
+      "removed": false
+    },
+    {
+      "asset_id": 120,
+      "is_new7": false,
+      "corner": "Bottom-Right",
+      "gate_route": "standard",
+      "score_before": 0.9001,
+      "score_after": 0.0249,
+      "signed_u_pre": 0.9001,
+      "signed_u_post": 0.0249,
+      "signed_m_pre": 0.9001,
+      "signed_m_post": 0.0249,
+      "inverse_star_u_post": -0.0249,
+      "inverse_star_m_post": -0.0249,
+      "reverted": false,
+      "removed": false
+    },
+    {
+      "asset_id": 122,
+      "is_new7": false,
+      "corner": "Bottom-Right",
+      "gate_route": "standard",
+      "score_before": 0.8873,
+      "score_after": 0.0164,
+      "signed_u_pre": 0.8873,
+      "signed_u_post": 0.0164,
+      "signed_m_pre": 0.8873,
+      "signed_m_post": 0.0164,
+      "inverse_star_u_post": -0.0164,
+      "inverse_star_m_post": -0.0164,
+      "reverted": false,
+      "removed": false
+    },
+    {
+      "asset_id": 126,
+      "is_new7": false,
+      "corner": "Bottom-Right",
+      "gate_route": "standard",
+      "score_before": 0.5374,
+      "score_after": -0.0104,
+      "signed_u_pre": 0.745,
+      "signed_u_post": -0.0104,
+      "signed_m_pre": 0.745,
+      "signed_m_post": -0.0104,
+      "inverse_star_u_post": 0.0104,
+      "inverse_star_m_post": 0.0104,
+      "reverted": false,
+      "removed": false
+    },
+    {
+      "asset_id": 133,
+      "is_new7": false,
+      "corner": "Bottom-Right",
+      "gate_route": "standard",
+      "score_before": 0.9956,
+      "score_after": -0.0594,
+      "signed_u_pre": 0.9956,
+      "signed_u_post": -0.0594,
+      "signed_m_pre": 0.9956,
+      "signed_m_post": -0.0594,
+      "inverse_star_u_post": 0.0594,
+      "inverse_star_m_post": 0.0594,
+      "reverted": false,
+      "removed": false
+    },
+    {
+      "asset_id": 135,
+      "is_new7": false,
+      "corner": "Bottom-Right",
+      "gate_route": "standard",
+      "score_before": 0.9823,
+      "score_after": -0.0012,
+      "signed_u_pre": 0.9823,
+      "signed_u_post": -0.0012,
+      "signed_m_pre": 0.9823,
+      "signed_m_post": -0.0012,
+      "inverse_star_u_post": 0.0012,
+      "inverse_star_m_post": 0.0012,
+      "reverted": false,
+      "removed": false
+    },
+    {
+      "asset_id": 136,
+      "is_new7": false,
+      "corner": "Bottom-Right",
+      "gate_route": "standard",
+      "score_before": 0.8822,
+      "score_after": -0.0066,
+      "signed_u_pre": 0.8822,
+      "signed_u_post": -0.0066,
+      "signed_m_pre": 0.8822,
+      "signed_m_post": -0.0066,
+      "inverse_star_u_post": 0.0066,
+      "inverse_star_m_post": 0.0066,
+      "reverted": false,
+      "removed": false
+    },
+    {
+      "asset_id": 137,
+      "is_new7": false,
+      "corner": "Bottom-Right",
+      "gate_route": "standard",
+      "score_before": 0.8598,
+      "score_after": -0.0299,
+      "signed_u_pre": 0.8598,
+      "signed_u_post": -0.0299,
+      "signed_m_pre": 0.8598,
+      "signed_m_post": -0.0299,
+      "inverse_star_u_post": 0.0299,
+      "inverse_star_m_post": 0.0299,
+      "reverted": false,
+      "removed": false
+    },
+    {
+      "asset_id": 141,
+      "is_new7": true,
+      "corner": "Bottom-Right",
+      "gate_route": "standard",
+      "score_before": 0.3819,
+      "score_after": 0.012,
+      "signed_u_pre": 0.3819,
+      "signed_u_post": 0.012,
+      "signed_m_pre": 0.3819,
+      "signed_m_post": 0.012,
+      "inverse_star_u_post": -0.012,
+      "inverse_star_m_post": -0.012,
+      "reverted": false,
+      "removed": false
+    },
+    {
+      "asset_id": 144,
+      "is_new7": false,
+      "corner": "Bottom-Right",
+      "gate_route": "standard",
+      "score_before": 0.82,
+      "score_after": 0.0392,
+      "signed_u_pre": 0.0983,
+      "signed_u_post": -0.2498,
+      "signed_m_pre": 0.7725,
+      "signed_m_post": 0.0392,
+      "inverse_star_u_post": 0.2498,
+      "inverse_star_m_post": -0.0392,
+      "reverted": false,
+      "removed": false
+    },
+    {
+      "asset_id": 152,
+      "is_new7": false,
+      "corner": "Bottom-Right",
+      "gate_route": "standard",
+      "score_before": 0.7097,
+      "score_after": 0.0264,
+      "signed_u_pre": 0.2384,
+      "signed_u_post": 0.1058,
+      "signed_m_pre": 0.6463,
+      "signed_m_post": 0.0264,
+      "inverse_star_u_post": -0.1058,
+      "inverse_star_m_post": -0.0264,
+      "reverted": false,
+      "removed": false
+    }
+  ],
+  "child_audit": {
+    "all_dev55_children": {
+      "total": 595,
+      "verdicts": {
+        "NEEDS_REVIEW": 457,
+        "GAME_READY": 138
+      },
+      "below_85_conf_count": 378,
+      "review_groups": {
+        "low_confidence": 302,
+        "none": 138,
+        "small_items": 108,
+        "leftover_artifact": 47
+      }
+    },
+    "pass13_9_sheets": {
+      "total": 151,
+      "verdicts": {
+        "NEEDS_REVIEW": 92,
+        "GAME_READY": 59
+      },
+      "below_85_conf_count": 61,
+      "review_groups": {
+        "leftover_artifact": 10,
+        "low_confidence": 49,
+        "none": 59,
+        "small_items": 33
+      },
+      "p3_children": [
+        {
+          "index": 1,
+          "verdict": "NEEDS_REVIEW",
+          "confidence": 77.33,
+          "review_group": "leftover_artifact",
+          "artifact_reason": null,
+          "artifact_crop": "reports\\validation\\pass14_child_artifacts\\excavator_excavation_site_background_03_item_01_artifact.png"
+        },
+        {
+          "index": 2,
+          "verdict": "NEEDS_REVIEW",
+          "confidence": 77.7,
+          "review_group": "low_confidence",
+          "artifact_reason": null,
+          "artifact_crop": ""
+        },
+        {
+          "index": 3,
+          "verdict": "NEEDS_REVIEW",
+          "confidence": 79.1,
+          "review_group": "low_confidence",
+          "artifact_reason": null,
+          "artifact_crop": ""
+        },
+        {
+          "index": 4,
+          "verdict": "NEEDS_REVIEW",
+          "confidence": 85.81,
+          "review_group": "leftover_artifact",
+          "artifact_reason": null,
+          "artifact_crop": "reports\\validation\\pass14_child_artifacts\\excavator_excavation_site_background_03_item_04_artifact.png"
+        },
+        {
+          "index": 5,
+          "verdict": "NEEDS_REVIEW",
+          "confidence": 77.96,
+          "review_group": "leftover_artifact",
+          "artifact_reason": null,
+          "artifact_crop": "reports\\validation\\pass14_child_artifacts\\excavator_excavation_site_background_03_item_05_artifact.png"
+        },
+        {
+          "index": 6,
+          "verdict": "NEEDS_REVIEW",
+          "confidence": 77.19,
+          "review_group": "leftover_artifact",
+          "artifact_reason": null,
+          "artifact_crop": "reports\\validation\\pass14_child_artifacts\\excavator_excavation_site_background_03_item_06_artifact.png"
+        },
+        {
+          "index": 7,
+          "verdict": "NEEDS_REVIEW",
+          "confidence": 77.67,
+          "review_group": "leftover_artifact",
+          "artifact_reason": null,
+          "artifact_crop": "reports\\validation\\pass14_child_artifacts\\excavator_excavation_site_background_03_item_07_artifact.png"
+        },
+        {
+          "index": 8,
+          "verdict": "NEEDS_REVIEW",
+          "confidence": 77.77,
+          "review_group": "low_confidence",
+          "artifact_reason": null,
+          "artifact_crop": ""
+        },
+        {
+          "index": 9,
+          "verdict": "GAME_READY",
+          "confidence": 86.12,
+          "review_group": "",
+          "artifact_reason": null,
+          "artifact_crop": ""
+        },
+        {
+          "index": 10,
+          "verdict": "NEEDS_REVIEW",
+          "confidence": 79.19,
+          "review_group": "low_confidence",
+          "artifact_reason": null,
+          "artifact_crop": ""
+        },
+        {
+          "index": 11,
+          "verdict": "NEEDS_REVIEW",
+          "confidence": 80.74,
+          "review_group": "low_confidence",
+          "artifact_reason": null,
+          "artifact_crop": ""
+        }
+      ],
+      "id141_small_items": [
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32
+      ]
+    },
+    "possibly_missed_objects": [
+      {
+        "parent_id": 18,
+        "filename": "excavator_excavation_site_background_yellow_02.png",
+        "count": 1,
+        "items": [
+          {
+            "bbox": [
+              61,
+              446,
+              2632,
+              314
+            ],
+            "area_ratio": 0.1955,
+            "aspect": 8.38,
+            "solidity": 0.55,
+            "fill_ratio": 0.52,
+            "drop_reason": "aspect_or_wide_strip",
+            "crop_path": "reports\\validation\\pass14_missed_objects\\excavator_excavation_site_background_yellow_02_missed_1.png"
+          }
+        ]
+      },
+      {
+        "parent_id": 23,
+        "filename": "excavator_excavation_site_background_20.png",
+        "count": 1,
+        "items": [
+          {
+            "bbox": [
+              260,
+              1240,
+              776,
+              213
+            ],
+            "area_ratio": 0.0382,
+            "aspect": 3.64,
+            "solidity": 0.98,
+            "fill_ratio": 0.85,
+            "drop_reason": "v_edge_banner",
+            "crop_path": "reports\\validation\\pass14_missed_objects\\excavator_excavation_site_background_20_missed_1.png"
+          }
+        ]
+      },
+      {
+        "parent_id": 37,
+        "filename": "construction_building_scene_background_11.png",
+        "count": 3,
+        "items": [
+          {
+            "bbox": [
+              106,
+              767,
+              1228,
+              141
+            ],
+            "area_ratio": 0.041,
+            "aspect": 8.71,
+            "solidity": 0.98,
+            "fill_ratio": 0.95,
+            "drop_reason": "aspect_or_wide_strip",
+            "crop_path": "reports\\validation\\pass14_missed_objects\\construction_building_scene_background_11_missed_1.png"
+          },
+          {
+            "bbox": [
+              1861,
+              1210,
+              394,
+              57
+            ],
+            "area_ratio": 0.0053,
+            "aspect": 6.91,
+            "solidity": 0.49,
+            "fill_ratio": 0.48,
+            "drop_reason": "aspect_or_wide_strip",
+            "crop_path": "reports\\validation\\pass14_missed_objects\\construction_building_scene_background_11_missed_2.png"
+          },
+          {
+            "bbox": [
+              1859,
+              1397,
+              398,
+              68
+            ],
+            "area_ratio": 0.0064,
+            "aspect": 5.85,
+            "solidity": 0.48,
+            "fill_ratio": 0.46,
+            "drop_reason": "v_edge_banner",
+            "crop_path": "reports\\validation\\pass14_missed_objects\\construction_building_scene_background_11_missed_3.png"
+          }
+        ]
+      },
+      {
+        "parent_id": 141,
+        "filename": "Gemini_Generated_Image_qpaubnqpaubnqpau.png",
+        "count": 1,
+        "items": [
+          {
+            "bbox": [
+              46,
+              86,
+              2724,
+              289
+            ],
+            "area_ratio": 0.182,
+            "aspect": 9.43,
+            "solidity": 1.0,
+            "fill_ratio": 0.99,
+            "drop_reason": "aspect_or_wide_strip",
+            "crop_path": "reports\\validation\\pass14_missed_objects\\Gemini_Generated_Image_qpaubnqpaubnqpau_missed_1.png"
+          }
+        ]
+      },
+      {
+        "parent_id": 145,
+        "filename": "Gemini_Generated_Image_rgidd7rgidd7rgid.png",
+        "count": 1,
+        "items": [
+          {
+            "bbox": [
+              1122,
+              249,
+              725,
+              93
+            ],
+            "area_ratio": 0.016,
+            "aspect": 7.8,
+            "solidity": 0.72,
+            "fill_ratio": 0.64,
+            "drop_reason": "aspect_or_wide_strip",
+            "crop_path": "reports\\validation\\pass14_missed_objects\\Gemini_Generated_Image_rgidd7rgidd7rgid_missed_1.png"
+          }
+        ]
+      }
+    ]
+  },
+  "sha256_integrity": {
+    "verified": 161,
+    "total": 161,
+    "bad": []
+  }
+}

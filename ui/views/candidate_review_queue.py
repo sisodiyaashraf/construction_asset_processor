@@ -352,30 +352,46 @@ class CandidateReviewQueueWidget(QWidget):
         self.status_lbl.setText(f"Exported human labels to {dest}")
         self.status_lbl.setStyleSheet("color: #38bdf8;")
 
-    def load_non_ready_children(self):
-        """Populate tile review queue directly with all non-GAME_READY child cutouts."""
+    def load_non_ready_children(self, group_filter: Optional[str] = None):
+        """Populate tile review queue with non-GAME_READY child cutouts (optionally filtered by review_group)."""
+        import json
         tiles = []
         with db.get_connection() as conn:
             rows = conn.execute("""
                 SELECT id, parent_asset_id, filename, current_path, original_path,
-                       width, height, filter_verdict, pipeline_confidence
+                       width, height, filter_verdict, pipeline_confidence, metadata_json
                 FROM assets
                 WHERE parent_asset_id IS NOT NULL
                   AND COALESCE(filter_verdict, 'NEEDS_REVIEW') != 'GAME_READY'
                 ORDER BY parent_asset_id ASC, id ASC
             """).fetchall()
             for r in rows:
+                meta = {}
+                if r["metadata_json"]:
+                    try:
+                        meta = json.loads(r["metadata_json"])
+                    except Exception:
+                        meta = {}
+                rgroup = str(meta.get("review_group") or "")
+                if group_filter and rgroup != group_filter:
+                    continue
+                label_tag = rgroup or (r["filter_verdict"] or "NEEDS_REVIEW")
                 tiles.append({
                     "asset_id": r["id"],
                     "parent_asset_id": r["parent_asset_id"],
-                    "candidate_type": "child_cutout_tile",
+                    "candidate_type": f"child_{label_tag}",
+                    "review_group": rgroup,
                     "filename": r["filename"],
-                    "crop_path": r["current_path"] or r["original_path"],
+                    "crop_path": meta.get("artifact_crop") or r["current_path"] or r["original_path"],
                     "box_x": 0, "box_y": 0, "box_w": r["width"], "box_h": r["height"],
-                    "score": f"{r['pipeline_confidence'] or 0:.1f}% ({r['filter_verdict']})",
+                    "score": f"{r['pipeline_confidence'] or 0:.1f}% ({label_tag})",
                 })
         self.history.clear()
         self.load_candidates(tiles)
+
+    def load_small_items(self):
+        """Load the 'small_items' child cutout review group."""
+        self.load_non_ready_children(group_filter="small_items")
 
     def load_unverified_sparkles(self):
         """Populate tile review queue with unverified sparkle sweep candidates (human-labeled only on clicks)."""

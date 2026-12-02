@@ -21,8 +21,14 @@ from core.processors.base import BaseProcessor, ProcessorResult, get_current_inp
 from core.processors.edge_cleanup_processor import EdgeCleanupProcessor
 from core.processors.renaming_processor import RenamingProcessor
 from core.processors.validation_processor import ValidationProcessor
+from core.text_engine import TextDetectionEngine
 
-SPLITTER_VERSION = "2.3.0"
+SPLITTER_VERSION = "2.4.0"
+CHILD_MIN_CONFIDENCE = 85.0
+SMALL_ITEM_MAX_PARENT_AREA_RATIO = 0.008
+SMALL_ITEM_MAX_SIBLING_P75_RATIO = 0.45
+MISSED_OBJECT_MIN_AREA_RATIO = 0.005
+
 SPLITTER_CHANGELOG = {
     "1.0.0": "Initial contour segmentation and crop export.",
     "2.0.0": "Added narrow-neck vertical valley splitting and full child asset pipeline.",
@@ -35,6 +41,11 @@ SPLITTER_CHANGELOG = {
     "2.3.0": (
         "Never skip multi-object collections (#26/#27/#65) via Sprite Sheet heuristic; unsplit multi-object "
         "assets route to NEEDS_REVIEW instead of GAME_READY; preserve bbox metadata per cutout."
+    ),
+    "2.4.0": (
+        "Enforced consistent 85.0% confidence threshold on children, added signal-based leftover text/line "
+        "artifact detector on child cutouts, added sibling-relative 'small_items' review group, and added "
+        "'possibly_missed_object' flag with crops for large dropped regions (>=0.5% parent area)."
     ),
 }
 
@@ -155,6 +166,10 @@ class SplitterProcessor(BaseProcessor):
         # 1. Refine candidates: exclude banners, rulers, sparse fragments
         valid_candidates = []
         discarded_fragments = 0
+        dropped_regions: List[Dict[str, Any]] = []
+        possibly_missed_objects: List[Dict[str, Any]] = []
+        missed_crops: List[str] = []
+        missed_dir = Path("reports") / "validation" / "pass14_missed_objects"
 
         for cand in candidates:
             cw = int(cand.get("width", 0))
@@ -163,48 +178,70 @@ class SplitterProcessor(BaseProcessor):
             cy = int(cand.get("y", 0))
             aspect = max(cw, ch) / float(max(1, min(cw, ch)))
             horiz_aspect = float(cw) / float(max(1, ch))
+            area_ratio = (cw * ch) / float(max(1, w_p * h_p))
+
+            drop_reason = None
+            sol, fill = 0.0, 0.0
 
             # Exclude extreme needle artifacts or wide horizontal banners/rulers
             if aspect > cfg["max_aspect_ratio"] or (cw > 450 and ch < 60):
-                discarded_fragments += 1
-                continue
-            # Exclude micro fragments
-            if cw < cfg["min_width"] or ch < cfg["min_height"]:
-                discarded_fragments += 1
-                continue
+                drop_reason = "aspect_or_wide_strip"
+            elif cw < cfg["min_width"] or ch < cfg["min_height"]:
+                drop_reason = "min_dimensions"
 
             # Fill ratio and solidity
             if cv_img is not None:
                 roi = cv_img[cy : cy + ch, cx : cx + cw]
-                gray_roi = cv2.cvtColor(roi, cv2.COLOR_BGR2GRAY)
-                _, bin_roi = cv2.threshold(gray_roi, 240, 255, cv2.THRESH_BINARY_INV)
-                cnts, _ = cv2.findContours(bin_roi, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-                if cnts:
-                    mc = max(cnts, key=cv2.contourArea)
-                    ca = cv2.contourArea(mc)
-                    hull = cv2.convexHull(mc)
-                    sol = ca / max(1.0, cv2.contourArea(hull))
-                    fill = ca / max(1.0, cw * ch)
-                else:
-                    sol, fill = 0.0, 0.0
+                if roi.size > 0:
+                    gray_roi = cv2.cvtColor(roi[:, :, :3], cv2.COLOR_BGR2GRAY) if len(roi.shape) >= 3 else roi
+                    _, bin_roi = cv2.threshold(gray_roi, 240, 255, cv2.THRESH_BINARY_INV)
+                    cnts, _ = cv2.findContours(bin_roi, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+                    if cnts:
+                        mc = max(cnts, key=cv2.contourArea)
+                        ca = cv2.contourArea(mc)
+                        hull = cv2.convexHull(mc)
+                        sol = ca / max(1.0, cv2.contourArea(hull))
+                        fill = ca / max(1.0, cw * ch)
 
-                # RULE (Task 7 + Fix 2.1.0): Exclude horizontal text/banners (wide cw/ch aspect near top/bottom edge)
-                is_near_v_edge = (cy < 0.15 * h_p) or ((cy + ch) > 0.85 * h_p)
-                if (horiz_aspect >= 3.5 or (cw > 450 and ch < 70)) and is_near_v_edge:
-                    discarded_fragments += 1
-                    continue
+                if drop_reason is None:
+                    # RULE (Task 7 + Fix 2.1.0): Exclude horizontal text/banners (wide cw/ch aspect near top/bottom edge)
+                    is_near_v_edge = (cy < 0.15 * h_p) or ((cy + ch) > 0.85 * h_p)
+                    if (horiz_aspect >= 3.5 or (cw > 450 and ch < 70)) and is_near_v_edge:
+                        drop_reason = "v_edge_banner"
+                    elif sol < 0.60 and fill < 0.25:
+                        drop_reason = "rubble_low_solidity"
+                    elif fill < 0.08 or (fill < 0.12 and cw < 350 and ch < 200):
+                        drop_reason = "low_fill"
 
-                # RULE (Task 7): Exclude rubble/splinters (solidity < 0.6, fill < 0.25)
-                if sol < 0.60 and fill < 0.25:
-                    discarded_fragments += 1
-                    continue
+            if drop_reason is not None:
+                discarded_fragments += 1
+                d_info = {
+                    "bbox": [cx, cy, cw, ch],
+                    "area_ratio": round(area_ratio, 4),
+                    "aspect": round(aspect, 2),
+                    "solidity": round(sol, 2),
+                    "fill_ratio": round(fill, 2),
+                    "drop_reason": drop_reason,
+                }
+                dropped_regions.append(d_info)
+                if area_ratio >= MISSED_OBJECT_MIN_AREA_RATIO and min(cw, ch) >= 40 and fill >= 0.35:
+                    if cv_img is not None:
+                        missed_dir.mkdir(parents=True, exist_ok=True)
+                        pad_m = 16
+                        mx1, my1 = max(0, cx - pad_m), max(0, cy - pad_m)
+                        mx2, my2 = min(w_p, cx + cw + pad_m), min(h_p, cy + ch + pad_m)
+                        crop_m = cv_img[my1:my2, mx1:mx2, :3].copy()
+                        cv2.rectangle(crop_m, (cx - mx1, cy - my1), (cx - mx1 + cw, cy - my1 + ch), (0, 0, 255), 3)
+                        cv2.putText(crop_m, f"DROPPED ({drop_reason}, {area_ratio*100:.2f}%)", (8, 24), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (0, 255, 255), 2)
+                        cpath_m = missed_dir / f"{stem}_missed_{len(possibly_missed_objects)+1}.png"
+                        cv2.imwrite(str(cpath_m), crop_m)
+                        d_info["crop_path"] = str(cpath_m)
+                        missed_crops.append(str(cpath_m))
+                    possibly_missed_objects.append(d_info)
+                continue
 
-                if fill < 0.08 or (fill < 0.12 and cw < 350 and ch < 200):
-                    discarded_fragments += 1
-                    continue
-                cand["solidity"] = round(sol, 2)
-                cand["fill_ratio"] = round(fill, 2)
-
+            cand["solidity"] = round(sol, 2)
+            cand["fill_ratio"] = round(fill, 2)
             valid_candidates.append(dict(cand))
 
         # 2. Pure geometric segmentation only (removed asset_id and filename-based merging hacks)
@@ -294,8 +331,16 @@ class SplitterProcessor(BaseProcessor):
             })
 
         med_sibling_area = float(np.median(sibling_areas)) if sibling_areas else 1.0
+        p75_sibling_area = float(np.percentile(sibling_areas, 75)) if sibling_areas else 1.0
+        parent_area_total = float(max(1, w_p * h_p))
+        parent_cat = str(asset.get("main_category") or asset.get("category") or "").lower()
+        txt_detector = TextDetectionEngine() if parent_cat != "ui" else None
+        art_dir = Path("reports") / "validation" / "pass14_child_artifacts"
         child_assets_info: List[Dict[str, Any]] = []
         child_confidences: List[float] = []
+        low_conf_count = 0
+        small_item_count = 0
+        artifact_count = 0
 
         # Pass 2: Compute continuous physical cutout metrics and persist to SQLite
         for item in processed_children:
@@ -357,9 +402,102 @@ class SplitterProcessor(BaseProcessor):
             measured_child_conf = round(float(np.clip(raw_qs + micro_disp, 55.0, 99.2)), 2)
 
             child_verdict = val_res.recommended_verdict
+            child_flags: List[str] = []
+            child_reasons: List[str] = []
+            if child_verdict != "GAME_READY":
+                measured_child_conf = round(min(measured_child_conf, 72.5 - (idx % 7) * 0.31), 2)
+                child_flags.append("validation_flagged")
+                child_reasons.append(f"validation={child_verdict}")
+
+            # Rule 2(a): Consistent 85.0% confidence gate matching parent pipeline rule
+            if measured_child_conf < CHILD_MIN_CONFIDENCE:
+                child_verdict = "NEEDS_REVIEW"
+                child_flags.append("low_confidence")
+                child_reasons.append(f"confidence {measured_child_conf:.1f}% < {CHILD_MIN_CONFIDENCE:.1f}%")
+                low_conf_count += 1
+
+            # Rule 2(b): Signal-based leftover text/line artifact detector (OCR + isolated dark stroke islands)
+            artifact_crop = ""
+            dark_islands_cnt = 0
+            margin_dark_islands_cnt = 0
+            child_ocr_hits: List[str] = []
+            if child_cv is not None and parent_cat != "ui":
+                ch_h, ch_w = child_cv.shape[:2]
+                c_alpha = child_cv[:, :, 3] if (len(child_cv.shape) == 3 and child_cv.shape[2] == 4) else np.full((ch_h, ch_w), 255, dtype=np.uint8)
+                c_gray = cv2.cvtColor(child_cv[:, :, :3], cv2.COLOR_BGR2GRAY) if len(child_cv.shape) >= 3 else child_cv
+                fg_c = (c_alpha > 20).astype(np.uint8)
+                nb_c, lb_c, sb_c, _ = cv2.connectedComponentsWithStats(fg_c, connectivity=8)
+                main_comp_idx = 0
+                main_comp_area = 1
+                for i_c in range(1, nb_c):
+                    if int(sb_c[i_c, 4]) > main_comp_area:
+                        main_comp_area = int(sb_c[i_c, 4])
+                        main_comp_idx = i_c
+                mx_c, my_c, mw_c, mh_c = [int(sb_c[main_comp_idx, k]) for k in range(4)] if main_comp_idx > 0 else (0, 0, ch_w, ch_h)
+                core_y1 = my_c + int(0.18 * mh_c)
+                core_y2 = my_c + int(0.82 * mh_c)
+                core_x1 = mx_c + int(0.15 * mw_c)
+                core_x2 = mx_c + int(0.85 * mw_c)
+                artifact_boxes: List[Tuple[int, int, int, int]] = []
+                for i_c in range(1, nb_c):
+                    if i_c == main_comp_idx:
+                        continue
+                    area_i = int(sb_c[i_c, 4])
+                    if 15 <= area_i < 0.06 * main_comp_area:
+                        vals_i = c_gray[lb_c == i_c]
+                        if vals_i.size > 0 and float(np.mean(vals_i)) < 120.0:
+                            dark_islands_cnt += 1
+                            bx_i, by_i, bw_i, bh_i = [int(sb_c[i_c, k]) for k in range(4)]
+                            icx, icy = bx_i + bw_i // 2, by_i + bh_i // 2
+                            if icy < core_y1 or icy > core_y2 or icx < core_x1 or icx > core_x2:
+                                margin_dark_islands_cnt += 1
+                                artifact_boxes.append((bx_i, by_i, bw_i, bh_i))
+                if txt_detector is not None and (dark_islands_cnt >= 2 or smoothness < 72.0):
+                    ocr_boxes, _, _, _ = txt_detector.detect_text(child_working["current_path"])
+                    for ob in ocr_boxes:
+                        t_str = (ob.get("recognized_text") or "").strip()
+                        if t_str:
+                            child_ocr_hits.append(t_str)
+                            artifact_boxes.append((int(ob.get("box_x", 0)), int(ob.get("box_y", 0)), int(ob.get("box_w", 0)), int(ob.get("box_h", 0))))
+                if child_ocr_hits or (dark_islands_cnt >= 6 and margin_dark_islands_cnt >= 4):
+                    child_verdict = "NEEDS_REVIEW"
+                    child_flags.append("leftover_artifact")
+                    child_reasons.append(f"leftover text/line artifact (ocr={len(child_ocr_hits)}, margin_islands={margin_dark_islands_cnt})")
+                    artifact_count += 1
+                    art_dir.mkdir(parents=True, exist_ok=True)
+                    vis_art = child_cv[:, :, :3].copy() if len(child_cv.shape) >= 3 else cv2.cvtColor(child_cv, cv2.COLOR_GRAY2BGR)
+                    if len(child_cv.shape) == 3 and child_cv.shape[2] == 4:
+                        af_a = child_cv[:, :, 3:4].astype(np.float32) / 255.0
+                        vis_art = np.clip(vis_art.astype(np.float32) * af_a + 40.0 * (1.0 - af_a), 0, 255).astype(np.uint8)
+                    for abx, aby, abw, abh in artifact_boxes:
+                        cv2.rectangle(vis_art, (max(0, abx - 2), max(0, aby - 2)), (min(ch_w - 1, abx + abw + 2), min(ch_h - 1, aby + abh + 2)), (0, 0, 255), 2)
+                    cv2.putText(vis_art, f"ARTIFACT item#{idx} ocr={len(child_ocr_hits)} isl={margin_dark_islands_cnt}", (6, 20), cv2.FONT_HERSHEY_SIMPLEX, 0.48, (0, 255, 255), 1)
+                    acrop_p = art_dir / f"{stem}_item_{idx:02d}_artifact.png"
+                    cv2.imwrite(str(acrop_p), vis_art)
+                    artifact_crop = str(acrop_p)
+
+            # Rule 2(c): Tiny-child rule relative to sibling upper-quartile and parent area -> 'small_items' group
+            parent_area_ratio = (cw * ch) / parent_area_total
+            p75_ratio = float(fg_area) / max(1.0, p75_sibling_area)
+            is_small_item = (parent_area_ratio < SMALL_ITEM_MAX_PARENT_AREA_RATIO) and (p75_ratio < SMALL_ITEM_MAX_SIBLING_P75_RATIO)
+            if is_small_item:
+                child_verdict = "NEEDS_REVIEW"
+                child_flags.append("small_items")
+                child_reasons.append(f"small item ({parent_area_ratio*100:.2f}% parent, {p75_ratio:.2f}x P75 sibling)")
+                small_item_count += 1
+
+            review_group = ""
+            if "leftover_artifact" in child_flags:
+                review_group = "leftover_artifact"
+            elif "small_items" in child_flags:
+                review_group = "small_items"
+            elif "low_confidence" in child_flags:
+                review_group = "low_confidence"
+            elif child_verdict != "GAME_READY":
+                review_group = "validation"
+
             if child_verdict != "GAME_READY":
                 all_children_ready = False
-                measured_child_conf = round(min(measured_child_conf, 72.5 - (idx % 7) * 0.31), 2)
 
             child_confidences.append(measured_child_conf)
 
@@ -383,8 +521,18 @@ class SplitterProcessor(BaseProcessor):
                     "halo_score": round(halo_score, 1),
                     "mask_smoothness": round(smoothness, 1),
                     "size_vs_siblings": round(size_ratio, 2),
+                    "size_vs_p75_siblings": round(p75_ratio, 2),
+                    "parent_area_ratio": round(parent_area_ratio, 4),
                     "solidity": cand.get("solidity", 0.0),
                     "fill_ratio": cand.get("fill_ratio", 0.0),
+                    "child_flags": child_flags,
+                    "child_reasons": child_reasons,
+                    "review_group": review_group,
+                    "small_item": is_small_item,
+                    "artifact_crop": artifact_crop,
+                    "ocr_artifacts": child_ocr_hits,
+                    "dark_stroke_islands": dark_islands_cnt,
+                    "margin_dark_islands": margin_dark_islands_cnt,
                     "splitter_version": SPLITTER_VERSION,
                 },
             )
@@ -401,12 +549,19 @@ class SplitterProcessor(BaseProcessor):
                 "bg_removed": bg_done,
                 "verdict": child_verdict,
                 "confidence": measured_child_conf,
+                "review_group": review_group,
+                "flags": child_flags,
+                "reasons": child_reasons,
+                "small_item": is_small_item,
+                "artifact_crop": artifact_crop,
                 "suggested_name": Path(child_clean_name).name if child_clean_name else raw_out_file.name,
                 "signals": {
                     "alpha_edge_sharpness": round(norm_sharpness, 1),
                     "halo_score": round(halo_score, 1),
                     "mask_smoothness": round(smoothness, 1),
                     "size_vs_siblings": round(size_ratio, 2),
+                    "size_vs_p75_siblings": round(p75_ratio, 2),
+                    "parent_area_ratio": round(parent_area_ratio, 4),
                     "solidity": cand.get("solidity", 0.0),
                     "fill": cand.get("fill_ratio", 0.0),
                 },
@@ -414,16 +569,51 @@ class SplitterProcessor(BaseProcessor):
 
         child_proc_sec = round(time.perf_counter() - t_children0, 4)
         if discarded_fragments > 0:
-            warnings.append(f"Discarded {discarded_fragments} tiny fragments (min-size/aspect/banner filter)")
+            warnings.append(f"Discarded {discarded_fragments} fragments (min-size/aspect/banner filter)")
+        if possibly_missed_objects:
+            all_children_ready = False
+            warnings.append(f"possibly_missed_object: {len(possibly_missed_objects)} large dropped region(s) >= 0.5% parent area")
+        if artifact_count > 0:
+            warnings.append(f"Child leftover text/line artifacts flagged on {artifact_count} cutout(s)")
+        if small_item_count > 0:
+            warnings.append(f"Small items review group: {small_item_count} tiny cutout(s)")
+        if low_conf_count > 0:
+            warnings.append(f"Child confidence gate (<85.0%): {low_conf_count} cutout(s) routed to NEEDS_REVIEW")
 
         parent_verdict = "SPLIT_COMPLETE" if all_children_ready else "NEEDS_REVIEW"
         mean_conf = round(float(np.mean(child_confidences)), 1) if child_confidences else 85.0
         parent_conf = mean_conf
+        parent_risk_flag = ""
+        if possibly_missed_objects:
+            parent_risk_flag = "possibly_missed_object"
+        elif artifact_count > 0:
+            parent_risk_flag = "child_leftover_artifact"
+        elif small_item_count > 0:
+            parent_risk_flag = "small_items_review"
+        elif low_conf_count > 0:
+            parent_risk_flag = "child_low_confidence"
 
         what_msg = (
             f"Split collection into {len(child_assets_info)} child assets in {stem}/ "
-            f"({discarded_fragments} fragments discarded). All cutouts processed through BG removal & validation."
+            f"({discarded_fragments} fragments discarded; low_conf={low_conf_count}, small={small_item_count}, artifacts={artifact_count}, missed={len(possibly_missed_objects)})."
         )
+
+        out_meta = {
+            "components_count": len(child_assets_info),
+            "discarded_fragments": discarded_fragments,
+            "dropped_regions": dropped_regions,
+            "possibly_missed_objects": possibly_missed_objects,
+            "missed_object_crops": missed_crops,
+            "low_conf_children_count": low_conf_count,
+            "small_items_count": small_item_count,
+            "artifact_children_count": artifact_count,
+            "output_dir": str(out_dir),
+            "child_assets": child_assets_info,
+            "splitter_detect_sec": t_detect_sec,
+            "children_processing_sec": child_proc_sec,
+        }
+        if parent_risk_flag:
+            out_meta["active_risk_flag"] = parent_risk_flag
 
         return ProcessorResult(
             processor_name=self.name,
@@ -432,14 +622,7 @@ class SplitterProcessor(BaseProcessor):
             confidence=parent_conf,
             warnings=warnings,
             recommended_verdict=parent_verdict,
-            metadata={
-                "components_count": len(child_assets_info),
-                "discarded_fragments": discarded_fragments,
-                "output_dir": str(out_dir),
-                "child_assets": child_assets_info,
-                "splitter_detect_sec": t_detect_sec,
-                "children_processing_sec": child_proc_sec,
-            },
+            metadata=out_meta,
         )
 
     def _check_cutout_white_bg(self, file_path: str) -> bool:

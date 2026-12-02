@@ -19,7 +19,7 @@ import numpy as np
 
 logger = logging.getLogger("AssetProcessor.WatermarkEngine")
 
-ENGINE_VERSION = "3.4.0"
+ENGINE_VERSION = "3.5.0"
 
 # Calibrated from Pass 9-13 measured distributions (excluding ALL Seed 11 & Seed 23 fresh-set images):
 # - Full corner ROI scan (Pass 9, N=200 non-BR corners):
@@ -37,6 +37,13 @@ SPARKLE_NCC_THRESHOLD_NON_BR = 0.55
 CANONICAL_TEMPLATE_PATH = Path(__file__).resolve().parent / "assets" / "gemini_sparkle_template.png"
 CANONICAL_ALPHA_PATH = Path(__file__).resolve().parent / "assets" / "gemini_sparkle_alpha.npy"
 ALPHA_SAFE_LIMIT = 0.85
+# Measured inverse-star & negative post limits from Pass 14 20-clean-corner damage test vs 41 DEV55 sparkles:
+# Real DEV55 removals: max inv_u_post = +0.3182, max inv_m_post = +0.2424.
+# Clean non-white corner damage: Clean #46 inv_u = +0.3868; clean uniform #32/#120/#133/#136 inv_u = +0.94..+0.99.
+MAX_INVERSE_STAR_UNMASKED_NCC = 0.35
+MAX_INVERSE_STAR_MASKED_NCC = 0.30
+MIN_SIGNED_POST_UNMASKED_NCC = -0.35
+MIN_SIGNED_POST_MASKED_NCC = -0.30
 
 
 def load_sparkle_alpha_map() -> Optional[np.ndarray]:
@@ -190,13 +197,14 @@ class WatermarkDetectionEngine:
         bh: int,
         alpha_safe_limit: float = ALPHA_SAFE_LIMIT,
         run_ring_cleanup: bool = True,
+        adaptive_fit: bool = True,
     ) -> Tuple[np.ndarray, bool, Dict[str, Any]]:
         """
-        Recover underlying background B = (I - alpha * 255) / (1 - alpha) inside alpha > 0.015,
-        then inspect the narrow 2px star perimeter ring for residual AA/outline traces on smooth
-        backdrops; if >= 8 anomalous ring pixels are found, run narrow radius=2 Telea inpainting
-        ONLY on those triggered ring pixels. Leaves every pixel outside (star_core | ring_allowed)
-        strictly identical (diff == 0).
+        Recover underlying background B = (I - alpha_eff * 255) / (1 - alpha_eff) inside star footprint.
+        When adaptive_fit=True, estimates sub-box shift (dx, dy in [-2,+2]), opacity multiplier
+        k in [0.08, 1.15], and edge blur sigma in (0.0, 0.9, 1.5) minimizing residual |NCC| to handle
+        faint, shifted, or slightly blurred sparkles cleanly. Runs narrow 2px perimeter Telea cleanup
+        and leaves every pixel outside (star_core | ring_allowed) strictly identical (diff == 0).
         """
         if self._sparkle_alpha is None or img_bgr is None or img_bgr.size == 0:
             return img_bgr, False, {}
@@ -207,14 +215,80 @@ class WatermarkDetectionEngine:
         if rw <= 0 or rh <= 0:
             return img_bgr, False, {}
 
-        alpha = self._sparkle_alpha
-        if (rh, rw) != alpha.shape:
-            alpha = cv2.resize(alpha, (rw, rh), interpolation=cv2.INTER_LINEAR)
+        t_r = cv2.resize(self._sparkle_tpl, (rw, rh), interpolation=cv2.INTER_AREA).astype(np.float32)
+        best_dx, best_dy = 0, 0
+        best_sigma = 0.0
+        best_k = 1.0
+
+        if adaptive_fit:
+            pad = 3
+            ex1, ey1 = max(0, x1 - pad), max(0, y1 - pad)
+            ex2, ey2 = min(iw, x2 + pad), min(ih, y2 + pad)
+            eg = cv2.cvtColor(img_bgr[ey1:ey2, ex1:ex2, :3], cv2.COLOR_BGR2GRAY).astype(np.float32) if len(img_bgr.shape) >= 3 else img_bgr[ey1:ey2, ex1:ex2].astype(np.float32)
+            best_u_align = -2.0
+            for dy in range(-2, 3):
+                for dx in range(-2, 3):
+                    sx, sy = (x1 - ex1) + dx, (y1 - ey1) + dy
+                    if sx < 0 or sy < 0 or sx + rw > eg.shape[1] or sy + rh > eg.shape[0]:
+                        continue
+                    sub_g = eg[sy : sy + rh, sx : sx + rw]
+                    if float(np.std(sub_g)) < 1e-4:
+                        continue
+                    u = float(cv2.matchTemplate(sub_g, t_r, cv2.TM_CCOEFF_NORMED)[0, 0])
+                    if u > best_u_align:
+                        best_u_align, best_dx, best_dy = u, dx, dy
+            x1 = max(0, min(iw - rw, x1 + best_dx))
+            y1 = max(0, min(ih - rh, y1 + best_dy))
+            x2, y2 = x1 + rw, y1 + rh
 
         out = img_bgr.copy()
         roi_orig = out[y1:y2, x1:x2, :3].astype(np.float32)
+        roi_gray = cv2.cvtColor(roi_orig.astype(np.uint8), cv2.COLOR_BGR2GRAY).astype(np.float32)
+        pre_u = float(cv2.matchTemplate(roi_gray, t_r, cv2.TM_CCOEFF_NORMED)[0, 0]) if float(np.std(roi_gray)) > 1e-4 else 0.0
 
-        safe_a = np.minimum(alpha, float(alpha_safe_limit))
+        if adaptive_fit:
+            valid_m = roi_gray < 248.0
+            use_unmasked = (pre_u >= 0.45) or (float(np.mean(valid_m)) < 0.12)
+            best_abs_res = 999.0
+            sigmas = (0.0, 0.9, 1.5) if use_unmasked else (0.0,)
+
+            def _eval_res(k_val: float, a_arr: np.ndarray) -> float:
+                sa = np.minimum(a_arr * k_val, float(alpha_safe_limit))
+                a3_l = sa[:, :, None]
+                rec_l = np.clip((roi_orig - a3_l * 255.0) / np.maximum(1e-3, 1.0 - a3_l), 0.0, 255.0)
+                wb_l = np.clip((a_arr - 0.015) / 0.020, 0.0, 1.0)[:, :, None]
+                bl_l = np.where(wb_l > 0.0, np.clip(wb_l * rec_l + (1.0 - wb_l) * roi_orig, 0.0, 255.0), roi_orig)
+                g_l = cv2.cvtColor(np.round(bl_l).astype(np.uint8), cv2.COLOR_BGR2GRAY).astype(np.float32)
+                if use_unmasked:
+                    if float(np.std(g_l)) < 1e-4:
+                        return 0.0
+                    return abs(float(cv2.matchTemplate(g_l, t_r, cv2.TM_CCOEFF_NORMED)[0, 0]))
+                gv = g_l[valid_m]
+                tv = t_r[valid_m]
+                if gv.size == 0 or float(np.std(gv)) < 1e-4 or float(np.std(tv)) < 1e-4:
+                    return 0.0
+                g0 = gv - float(np.mean(gv))
+                t0 = tv - float(np.mean(tv))
+                return abs(float(np.sum(g0 * t0) / (np.linalg.norm(g0) * np.linalg.norm(t0) + 1e-8)))
+
+            k_min = 0.08 if pre_u >= 0.45 else 0.25
+            for sig in sigmas:
+                a_src = self._sparkle_alpha if sig == 0.0 else cv2.GaussianBlur(self._sparkle_alpha, (5, 5), sig)
+                a_cur = cv2.resize(a_src, (rw, rh), interpolation=cv2.INTER_LINEAR) if (rh, rw) != a_src.shape else a_src
+                cands = [(_eval_res(float(kv), a_cur), float(kv)) for kv in np.linspace(k_min, 1.15, 10)]
+                cands.sort()
+                k0 = cands[0][1]
+                for kv in np.linspace(max(k_min, k0 - 0.12), min(1.15, k0 + 0.12), 7):
+                    res_v = _eval_res(float(kv), a_cur)
+                    if res_v < best_abs_res:
+                        best_abs_res = res_v
+                        best_k = float(kv)
+                        best_sigma = float(sig)
+
+        a_src_final = self._sparkle_alpha if best_sigma == 0.0 else cv2.GaussianBlur(self._sparkle_alpha, (5, 5), best_sigma)
+        alpha = cv2.resize(a_src_final, (rw, rh), interpolation=cv2.INTER_LINEAR) if (rh, rw) != a_src_final.shape else a_src_final
+
+        safe_a = np.minimum(alpha * best_k, float(alpha_safe_limit))
         a3 = np.repeat(safe_a[:, :, None], 3, axis=2)
         recovered = np.clip((roi_orig - a3 * 255.0) / np.maximum(1e-3, 1.0 - a3), 0.0, 255.0)
         # Smooth blend inside star_core (alpha > 0.015); full recovery from alpha >= 0.035 upward
@@ -273,10 +347,14 @@ class WatermarkDetectionEngine:
             "ring_trace_p95_after": ring_trace_p95_after,
             "visible_trace": visible_trace,
             "allowed_mask_full": allowed_full,
+            "k_est": round(best_k, 3),
+            "shift": (best_dx, best_dy),
+            "sigma": best_sigma,
+            "aligned_box": (x1, y1, rw, rh),
         }
 
     def score_sparkle_box(self, img_bgr: np.ndarray, bx: int, by: int, bw: int, bh: int, corner_name: str = "Bottom-Right") -> float:
-        """Measure exact sparkle template NCC inside an existing bounding box with structure/contrast gate."""
+        """Measure exact signed sparkle template NCC inside an existing bounding box (no zero-clamping)."""
         if img_bgr is None or img_bgr.size == 0 or bw < 20 or bh < 20:
             return 0.0
         h, w = img_bgr.shape[:2]
@@ -286,14 +364,78 @@ class WatermarkDetectionEngine:
         if patch.size == 0:
             return 0.0
         gray = cv2.cvtColor(patch[:, :, :3], cv2.COLOR_BGR2GRAY).astype(np.float32) if len(patch.shape) >= 3 else patch.astype(np.float32)
-        if float(np.std(gray)) < 4.0:
+        if float(np.std(gray)) < 1e-4:
             return 0.0
         tpl_resized = cv2.resize(self._sparkle_tpl, (gray.shape[1], gray.shape[0]), interpolation=cv2.INTER_AREA)
         if corner_name != "Bottom-Right":
-            nmap = cv2.matchTemplate(gray, tpl_resized, cv2.TM_CCOEFF_NORMED)
+            return round(float(cv2.matchTemplate(gray, tpl_resized, cv2.TM_CCOEFF_NORMED)[0, 0]), 4)
+        valid = gray < 248.0
+        if float(np.mean(valid)) >= 0.08 and float(np.std(gray[valid])) >= 1e-4 and float(np.std(tpl_resized[valid])) >= 1e-4:
+            g0 = gray[valid] - float(np.mean(gray[valid]))
+            t0 = tpl_resized[valid] - float(np.mean(tpl_resized[valid]))
+            return round(float(np.sum(g0 * t0) / (np.linalg.norm(g0) * np.linalg.norm(t0) + 1e-8)), 4)
+        return round(float(cv2.matchTemplate(gray, tpl_resized, cv2.TM_CCOEFF_NORMED)[0, 0]), 4)
+
+    def compute_signed_sparkle_scores(
+        self,
+        pre_bgr: np.ndarray,
+        post_bgr: np.ndarray,
+        bx: int,
+        by: int,
+        bw: int,
+        bh: int,
+    ) -> Dict[str, float]:
+        """
+        Compute unclamped signed NCC scores (pre, post, and negated-template inverse-star)
+        inside the candidate box, returning raw floats in [-1.0, 1.0].
+        """
+        h, w = pre_bgr.shape[:2]
+        x1, y1 = max(0, bx), max(0, by)
+        x2, y2 = min(w, bx + bw), min(h, by + bh)
+        rw, rh = x2 - x1, y2 - y1
+        if rw < 16 or rh < 16:
+            return {
+                "signed_u_pre": 0.0,
+                "signed_u_post": 0.0,
+                "signed_m_pre": 0.0,
+                "signed_m_post": 0.0,
+                "inverse_star_u_post": 0.0,
+                "inverse_star_m_post": 0.0,
+            }
+
+        pre_g = cv2.cvtColor(pre_bgr[y1:y2, x1:x2, :3], cv2.COLOR_BGR2GRAY).astype(np.float32) if len(pre_bgr.shape) >= 3 else pre_bgr[y1:y2, x1:x2].astype(np.float32)
+        post_g = cv2.cvtColor(post_bgr[y1:y2, x1:x2, :3], cv2.COLOR_BGR2GRAY).astype(np.float32) if len(post_bgr.shape) >= 3 else post_bgr[y1:y2, x1:x2].astype(np.float32)
+        t_r = cv2.resize(self._sparkle_tpl, (rw, rh), interpolation=cv2.INTER_AREA).astype(np.float32)
+
+        u_pre = float(cv2.matchTemplate(pre_g, t_r, cv2.TM_CCOEFF_NORMED)[0, 0]) if float(np.std(pre_g)) > 1e-4 else 0.0
+        u_post = float(cv2.matchTemplate(post_g, t_r, cv2.TM_CCOEFF_NORMED)[0, 0]) if float(np.std(post_g)) > 1e-4 else 0.0
+        inv_u_post = float(cv2.matchTemplate(post_g, -t_r, cv2.TM_CCOEFF_NORMED)[0, 0]) if float(np.std(post_g)) > 1e-4 else 0.0
+
+        valid = pre_g < 248.0
+        if float(np.mean(valid)) >= 0.08:
+            def _raw_masked(g_arr: np.ndarray, tpl_arr: np.ndarray, fallback: float) -> float:
+                gv = g_arr[valid]
+                tv = tpl_arr[valid]
+                if float(np.std(gv)) < 1e-4 or float(np.std(tv)) < 1e-4:
+                    return fallback
+                g0 = gv - float(np.mean(gv))
+                t0 = tv - float(np.mean(tv))
+                return float(np.sum(g0 * t0) / (np.linalg.norm(g0) * np.linalg.norm(t0) + 1e-8))
+
+            m_pre = _raw_masked(pre_g, t_r, u_pre)
+            m_post = _raw_masked(post_g, t_r, u_post)
+            inv_m_post = _raw_masked(post_g, -t_r, inv_u_post)
         else:
-            nmap = compute_masked_ncc_map(gray, tpl_resized)
-        return round(float(np.max(nmap)) if nmap.size > 0 else 0.0, 4)
+            m_pre, m_post, inv_m_post = u_pre, u_post, inv_u_post
+
+        return {
+            "signed_u_pre": round(u_pre, 4),
+            "signed_u_post": round(u_post, 4),
+            "signed_m_pre": round(m_pre, 4),
+            "signed_m_post": round(m_post, 4),
+            "inverse_star_u_post": round(inv_u_post, 4),
+            "inverse_star_m_post": round(inv_m_post, 4),
+        }
 
     def evaluate_patch_gates(
         self, patch_bgr: np.ndarray, corner_name: str, canonical_br: bool = False

@@ -7,6 +7,8 @@ All downstream processors read this unified classification.
 
 from pathlib import Path
 from typing import Any, Dict, Optional
+import hashlib
+import json
 
 import cv2
 import numpy as np
@@ -15,7 +17,8 @@ from core.processors.base import BaseProcessor, ProcessorResult, get_current_inp
 from core.transparency_engine import detect_checkerboard_background, remove_checkerboard_rgba
 from core.text_engine import TextDetectionEngine
 
-CLASSIFIER_VERSION = "3.3.0"
+CLASSIFIER_VERSION = "3.4.0"
+CLASSIFICATION_CACHE_PATH = Path("data") / "classification_cache.json"
 CLASSIFIER_CHANGELOG = {
     "1.0": "Initial LocalVisionEngine OpenCV/color heuristics.",
     "2.0.0": "Multi-signal scoring: border_std, quadrant edge uniformity, connected components.",
@@ -43,7 +46,44 @@ CLASSIFIER_CHANGELOG = {
         "Added signal-based UI asset set detector (multiple_objects non-scene sheets with >=8 short OCR "
         "labels enclosed inside opaque UI widget interiors; zero filenames/IDs) setting category='ui'."
     ),
+    "3.4.0": (
+        "Added pure-CV UI panel pre-filter (slate neutral fraction + solid panel count) before OCR in "
+        "classification and file-hash signal cache (data/classification_cache.json) cutting cold OCR load."
+    ),
 }
+
+
+def _to_json_safe(obj: Any) -> Any:
+    if isinstance(obj, dict):
+        return {str(k): _to_json_safe(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [_to_json_safe(v) for v in obj]
+    if isinstance(obj, (np.integer,)):
+        return int(obj)
+    if isinstance(obj, (np.floating,)):
+        return float(obj)
+    if isinstance(obj, (np.bool_,)):
+        return bool(obj)
+    return obj
+
+
+def _load_classification_cache() -> Dict[str, Any]:
+    if CLASSIFICATION_CACHE_PATH.exists():
+        try:
+            data = json.loads(CLASSIFICATION_CACHE_PATH.read_text(encoding="utf-8"))
+            if isinstance(data, dict):
+                return data
+        except Exception:
+            pass
+    return {}
+
+
+def _save_classification_cache(cache: Dict[str, Any]) -> None:
+    try:
+        CLASSIFICATION_CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
+        CLASSIFICATION_CACHE_PATH.write_text(json.dumps(_to_json_safe(cache), indent=1), encoding="utf-8")
+    except Exception:
+        pass
 
 
 class ClassificationProcessor(BaseProcessor):
@@ -204,7 +244,35 @@ class ClassificationProcessor(BaseProcessor):
 
         fg_frac = float(np.mean(fg_bin))
         if fg_frac >= 0.85 or fg_frac <= 0.05:
-            return {"is_ui_asset": False, "fg_frac": round(fg_frac, 3), "inside_ocr": 0, "short_inside_ocr": 0, "total_ocr": 0}
+            return {"is_ui_asset": False, "fg_frac": round(fg_frac, 3), "inside_ocr": 0, "short_inside_ocr": 0, "total_ocr": 0, "prefilter": "fg_frac"}
+
+        # Pure-CV UI container prefilter (~10 ms): require slate/neutral UI fill >= 18% of FG and >= 5 solid panels
+        hsv = cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV)
+        slate = (fg_bin > 0) & (hsv[:, :, 1] < 65) & (hsv[:, :, 2] >= 25) & (hsv[:, :, 2] <= 180)
+        slate_fg_frac = float(np.sum(slate)) / max(1.0, float(np.sum(fg_bin)))
+        cnts_ui, _ = cv2.findContours(fg_bin, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        solid_panels = 0
+        for c_ui in cnts_ui:
+            area_ui = cv2.contourArea(c_ui)
+            if area_ui < 0.008 * h * w:
+                continue
+            _, _, cw_ui, ch_ui = cv2.boundingRect(c_ui)
+            sol_ui = area_ui / max(1.0, cv2.contourArea(cv2.convexHull(c_ui)))
+            fill_ui = area_ui / max(1.0, cw_ui * ch_ui)
+            if fill_ui >= 0.72 and sol_ui >= 0.85:
+                solid_panels += 1
+
+        if slate_fg_frac < 0.18 or solid_panels < 5:
+            return {
+                "is_ui_asset": False,
+                "fg_frac": round(fg_frac, 3),
+                "slate_fg_frac": round(slate_fg_frac, 3),
+                "solid_panels": solid_panels,
+                "prefilter": "skipped_non_ui",
+                "inside_ocr": 0,
+                "short_inside_ocr": 0,
+                "total_ocr": 0,
+            }
 
         boxes, _, _, _ = TextDetectionEngine().detect_text(file_path, asset)
         inside_ocr = 0
@@ -257,6 +325,50 @@ class ClassificationProcessor(BaseProcessor):
                 confidence=0.0,
                 recommended_verdict="REJECTED",
                 success=False,
+            )
+
+        # File-hash + version signal cache (never keys on filename or asset_id)
+        try:
+            file_sha = hashlib.sha256(file_path.read_bytes()).hexdigest()
+        except Exception:
+            file_sha = ""
+        cache_key = (
+            f"{file_sha}|{CLASSIFIER_VERSION}|"
+            f"{float(cfg['min_contour_area_ratio']):.6f}|{float(cfg['sprite_sheet_aspect_ratio']):.6f}"
+        )
+        cache_data = _load_classification_cache() if file_sha else {}
+        cached = cache_data.get(cache_key) if file_sha else None
+        if isinstance(cached, dict) and cached.get("category") and cached.get("composition_type"):
+            category = str(cached["category"])
+            best_comp = str(cached["composition_type"])
+            conf = float(cached["confidence"])
+            verdict = str(cached["recommended_verdict"])
+            summary = str(cached["what_changed"])
+            metadata = dict(cached.get("metadata") or {})
+            metadata["classification_cache_hit"] = True
+            try:
+                with db.get_connection() as conn:
+                    conn.execute(
+                        """
+                        UPDATE assets
+                        SET main_category = ?,
+                            composition_type = ?,
+                            model_name = ?,
+                            model_version = ?,
+                            analysis_timestamp = CURRENT_TIMESTAMP
+                        WHERE id = ?
+                        """,
+                        (category, best_comp, "LocalVisionEngine", CLASSIFIER_VERSION, asset_id),
+                    )
+            except Exception:
+                pass
+            return ProcessorResult(
+                processor_name=self.name,
+                output_path=None,
+                what_changed=summary,
+                confidence=conf,
+                recommended_verdict=verdict,
+                metadata=metadata,
             )
 
         cv_img = cv2.imread(str(file_path), cv2.IMREAD_UNCHANGED)
@@ -426,32 +538,45 @@ class ClassificationProcessor(BaseProcessor):
             f"{'Uncertain' if uncertain else 'Definitive'}"
         )
 
+        metadata = {
+            "classifier_version": CLASSIFIER_VERSION,
+            "category": category,
+            "main_category": category,
+            "composition_type": best_comp,
+            "has_transparency": has_alpha,
+            "border_std": border_std,
+            "border_mean": border_mean,
+            "q_uniformity": round(q_uniformity, 2),
+            "component_count": comp_count,
+            "row_bands": row_bands,
+            "small_frame_count": small_frame_count,
+            "aspect_ratio": round(aspect, 2),
+            "uncertain_classification": uncertain,
+            "full_frame_scene": scene_sig["full_frame_scene"],
+            "full_frame_scene_signals": scene_sig,
+            "is_checkerboard_background": is_checkerboard,
+            "checkerboard_hits": scene_sig.get("checkerboard_hits", []),
+            "ui_signals": ui_sig,
+            "sprite_grid_signals": sprite_grid_sig,
+            "scores": {k: round(v, 2) for k, v in scores.items()},
+            "classification_cache_hit": False,
+        }
+        if file_sha:
+            cache_data[cache_key] = {
+                "category": category,
+                "composition_type": best_comp,
+                "confidence": conf,
+                "recommended_verdict": verdict,
+                "what_changed": summary,
+                "metadata": {k: v for k, v in metadata.items() if k != "classification_cache_hit"},
+            }
+            _save_classification_cache(cache_data)
+
         return ProcessorResult(
             processor_name=self.name,
             output_path=None,
             what_changed=summary,
             confidence=conf,
             recommended_verdict=verdict,
-            metadata={
-                "classifier_version": CLASSIFIER_VERSION,
-                "category": category,
-                "main_category": category,
-                "composition_type": best_comp,
-                "has_transparency": has_alpha,
-                "border_std": border_std,
-                "border_mean": border_mean,
-                "q_uniformity": round(q_uniformity, 2),
-                "component_count": comp_count,
-                "row_bands": row_bands,
-                "small_frame_count": small_frame_count,
-                "aspect_ratio": round(aspect, 2),
-                "uncertain_classification": uncertain,
-                "full_frame_scene": scene_sig["full_frame_scene"],
-                "full_frame_scene_signals": scene_sig,
-                "is_checkerboard_background": is_checkerboard,
-                "checkerboard_hits": scene_sig.get("checkerboard_hits", []),
-                "ui_signals": ui_sig,
-                "sprite_grid_signals": sprite_grid_sig,
-                "scores": {k: round(v, 2) for k, v in scores.items()},
-            },
+            metadata=metadata,
         )
