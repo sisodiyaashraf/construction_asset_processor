@@ -21,6 +21,29 @@ logger = logging.getLogger("AssetProcessor.WatermarkEngine")
 
 ENGINE_VERSION = "3.6.0"
 
+WATERMARK_CATEGORIES = [
+    "Possible Text Watermark",
+    "Possible Logo Watermark",
+    "Possible Platform Attribution",
+    "Possible Copyright Mark",
+    "Possible Repeated Overlay",
+    "Uncertain Mark",
+    "No Watermark Candidate Detected",
+]
+
+WATERMARK_CATEGORY_COLORS = {
+    "Possible Text Watermark": "#F59E0B",
+    "Possible Logo Watermark": "#EC4899",
+    "Possible Platform Attribution": "#EF4444",
+    "Possible Copyright Mark": "#8B5CF6",
+    "Possible Repeated Overlay": "#3B82F6",
+    "Uncertain Mark": "#9CA3AF",
+    "No Watermark Candidate Detected": "#10B981",
+}
+
+WATERMARK_REVIEW_STATUSES = ["pending", "confirmed", "rejected", "uncertain"]
+WATERMARK_REPLACEMENT_STATUSES = ["none", "pending", "completed"]
+
 # Calibrated from Pass 9-13 measured distributions (excluding ALL Seed 11 & Seed 23 fresh-set images):
 # - Full corner ROI scan (Pass 9, N=200 non-BR corners):
 #   Unmasked max=0.4212 -> TL/TR/BL >= 0.55
@@ -903,3 +926,28 @@ class WatermarkDetectionEngine:
 
         combined = _merge_overlapping_candidates(sparkle_hits + generic_cands)
         return combined, self._version, "sparkle_plus_generic_cv", meta_info
+
+    def process_and_save_asset(
+        self, asset: Dict[str, Any]
+    ) -> Tuple[bool, int, List[Dict[str, Any]]]:
+        """Run watermark detection for UI workers/inspectors and persist results to SQLite."""
+        from core.database import db
+        asset_id = asset["id"]
+        try:
+            candidates, engine_ver, method, _ = self.detect_watermarks(asset)
+            db.save_watermark_detection_result(
+                asset_id=asset_id,
+                regions=candidates,
+                engine_version=engine_ver,
+                detection_method=method,
+                status="success",
+            )
+            return True, len(candidates), candidates
+        except Exception as e:
+            logger.error("Failed watermark detection for asset #%s: %s", asset_id, e)
+            return False, 0, []
+
+
+# Global singleton watermark engine
+watermark_engine = WatermarkDetectionEngine()
+

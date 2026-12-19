@@ -11,6 +11,7 @@ from typing import Any, Dict, Optional
 import cv2
 import numpy as np
 from app.config import OUTPUT_DIR
+from core.database import db
 from core.processors.base import BaseProcessor, ProcessorResult, get_current_input, resolve_non_destructive_path
 from core.watermark_engine import (
     WatermarkDetectionEngine,
@@ -46,6 +47,7 @@ class WatermarkProcessor(BaseProcessor):
         cfg = {**self.default_settings, **(settings or {})}
         file_path = get_current_input(asset)
         filename = asset.get("filename", "")
+        asset_id = int(asset.get("id") or 0)
 
         if not file_path.exists():
             return ProcessorResult(
