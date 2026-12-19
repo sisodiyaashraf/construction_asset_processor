@@ -20,7 +20,7 @@ import cv2
 import numpy as np
 from PIL import Image
 
-from PySide6.QtCore import QPointF, QSize, Qt, Signal
+from PySide6.QtCore import QPointF, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QFont, QIcon, QPixmap
 from PySide6.QtWidgets import (
     QButtonGroup, QCheckBox, QComboBox, QDoubleSpinBox,
@@ -51,6 +51,7 @@ from core.stage13_workers import (
 )
 from ui.components.interactive_mask_canvas import InteractiveMaskCanvas
 from ui.components.stage13_compare_dialog import Stage13CompareDialog
+from ui.components.stage13_component_review_dialog import Stage13ComponentReviewDialog
 from ui.components.stage13_export_dialog import Stage13ExportDialog
 from ui.components.stat_card import StatCard
 
@@ -154,6 +155,9 @@ class Stage13SpritePrepView(QWidget):
 
         self._build_ui()
         self._initial_loaded = False
+        self._filter_gen = 0
+        self._pending_filter_assets: List[Dict[str, Any]] = []
+        self._pending_filter_cursor = 0
 
     def showEvent(self, event):
         super().showEvent(event)
@@ -604,6 +608,11 @@ class Stage13SpritePrepView(QWidget):
         btn_mark_unavailable.clicked.connect(self._mark_component_unavailable)
         layout.addWidget(btn_mark_unavailable)
 
+        btn_review_studio = QPushButton("Review & Assembly Preview...")
+        btn_review_studio.setStyleSheet(f"background-color: {THEME_COLORS['bg_card']}; border: 1px solid {THEME_COLORS['border_medium']}; color: {THEME_COLORS['text_primary']}; padding: 7px; border-radius: 4px; font-weight: 600;")
+        btn_review_studio.clicked.connect(self._open_component_review_dialog)
+        layout.addWidget(btn_review_studio)
+
         layout.addSpacing(6)
         layout.addWidget(QLabel("Extracted Components for Asset:"))
 
@@ -762,6 +771,11 @@ class Stage13SpritePrepView(QWidget):
         info_box.setWordWrap(True)
         layout.addWidget(info_box)
 
+        btn_review_export = QPushButton("Open Component Review & Assembly Preview...")
+        btn_review_export.setStyleSheet(f"background-color: {THEME_COLORS['bg_card']}; border: 1px solid {THEME_COLORS['border_medium']}; color: {THEME_COLORS['text_primary']}; font-weight: 600; padding: 9px; border-radius: 4px;")
+        btn_review_export.clicked.connect(self._open_component_review_dialog)
+        layout.addWidget(btn_review_export)
+
         btn_launch_export = QPushButton("🚀 Launch Flutter Export Dialog...")
         btn_launch_export.setStyleSheet(f"background-color: {THEME_COLORS['status_success']}; color: #111827; font-weight: 700; font-size: 13px; padding: 12px; border-radius: 4px;")
         btn_launch_export.clicked.connect(self._open_export_dialog)
@@ -786,13 +800,17 @@ class Stage13SpritePrepView(QWidget):
         self._filter_assets()
 
     def _filter_assets(self):
-        """Filter asset list by search text, collection, and review status."""
+        """Filter asset list by search text, collection, and review status without blocking the UI thread."""
         query = self.search_input.text().lower().strip()
         coll_filter = self.combo_collection.currentText()
         status_filter = self.combo_status.currentText()
 
+        self._filter_gen += 1
+        gen = self._filter_gen
+        self.asset_list.setUpdatesEnabled(False)
         self.asset_list.clear()
 
+        filtered: List[Dict[str, Any]] = []
         for asset in self.catalog_assets:
             filename = asset.get("filename", "").lower()
             collection = asset.get("collection", "")
@@ -806,20 +824,41 @@ class Stage13SpritePrepView(QWidget):
                 continue
             if status_filter != "All Statuses" and rev_status != status_filter:
                 continue
+            filtered.append(asset)
 
-            item = QListWidgetItem(self.asset_list)
-            item.setSizeHint(QSize(260, 64))
-            item.setData(Qt.UserRole, asset["id"])
+        self._pending_filter_assets = filtered
+        self._pending_filter_cursor = 0
+        # Populate first batch immediately so list & initial selection render in <0.25s; stream remainder incrementally.
+        self._append_filter_batch(gen, batch_size=20)
+        self.asset_list.setUpdatesEnabled(True)
 
-            widget = AssetListItemWidget(asset)
-            self.asset_list.addItem(item)
-            self.asset_list.setItemWidget(item, widget)
-
-        # Select first item if list not empty
         if self.asset_list.count() > 0 and self.current_asset is None:
             self.asset_list.setCurrentRow(0)
             first_item = self.asset_list.item(0)
             self._load_asset_by_id(first_item.data(Qt.UserRole))
+
+        if self._pending_filter_cursor < len(self._pending_filter_assets):
+            QTimer.singleShot(15, lambda g=gen: self._stream_remaining_filter_batches(g))
+
+    def _append_filter_batch(self, gen: int, batch_size: int = 20):
+        if gen != self._filter_gen:
+            return
+        end = min(len(self._pending_filter_assets), self._pending_filter_cursor + batch_size)
+        for asset in self._pending_filter_assets[self._pending_filter_cursor:end]:
+            item = QListWidgetItem(self.asset_list)
+            item.setSizeHint(QSize(260, 64))
+            item.setData(Qt.UserRole, asset["id"])
+            widget = AssetListItemWidget(asset)
+            self.asset_list.addItem(item)
+            self.asset_list.setItemWidget(item, widget)
+        self._pending_filter_cursor = end
+
+    def _stream_remaining_filter_batches(self, gen: int):
+        if gen != self._filter_gen or self._pending_filter_cursor >= len(self._pending_filter_assets):
+            return
+        self._append_filter_batch(gen, batch_size=20)
+        if self._pending_filter_cursor < len(self._pending_filter_assets):
+            QTimer.singleShot(15, lambda g=gen: self._stream_remaining_filter_batches(g))
 
     def _on_asset_selected(self, item: QListWidgetItem):
         asset_id = item.data(Qt.UserRole)
@@ -1091,8 +1130,8 @@ class Stage13SpritePrepView(QWidget):
             "pivot_status": self.combo_pivot_status.currentText(),
             "transparency_status": "True Alpha" if proc_p else "Opaque",
             "processing_method": method,
-            "manual_review_status": "Reviewed",
-            "approval_status": "Approved",  # Extracted components default to Approved for workflow speed
+            "manual_review_status": "Pending",
+            "approval_status": "Pending",  # Require explicit review/approval before Flutter export
             "export_path": str(sprite_path),
             "is_unavailable": 0,
         })
@@ -1223,6 +1262,16 @@ class Stage13SpritePrepView(QWidget):
         dialog = Stage13ExportDialog(approved, self)
         dialog.export_completed.connect(lambda _: self.refresh_data())
         dialog.exec()
+
+    def _open_component_review_dialog(self):
+        all_comps = db.list_extracted_components()
+        dialog = Stage13ComponentReviewDialog(all_comps, self)
+        dialog.components_updated.connect(self._on_review_components_updated)
+        dialog.exec()
+
+    def _on_review_components_updated(self):
+        self._refresh_components_table()
+        self.refresh_data()
 
     def cleanup_workers(self):
         """Safely terminate and wait for any active background workers."""

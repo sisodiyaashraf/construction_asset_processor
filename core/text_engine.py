@@ -493,6 +493,23 @@ class TextDetectionEngine:
             "glyph_geometry_active": True,
         }
 
+    def get_engine_status(self) -> Dict[str, Any]:
+        """Compatibility alias for UI toolbars querying text engine backends."""
+        info = self.get_engine_info()
+        rapid_avail = info["rapidocr_available"]
+        easy_avail = info["easyocr_available"]
+        active_mode = (
+            "RapidOCR + CV Gate"
+            if rapid_avail
+            else ("EasyOCR (Neural)" if easy_avail else "OpenCV (Computer Vision)")
+        )
+        return {
+            **info,
+            "opencv_available": True,
+            "opencv_version": cv2.__version__,
+            "active_mode": active_mode,
+        }
+
     def detect_text(self, image_input: Any, asset_meta: Optional[Dict[str, Any]] = None, skip_secondary: bool = False) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]], str, str]:
         """
         Main interface to detect candidate text regions and structural suppressed candidates.
@@ -641,3 +658,28 @@ class TextDetectionEngine:
                 all_candidates.append(gc)
 
         return all_candidates, suppressed, active_model, active_version
+
+    def process_and_save_asset(
+        self, asset: Dict[str, Any], method: str = "auto"
+    ) -> Tuple[bool, int, List[Dict[str, Any]]]:
+        """Run text detection for UI workers/inspectors and persist results to SQLite."""
+        asset_id = asset["id"]
+        img_path = asset.get("current_path") or asset.get("original_path") or ""
+        try:
+            regions, _, model_name, model_ver = self.detect_text(img_path, asset_meta=asset)
+            db.save_text_detection_result(
+                asset_id=asset_id,
+                regions=regions,
+                model_name=model_name,
+                model_version=model_ver,
+                status="success",
+            )
+            return True, len(regions), regions
+        except Exception as e:
+            logger.error("Failed text detection processing for asset #%s: %s", asset_id, e)
+            return False, 0, []
+
+
+# Global singleton engine instance
+text_engine = TextDetectionEngine()
+

@@ -32,11 +32,18 @@ from PIL import Image
 
 from app.config import ROOT_DIR
 from core.database import db
+from core.excavator_component_extractor import (
+    CANONICAL_COMPONENT_FILENAMES,
+    EXCAVATOR_TARGET_COMPONENTS,
+    build_component_availability_table,
+)
 from core.excavator_prep_engine import compute_sha256
 
 logger = logging.getLogger("AssetProcessor.Stage13ExportEngine")
 
 DEFAULT_FLUTTER_ASSETS_DIR = Path(r"C:\Users\sk\Desktop\ashrafprojects\construction_simulator\assets\images")
+DEFAULT_FLUTTER_COMPONENTS_DIR = Path(r"C:\Users\sk\Desktop\ashrafprojects\construction_simulator\assets\images\excavator\components")
+DEFAULT_FLUTTER_METADATA_DIR = Path(r"C:\Users\sk\Desktop\ashrafprojects\construction_simulator\assets\metadata\excavator_components")
 
 # Subfolder category mapping
 COMPONENT_SUBFOLDER_MAP: Dict[str, str] = {
@@ -241,3 +248,214 @@ class Stage13ExportEngine:
         except Exception as e:
             logger.error("Stage 13 Export execution error: %s", e, exc_info=True)
             return False, {}, f"Export execution failed: {str(e)}"
+
+    def export_excavator_components(
+        self,
+        components: List[Dict[str, Any]],
+        images_dest: Optional[Path | str] = None,
+        metadata_dest: Optional[Path | str] = None,
+        allow_overwrite: bool = False,
+        manual_confirmation: bool = False,
+        metadata_by_type: Optional[Dict[str, Dict[str, Any]]] = None,
+    ) -> Tuple[bool, Dict[str, Any], str]:
+        """
+        Stage 13.3 Canonical Excavator Component Export:
+        - Requires explicit manual confirmation (`manual_confirmation=True`).
+        - Exports ONLY approved and available components (never exports Pending/Rejected/Unavailable).
+        - Uses canonical portable filenames (`excavator_undercarriage.png`, ..., `excavator_piston_rod.png`).
+        - Writes PNGs to `assets/images/excavator/components/` and individual JSONs +
+          `excavator_components_manifest.json` to `assets/metadata/excavator_components/`.
+        - Refuses to overwrite existing files unless `allow_overwrite=True`.
+        - Never touches Flutter Dart files or `pubspec.yaml`.
+        """
+        if not manual_confirmation:
+            return (
+                False,
+                {},
+                "Export blocked: explicit manual user confirmation is required before deploying to Flutter.",
+            )
+
+        img_dir = Path(images_dest) if images_dest else DEFAULT_FLUTTER_COMPONENTS_DIR
+        meta_dir = Path(metadata_dest) if metadata_dest else DEFAULT_FLUTTER_METADATA_DIR
+        meta_map = metadata_by_type or {}
+
+        valid_items = [
+            c for c in components
+            if c.get("approval_status") == "Approved" and not c.get("is_unavailable")
+        ]
+        rejected_or_unapproved = [
+            c.get("component_type", "unknown")
+            for c in components
+            if c.get("approval_status") != "Approved" or c.get("is_unavailable")
+        ]
+
+        if not valid_items:
+            return (
+                False,
+                {"skipped": rejected_or_unapproved},
+                "Export aborted: zero approved, available components selected.",
+            )
+
+        try:
+            img_dir.mkdir(parents=True, exist_ok=True)
+            meta_dir.mkdir(parents=True, exist_ok=True)
+
+            exported: List[Dict[str, Any]] = []
+            skipped: List[Dict[str, str]] = []
+            errors: List[str] = []
+
+            for ctype in rejected_or_unapproved:
+                skipped.append({"component_type": ctype, "reason": "Unapproved or Unavailable"})
+
+            for comp in valid_items:
+                ctype = comp.get("component_type", "other")
+                canonical_name = CANONICAL_COMPONENT_FILENAMES.get(
+                    ctype, comp.get("output_filename") or f"excavator_{ctype}.png"
+                )
+                src_str = comp.get("export_path") or comp.get("source_path")
+                if not src_str or not Path(src_str).is_file():
+                    errors.append(f"Source PNG missing for '{ctype}': {src_str}")
+                    continue
+
+                src_p = Path(src_str)
+                dest_img = img_dir / canonical_name
+                if dest_img.exists() and not allow_overwrite:
+                    skipped.append({
+                        "component_type": ctype,
+                        "reason": f"Destination already exists without overwrite confirmation: {dest_img.name}",
+                    })
+                    continue
+
+                # Copy PNG
+                if dest_img.resolve() != src_p.resolve():
+                    shutil.copy2(src_p, dest_img)
+
+                # Verify copied PNG integrity & RGBA alpha
+                try:
+                    with Image.open(dest_img) as pil_test:
+                        img_format = pil_test.format
+                        img_mode = pil_test.mode
+                        w, h = pil_test.size
+                        pil_test.verify()
+                    if img_format != "PNG" or img_mode not in ("RGBA", "LA"):
+                        errors.append(f"Exported file {dest_img.name} invalid PNG/alpha ({img_format}, {img_mode}).")
+                        continue
+                except Exception as exc:
+                    errors.append(f"Export validation failed for {dest_img.name}: {exc}")
+                    continue
+
+                # Build portable per-component metadata JSON
+                rich_meta = dict(meta_map.get(ctype, {}))
+                if not rich_meta:
+                    json_candidate = Path(str(src_p)).with_suffix(".json")
+                    if json_candidate.is_file():
+                        try:
+                            with open(json_candidate, "r", encoding="utf-8") as mf:
+                                rich_meta = json.load(mf)
+                        except Exception:
+                            rich_meta = {}
+
+                exported_hash = compute_sha256(dest_img)
+                src_orig_path = comp.get("source_path") or rich_meta.get("source_image_path", "")
+                comp_meta = {
+                    **rich_meta,
+                    "component_name": comp.get("component_name", rich_meta.get("component_name", ctype)),
+                    "component_type": ctype,
+                    "source_image_id": comp.get("asset_id", rich_meta.get("source_image_id")),
+                    "source_filename": Path(src_orig_path).name if src_orig_path else rich_meta.get("source_filename", ""),
+                    "output_filename": canonical_name,
+                    "flutter_asset_path": f"assets/images/excavator/components/{canonical_name}",
+                    "flame_load_path": f"excavator/components/{canonical_name}",
+                    "width": w,
+                    "height": h,
+                    "pivot_norm_x": round(float(comp.get("pivot_norm_x", rich_meta.get("pivot_norm_x", 0.5))), 4),
+                    "pivot_norm_y": round(float(comp.get("pivot_norm_y", rich_meta.get("pivot_norm_y", 0.5))), 4),
+                    "pivot_pixel_x": int(comp.get("pivot_pixel_x", rich_meta.get("pivot_pixel_x", round(w * 0.5)))),
+                    "pivot_pixel_y": int(comp.get("pivot_pixel_y", rich_meta.get("pivot_pixel_y", round(h * 0.5)))),
+                    "facing_direction": comp.get("facing_direction", rich_meta.get("facing_direction", "right")),
+                    "component_status": comp.get("component_status", rich_meta.get("component_status", "Available (Clean)")),
+                    "qa_status": comp.get("qa_status", rich_meta.get("qa_status", "Pass")),
+                    "approval_status": "Approved",
+                    "exported_sha256": exported_hash,
+                    "exported_at": datetime.now().isoformat(),
+                }
+
+                meta_file = meta_dir / f"{Path(canonical_name).stem}.json"
+                if meta_file.exists() and not allow_overwrite:
+                    skipped.append({
+                        "component_type": ctype,
+                        "reason": f"Metadata already exists without overwrite confirmation: {meta_file.name}",
+                    })
+                    continue
+
+                with open(meta_file, "w", encoding="utf-8") as mf:
+                    json.dump(comp_meta, mf, indent=2)
+
+                exported.append({
+                    "component_type": ctype,
+                    "output_filename": canonical_name,
+                    "metadata_filename": meta_file.name,
+                    "flutter_asset_path": f"assets/images/excavator/components/{canonical_name}",
+                    "dimensions": {"width": w, "height": h},
+                    "pivot_norm_x": comp_meta["pivot_norm_x"],
+                    "pivot_norm_y": comp_meta["pivot_norm_y"],
+                    "pivot_pixel_x": comp_meta["pivot_pixel_x"],
+                    "pivot_pixel_y": comp_meta["pivot_pixel_y"],
+                    "secondary_pivots": comp_meta.get("secondary_pivots", {}),
+                    "source_image_id": comp_meta["source_image_id"],
+                    "source_filename": comp_meta["source_filename"],
+                    "qa_status": comp_meta["qa_status"],
+                    "component_status": comp_meta["component_status"],
+                    "sha256": exported_hash,
+                })
+
+            availability = build_component_availability_table(components)
+            manifest = {
+                "manifest_version": "13.3.0",
+                "export_stage": "Stage 13.3 Excavator Component Extraction & Flutter Asset Preparation",
+                "export_timestamp": datetime.now().isoformat(),
+                "images_directory": str(img_dir),
+                "metadata_directory": str(meta_dir),
+                "reference_complete_excavator": "assets/images/excavator/excavator_custom_manual_name.png",
+                "target_component_order": EXCAVATOR_TARGET_COMPONENTS,
+                "exported_count": len(exported),
+                "components": exported,
+                "availability_table": availability,
+                "skipped": skipped,
+                "errors": errors,
+            }
+
+            manifest_path = meta_dir / "excavator_components_manifest.json"
+            with open(manifest_path, "w", encoding="utf-8") as mf:
+                json.dump(manifest, mf, indent=2)
+
+            job_id = db.record_stage13_export_job({
+                "destination_path": str(img_dir),
+                "components_count": len(exported),
+                "manifest_path": str(manifest_path),
+                "status": "completed" if not errors and exported else ("blocked" if not exported else "completed_with_warnings"),
+                "details_json": json.dumps({
+                    "exported_count": len(exported),
+                    "skipped_count": len(skipped),
+                    "errors": errors,
+                }),
+            })
+
+            summary = {
+                "job_id": job_id,
+                "exported_count": len(exported),
+                "exported": exported,
+                "skipped": skipped,
+                "errors": errors,
+                "images_directory": str(img_dir),
+                "metadata_directory": str(meta_dir),
+                "manifest_path": str(manifest_path),
+            }
+            if not exported and errors:
+                return False, summary, f"Export failed: {'; '.join(errors)}"
+            msg = f"Stage 13.3 Export: {len(exported)} approved component(s) exported, {len(skipped)} skipped."
+            return True, summary, msg
+
+        except Exception as exc:
+            logger.error("Stage 13.3 Component Export error: %s", exc, exc_info=True)
+            return False, {}, f"Export execution failed: {exc}"

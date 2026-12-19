@@ -112,8 +112,8 @@ class ToolsView(QWidget):
         super().__init__(parent)
         self.selected_asset: Optional[Dict[str, Any]] = None
         self.last_result_path: Optional[str] = None
+        self.all_assets: List[Dict[str, Any]] = []
         self._build_ui()
-        self.refresh_assets()
 
     def _build_ui(self):
         c = THEME_COLORS

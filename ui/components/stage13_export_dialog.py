@@ -16,7 +16,7 @@ from typing import Any, Dict, List
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
-    QDialog, QFileDialog, QFrame, QHBoxLayout,
+    QCheckBox, QDialog, QFileDialog, QFrame, QHBoxLayout,
     QHeaderView, QLabel, QLineEdit, QMessageBox,
     QPushButton, QTableWidget, QTableWidgetItem,
     QVBoxLayout, QWidget
@@ -25,6 +25,7 @@ from PySide6.QtWidgets import (
 from app.config import THEME_COLORS
 from core.stage13_export_engine import (
     COMPONENT_SUBFOLDER_MAP, DEFAULT_FLUTTER_ASSETS_DIR,
+    DEFAULT_FLUTTER_COMPONENTS_DIR, DEFAULT_FLUTTER_METADATA_DIR,
     Stage13ExportEngine
 )
 
@@ -131,6 +132,12 @@ class Stage13ExportDialog(QDialog):
 
         layout.addWidget(notice_card)
 
+        self.chk_canonical = QCheckBox(
+            "Use Stage 13.3 canonical component folders (assets/images/excavator/components/ & metadata/excavator_components/)"
+        )
+        self.chk_canonical.setChecked(True)
+        layout.addWidget(self.chk_canonical)
+
         # Bottom Actions
         btn_layout = QHBoxLayout()
         btn_layout.addStretch()
@@ -168,11 +175,35 @@ class Stage13ExportDialog(QDialog):
             self.table.setItem(row, 4, QTableWidgetItem(pivot))
 
     def _execute_deploy(self):
-        target_dir = Path(self.path_input.text().strip())
-        success, summary, msg = self.export_engine.execute_export(
-            self.approved_components,
-            destination_override=target_dir
-        )
+        if self.chk_canonical.isChecked():
+            existing = [
+                c for c in self.approved_components
+                if (DEFAULT_FLUTTER_COMPONENTS_DIR / (c.get("output_filename") or f"excavator_{c.get('component_type')}.png")).exists()
+            ]
+            allow_overwrite = False
+            if existing:
+                reply = QMessageBox.question(
+                    self,
+                    "Confirm Overwrite",
+                    f"{len(existing)} target component file(s) already exist in Flutter assets.\nOverwrite existing files?",
+                    QMessageBox.Yes | QMessageBox.No,
+                    QMessageBox.No,
+                )
+                allow_overwrite = reply == QMessageBox.Yes
+
+            success, summary, msg = self.export_engine.export_excavator_components(
+                self.approved_components,
+                images_dest=DEFAULT_FLUTTER_COMPONENTS_DIR,
+                metadata_dest=DEFAULT_FLUTTER_METADATA_DIR,
+                allow_overwrite=allow_overwrite,
+                manual_confirmation=True,
+            )
+        else:
+            target_dir = Path(self.path_input.text().strip())
+            success, summary, msg = self.export_engine.execute_export(
+                self.approved_components,
+                destination_override=target_dir
+            )
         if success:
             QMessageBox.information(self, "Export Successful", msg)
             self.export_completed.emit(summary)
