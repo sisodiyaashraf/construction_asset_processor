@@ -108,16 +108,21 @@ class MainWindow(QMainWindow):
         self.export_view = ExportView(self)
         self.workspace_stack.addWidget(self.export_view)
 
-        # --- Optional Advanced Tools (Indices 5, 6, 7) ---
-        # Advanced Tool 1: Sprite Sheet Editor
+        # --- Optional Advanced Tools (Indices 5, 6, 7, 8) ---
+        # Advanced Tool 1: Dump Truck Studio (Phase 1-6)
+        from ui.views.dump_truck_organizer_view import DumpTruckOrganizerView
+        self.dump_truck_organizer_view = DumpTruckOrganizerView(self)
+        self.workspace_stack.addWidget(self.dump_truck_organizer_view)
+
+        # Advanced Tool 2: Sprite Sheet Editor
         self.sprite_sheet_editor_view = SpriteSheetEditorView(self)
         self.workspace_stack.addWidget(self.sprite_sheet_editor_view)
 
-        # Advanced Tool 2: Excavator Studio (Stage 13)
+        # Advanced Tool 3: Excavator Studio (Stage 13)
         self.stage13_sprite_prep_view = Stage13SpritePrepView(self)
         self.workspace_stack.addWidget(self.stage13_sprite_prep_view)
 
-        # Advanced Tool 3: Image Optimization
+        # Advanced Tool 4: Image Optimization
         self.asset_optimization_view = AssetOptimizationView(self)
         self.workspace_stack.addWidget(self.asset_optimization_view)
 

@@ -238,6 +238,23 @@ def process_single_vehicle(cfg: Dict[str, Any], wm_engine: WatermarkDetectionEng
         orig_b = sf.stat().st_size
         res["original_bytes"] += orig_b
 
+        master_path = masters_dir / f"{clean_stem}_master.png"
+        existing_cutouts = list(cutouts_dir.glob(f"{clean_stem}_cutout_*.png"))
+        if master_path.exists() and master_path.stat().st_size > 0 and len(existing_cutouts) > 0:
+            logger.info("   -> Skipping already processed asset [%d/%d]: %s (%d cutouts)", idx, len(source_files), filename, len(existing_cutouts))
+            m_bytes = master_path.stat().st_size
+            res["processed_bytes"] += m_bytes
+            res["processed_masters"] += 1
+            res["total_cutouts"] += len(existing_cutouts)
+            res["masters"].append({
+                "filename": filename,
+                "master_filename": master_path.name,
+                "composition_type": "Collection",
+                "wm_removed": 0,
+                "cutouts_count": len(existing_cutouts),
+            })
+            continue
+
         img_bgr = load_image_unicode(sf)
         if img_bgr is None:
             continue

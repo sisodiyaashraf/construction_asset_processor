@@ -305,7 +305,7 @@ def run_reconstruction():
     Image.fromarray(sheet6, mode="RGB").save(str(p6_path))
 
     # 3. v4_07_reference_vs_assembled_comparison.png
-    ref_user_img = load_rgba(SRC_REF_DIR / "06. full Mobile Crane for refernce.png")
+    ref_user_img = load_rgba(V4_DIR / "source_images" / "full Mobile Crane for refernce.png")
     sheet7 = np.full((780, 1320, 3), (22, 24, 30), dtype=np.uint8)
     cv2.putText(sheet7, "v4_07: User Reference '06. full Mobile Crane for refernce.png' vs Reconstructed V4 Vehicle", (18, 34), cv2.FONT_HERSHEY_SIMPLEX, 0.72, (240, 244, 250), 2, cv2.LINE_AA)
 

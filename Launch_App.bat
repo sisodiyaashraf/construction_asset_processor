@@ -13,7 +13,9 @@ echo.
 
 :: Detect Python executable
 set "PYTHON_EXE="
-if exist ".venv\Scripts\python.exe" (
+if exist ".venv312\Scripts\python.exe" (
+    set "PYTHON_EXE=.venv312\Scripts\python.exe"
+) else if exist ".venv\Scripts\python.exe" (
     set "PYTHON_EXE=.venv\Scripts\python.exe"
 ) else if exist "venv\Scripts\python.exe" (
     set "PYTHON_EXE=venv\Scripts\python.exe"

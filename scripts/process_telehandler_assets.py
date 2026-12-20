@@ -290,7 +290,11 @@ def process_telehandler_batch() -> Dict[str, Any]:
             bw_w, bh_h = int(gw["width"]), int(gw["height"])
             if bw_w <= int(w * 0.08) and bh_h <= int(h * 0.08):
                 cand_m = wm_engine.get_sparkle_inpaint_mask((h, w), bx, by, bw_w, bh_h, dilate_px=3)
-                cleaned_img = cv2.inpaint(cleaned_img, cand_m, 3, cv2.INPAINT_TELEA)
+                if len(cleaned_img.shape) == 3 and cleaned_img.shape[2] == 4:
+                    bgr_inp = cv2.inpaint(cleaned_img[:, :, :3], cand_m, 3, cv2.INPAINT_TELEA)
+                    cleaned_img = np.dstack([bgr_inp, cleaned_img[:, :, 3]])
+                else:
+                    cleaned_img = cv2.inpaint(cleaned_img, cand_m, 3, cv2.INPAINT_TELEA)
                 wm_removed_count += 1
                 logger.info("   -> Inpainted generic watermark mark at (%d, %d)", bx, by)
 

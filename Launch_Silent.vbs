@@ -1,4 +1,7 @@
+Set fso = CreateObject("Scripting.FileSystemObject")
 Set WshShell = CreateObject("WScript.Shell")
-strPath = CreateObject("Scripting.FileSystemObject").GetParentFolderName(WScript.ScriptFullName)
+strPath = fso.GetParentFolderName(WScript.ScriptFullName)
 WshShell.CurrentDirectory = strPath
-WshShell.Run """" & strPath & "\.venv\Scripts\pythonw.exe"" """ & strPath & "\main.py""", 0, False
+pyExe = strPath & "\.venv312\Scripts\pythonw.exe"
+If Not fso.FileExists(pyExe) Then pyExe = strPath & "\.venv\Scripts\pythonw.exe"
+WshShell.Run """" & pyExe & """ """ & strPath & "\main.py""", 1, False

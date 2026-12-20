@@ -1,6 +1,6 @@
 """
 Single-source-of-truth orthographic 2D side-elevation Heavy Haul Tractor + Lowboy Trailer
-SVG illustration & kinematic geometry definitions (Phase 15.1).
+SVG illustration & kinematic geometry definitions (Phase 15.1.1 Correction).
 
 Coordinate System:
   Master Canvas: 2800 x 1250 px (landscape, ground line at Y = 1090 px).
@@ -136,16 +136,16 @@ def svg_pin(cx: float, cy: float, r_outer: float = 11.0, r_inner: float = 5.5) -
     )
 
 
+# -----------------------------------------------------------------------------
+# INDIVIDUAL TRACTOR COMPONENT SVG FUNCTIONS
+# -----------------------------------------------------------------------------
+
 def svg_heavy_haul_chassis() -> str:
-    # Heavy-haul tractor truck chassis frame rails + steps + front bumper + hood cowling
     return """
     <g id="heavy_haul_tractor_chassis">
-      <!-- Main Longitudinal Steel Frame Rails -->
       <path d="M 1250,840 L 2360,840 L 2410,870 L 2410,940 L 1250,940 Z"
             fill="url(#darkSteel)" stroke="#181C22" stroke-width="3.8" stroke-linejoin="round"/>
       <rect x="1270" y="852" width="1080" height="34" rx="5" fill="#2A3038" stroke="#181C22" stroke-width="2.6"/>
-
-      <!-- Front Yellow Engine Hood Cowling -->
       <path d="M 1980,640 L 2080,640 L 2370,690 L 2410,730 L 2410,836 L 1980,836 Z"
             fill="url(#yel)" stroke="#181C22" stroke-width="3.8" stroke-linejoin="round"/>
       <path d="M 2060,670 L 2340,705 L 2350,780 L 2060,780 Z"
@@ -153,12 +153,6 @@ def svg_heavy_haul_chassis() -> str:
       <line x1="2080" y1="690" x2="2330" y2="720" stroke="#5E6774" stroke-width="4" stroke-linecap="round"/>
       <line x1="2080" y1="710" x2="2330" y2="740" stroke="#5E6774" stroke-width="4" stroke-linecap="round"/>
       <line x1="2080" y1="730" x2="2330" y2="760" stroke="#5E6774" stroke-width="4" stroke-linecap="round"/>
-
-      <!-- Heavy Front Bumper & Nose Grille Cap -->
-      <path d="M 2390,720 L 2435,745 L 2440,860 L 2380,860 Z" fill="#262B33" stroke="#181C22" stroke-width="3.2"/>
-      <rect x="2380" y="860" width="70" height="74" rx="6" fill="url(#darkSteel)" stroke="#181C22" stroke-width="3.4"/>
-
-      <!-- Axle Hub Backing Plates -->
       <circle cx="2220" cy="955.5" r="34" fill="#232830" stroke="#181C22" stroke-width="3"/>
       <circle cx="1560" cy="909.5" r="42" fill="#232830" stroke="#181C22" stroke-width="3"/>
       <circle cx="1380" cy="909.5" r="42" fill="#232830" stroke="#181C22" stroke-width="3"/>
@@ -167,35 +161,94 @@ def svg_heavy_haul_chassis() -> str:
 
 
 def svg_heavy_haul_cabin() -> str:
-    # Modern heavy-haul operator cabin with rounded canopy, pale-blue tinted glazing, A/B/C pillars, side mirror
     return """
     <g id="heavy_haul_driver_cabin">
-      <!-- Seat & Steering Console Silhouette -->
       <rect x="1780" y="520" width="40" height="160" rx="6" fill="#2F3640" stroke="#181C22" stroke-width="2"/>
       <line x1="1980" y1="680" x2="1940" y2="560" stroke="#252A32" stroke-width="9" stroke-linecap="round"/>
       <circle cx="1930" cy="560" r="14" fill="#1C2026"/>
-
-      <!-- Pale-Blue Tinted Glazing -->
       <path d="M 1660,410 L 1820,410 L 1815,670 L 1660,670 Z" fill="url(#glassBlue)"/>
       <path d="M 1840,410 L 1970,410 L 2020,630 L 2010,670 L 1840,670 Z" fill="url(#glassBlue)"/>
       <polygon points="1685,416 1735,416 1680,660 1665,660" fill="#FFFFFF" fill-opacity="0.28"/>
       <polygon points="1860,416 1915,416 1865,665 1848,665" fill="#FFFFFF" fill-opacity="0.28"/>
-
-      <!-- Aerodynamic Yellow-Orange Canopy Roof -->
       <path d="M 1600,380 L 2000,380 C 2015,380 2025,390 2020,406 L 2000,414 L 1610,414 C 1598,414 1590,396 1600,380 Z"
             fill="url(#yel)" stroke="#181C22" stroke-width="3.8" stroke-linejoin="round"/>
-
-      <!-- Lower Yellow Cab Body Skirt -->
       <path d="M 1610,675 L 2025,675 L 2035,745 L 1610,745 Z"
             fill="url(#yelWarm)" stroke="#181C22" stroke-width="3.6" stroke-linejoin="round"/>
-
-      <!-- Structural Pillars -->
       <path d="M 1630,410 L 1660,410 L 1655,675 L 1620,675 Z" fill="url(#darkSteel)" stroke="#181C22" stroke-width="3"/>
       <rect x="1820" y="410" width="24" height="265" fill="url(#darkSteel)" stroke="#181C22" stroke-width="3"/>
       <path d="M 1970,410 L 1995,410 L 2030,675 L 2000,675 Z" fill="url(#darkSteel)" stroke="#181C22" stroke-width="3"/>
-
-      <!-- Door Handle & Side Mirror -->
       <rect x="1850" y="635" width="36" height="15" rx="4" fill="#232830" stroke="#181C22" stroke-width="2.2"/>
+    </g>
+    """
+
+
+def svg_heavy_haul_counterweight() -> str:
+    return """
+    <g id="heavy_haul_counterweight">
+      <rect x="1255" y="820" width="60" height="50" rx="6" fill="url(#darkSteel)" stroke="#181C22" stroke-width="3"/>
+      <rect x="1265" y="830" width="40" height="30" rx="4" fill="#E5A93C" stroke="#181C22" stroke-width="2"/>
+    </g>
+    """
+
+
+def svg_heavy_haul_front_mudguard() -> str:
+    return """
+    <g id="heavy_haul_front_mudguard">
+      <path d="M 2060,920 A 160,160 0 0 1 2380,900 L 2350,902 A 140,140 0 0 0 2085,920 Z"
+            fill="url(#yel)" stroke="#181C22" stroke-width="3"/>
+    </g>
+    """
+
+
+def svg_heavy_haul_rear_mudguard() -> str:
+    return """
+    <g id="heavy_haul_rear_mudguard">
+      <path d="M 1240,880 A 240,240 0 0 1 1700,870 L 1670,870 A 210,210 0 0 0 1265,880 Z"
+            fill="url(#darkSteel)" stroke="#181C22" stroke-width="3.2"/>
+    </g>
+    """
+
+
+def svg_heavy_haul_fuel_tank() -> str:
+    return """
+    <g id="heavy_haul_fuel_tank">
+      <rect x="1680" y="855" width="180" height="60" rx="10" fill="#353C46" stroke="#181C22" stroke-width="3"/>
+      <rect x="1700" y="865" width="140" height="40" rx="6" fill="#4B5360" stroke="#181C22" stroke-width="2"/>
+    </g>
+    """
+
+
+def svg_heavy_haul_exhaust_stack() -> str:
+    return """
+    <g id="heavy_haul_exhaust_stack">
+      <rect x="2050" y="440" width="18" height="240" rx="4" fill="url(#chromeRod)" stroke="#181C22" stroke-width="2.8"/>
+      <path d="M 2050,440 L 2075,410 L 2085,415 L 2068,440 Z" fill="url(#chromeRod)" stroke="#181C22" stroke-width="2"/>
+    </g>
+    """
+
+
+def svg_heavy_haul_headlights() -> str:
+    return """
+    <g id="heavy_haul_headlights">
+      <rect x="2380" y="750" width="40" height="30" rx="4" fill="url(#darkSteel)" stroke="#181C22" stroke-width="2.6"/>
+      <rect x="2395" y="755" width="20" height="20" rx="3" fill="#F2F6FC" stroke="#181C22" stroke-width="2"/>
+    </g>
+    """
+
+
+def svg_heavy_haul_rear_lights() -> str:
+    return """
+    <g id="heavy_haul_rear_lights">
+      <rect x="1275" y="810" width="15" height="45" rx="3" fill="#232830" stroke="#181C22" stroke-width="2"/>
+      <rect x="1278" y="814" width="9" height="16" rx="2" fill="#EF4444" stroke="#181C22" stroke-width="1.4"/>
+      <rect x="1278" y="834" width="9" height="16" rx="2" fill="#F59E0B" stroke="#181C22" stroke-width="1.4"/>
+    </g>
+    """
+
+
+def svg_heavy_haul_side_mirror() -> str:
+    return """
+    <g id="heavy_haul_side_mirror">
       <path d="M 2010,450 L 2030,450 L 2045,560 L 2025,560" fill="none" stroke="#181C22" stroke-width="6" stroke-linecap="round"/>
       <rect x="2010" y="435" width="32" height="54" rx="6" fill="#2B313A" stroke="#181C22" stroke-width="2.6"/>
       <rect x="2014" y="440" width="8" height="44" rx="3" fill="#DDE4EE"/>
@@ -204,7 +257,6 @@ def svg_heavy_haul_cabin() -> str:
 
 
 def svg_fifth_wheel() -> str:
-    # Heavy fifth-wheel hitch plate mounted on rear tractor deck
     return """
     <g id="heavy_haul_fifth_wheel">
       <path d="M 1410,830 L 1530,830 L 1545,850 L 1395,850 Z"
@@ -215,8 +267,28 @@ def svg_fifth_wheel() -> str:
     """
 
 
+def svg_heavy_haul_air_tanks() -> str:
+    return """
+    <g id="heavy_haul_air_tanks">
+      <rect x="1540" y="855" width="110" height="34" rx="10" fill="url(#midSteel)" stroke="#181C22" stroke-width="2.6"/>
+    </g>
+    """
+
+
+# -----------------------------------------------------------------------------
+# INDIVIDUAL LOWBOY TRAILER COMPONENT SVG FUNCTIONS
+# -----------------------------------------------------------------------------
+
+def svg_lowboy_main_frame() -> str:
+    return """
+    <g id="lowboy_trailer_main_frame">
+      <path d="M 260,930 L 1220,930 L 1220,990 L 260,990 Z"
+            fill="url(#deckMetal)" stroke="#181C22" stroke-width="3.8" stroke-linejoin="round"/>
+    </g>
+    """
+
+
 def svg_lowboy_gooseneck() -> str:
-    # High-arched heavy-duty gooseneck hitch connecting fifth wheel to lowboy deck
     return """
     <g id="lowboy_trailer_gooseneck">
       <path d="M 1470,840 C 1470,780 1380,750 1300,810 L 1220,960 L 1260,960 L 1330,830 C 1390,785 1450,810 1470,840 Z"
@@ -228,16 +300,12 @@ def svg_lowboy_gooseneck() -> str:
 
 
 def svg_lowboy_deck() -> str:
-    # Low loading platform deck & main structural trailer frame
     return """
     <g id="lowboy_trailer_deck">
-      <!-- Main Low Platform Deck (y=960..990) -->
       <path d="M 780,960 L 1220,960 L 1220,990 L 780,990 Z"
             fill="url(#deckMetal)" stroke="#181C22" stroke-width="3.8" stroke-linejoin="round"/>
-      <!-- Non-Slip Diamond Tread Pattern Lines -->
       <line x1="800" y1="965" x2="1200" y2="965" stroke="#687280" stroke-width="2.2" stroke-dasharray="8,6"/>
       <line x1="800" y1="975" x2="1200" y2="975" stroke="#687280" stroke-width="2.2" stroke-dasharray="8,6"/>
-      <!-- Side Stake Pockets & Tie-Down Anchor D-Rings -->
       <rect x="830" y="964" width="16" height="22" rx="3" fill="url(#darkSteel)" stroke="#181C22" stroke-width="1.8"/>
       <rect x="930" y="964" width="16" height="22" rx="3" fill="url(#darkSteel)" stroke="#181C22" stroke-width="1.8"/>
       <rect x="1030" y="964" width="16" height="22" rx="3" fill="url(#darkSteel)" stroke="#181C22" stroke-width="1.8"/>
@@ -246,8 +314,16 @@ def svg_lowboy_deck() -> str:
     """
 
 
+def svg_lowboy_landing_leg() -> str:
+    return """
+    <g id="lowboy_trailer_landing_leg">
+      <rect x="1195" y="960" width="30" height="110" rx="4" fill="url(#darkSteel)" stroke="#181C22" stroke-width="3"/>
+      <rect x="1185" y="1060" width="50" height="16" rx="3" fill="url(#midSteel)" stroke="#181C22" stroke-width="2.6"/>
+    </g>
+    """
+
+
 def svg_lowboy_axle_bogie() -> str:
-    # Rear Tri-Axle Bogie Frame over trailer wheels
     return """
     <g id="lowboy_trailer_axle_bogie">
       <path d="M 260,930 L 780,930 L 780,970 L 260,970 Z"
@@ -259,23 +335,77 @@ def svg_lowboy_axle_bogie() -> str:
     """
 
 
-def svg_lowboy_ramps() -> str:
-    # Substantial Rear Loading Ramps (Stowed vertical by default in master)
+def svg_lowboy_mudguard() -> str:
     return """
-    <g id="lowboy_trailer_ramps">
-      <!-- Left Ramp (Stowed Upright 90 deg) -->
-      <path d="M 250,760 L 270,760 L 270,980 L 250,980 Z"
+    <g id="lowboy_trailer_mudguard">
+      <path d="M 240,920 A 280,280 0 0 1 800,920 L 770,920 A 250,250 0 0 0 270,920 Z"
+            fill="url(#darkSteel)" stroke="#181C22" stroke-width="3.2"/>
+    </g>
+    """
+
+
+# INDEPENDENT SEPARATED RAMPS & HYDRAULICS
+def svg_lowboy_ramp_left() -> str:
+    # Outer Left Rear Ramp (Stowed Upright 90 deg)
+    return """
+    <g id="lowboy_trailer_ramp_left">
+      <path d="M 245,760 L 265,760 L 265,980 L 245,980 Z"
             fill="url(#deckMetal)" stroke="#181C22" stroke-width="3.4" stroke-linejoin="round"/>
-      <line x1="260" y1="780" x2="260" y2="960" stroke="#FFBC38" stroke-width="3" stroke-dasharray="10,8"/>
-      <!-- Ramp Feet & Hinge Pivot -->
-      <rect x="240" y="750" width="40" height="14" rx="3" fill="url(#darkSteel)" stroke="#181C22" stroke-width="2"/>
+      <line x1="255" y1="780" x2="255" y2="960" stroke="#FFBC38" stroke-width="3" stroke-dasharray="10,8"/>
+      <rect x="235" y="750" width="40" height="14" rx="3" fill="url(#darkSteel)" stroke="#181C22" stroke-width="2"/>
       """ + svg_pin(260, 980, 11, 5.5) + """
     </g>
     """
 
 
+def svg_lowboy_ramp_right() -> str:
+    # Inner Right Rear Ramp (Stowed Upright 90 deg)
+    return """
+    <g id="lowboy_trailer_ramp_right">
+      <path d="M 255,760 L 275,760 L 275,980 L 255,980 Z"
+            fill="url(#deckMetal)" stroke="#181C22" stroke-width="3.4" stroke-linejoin="round"/>
+      <line x1="265" y1="780" x2="265" y2="960" stroke="#FFBC38" stroke-width="3" stroke-dasharray="10,8"/>
+      <rect x="245" y="750" width="40" height="14" rx="3" fill="url(#darkSteel)" stroke="#181C22" stroke-width="2"/>
+      """ + svg_pin(260, 980, 11, 5.5) + """
+    </g>
+    """
+
+
+def svg_lowboy_ramp_cylinder() -> str:
+    # Ramp Hydraulic Actuator Cylinder Barrel
+    return """
+    <g id="lowboy_trailer_ramp_cylinder">
+      <rect x="270" y="915" width="70" height="24" rx="6" fill="url(#darkSteel)" stroke="#181C22" stroke-width="2.6"/>
+      """ + svg_pin(310, 930, 9, 4.5) + """
+    </g>
+    """
+
+
+def svg_lowboy_ramp_piston() -> str:
+    # Ramp Hydraulic Piston Rod
+    return """
+    <g id="lowboy_trailer_ramp_piston">
+      <rect x="200" y="1010" width="60" height="14" rx="4" fill="url(#chromeRod)" stroke="#181C22" stroke-width="2.2"/>
+      """ + svg_pin(210, 1020, 8, 4) + """
+    </g>
+    """
+
+
+def svg_lowboy_tail_lights() -> str:
+    return """
+    <g id="lowboy_trailer_tail_lights">
+      <rect x="245" y="940" width="16" height="38" rx="4" fill="#232830" stroke="#181C22" stroke-width="2"/>
+      <rect x="248" y="944" width="10" height="14" rx="2" fill="#EF4444" stroke="#181C22" stroke-width="1.4"/>
+      <rect x="248" y="960" width="10" height="14" rx="2" fill="#F59E0B" stroke="#181C22" stroke-width="1.4"/>
+    </g>
+    """
+
+
+# -----------------------------------------------------------------------------
+# CARGO SVG FUNCTIONS
+# -----------------------------------------------------------------------------
+
 def svg_cargo_steel_beams() -> str:
-    # Heavy Structural Steel Beams Bundle Cargo
     return """
     <g id="cargo_steel_beams">
       <rect x="820" y="850" width="360" height="34" rx="4" fill="#3B424C" stroke="#181C22" stroke-width="3"/>
@@ -288,7 +418,6 @@ def svg_cargo_steel_beams() -> str:
 
 
 def svg_cargo_concrete_pipe() -> str:
-    # Large Infrastructure Concrete Pipe Cargo
     return """
     <g id="cargo_concrete_pipe">
       <ellipse cx="1000" cy="870" rx="140" ry="85" fill="#8892A0" stroke="#181C22" stroke-width="4"/>
@@ -323,13 +452,12 @@ def render_svg_to_rgba(svg_text: str, width: int, height: int) -> np.ndarray:
     if hasattr(ptr, "setsize"):
         ptr.setsize(img.sizeInBytes())
     arr = np.frombuffer(ptr, dtype=np.uint8).reshape((height, width, 4)).copy()
-    # Unpremultiply ARGB32 -> BGRA
+
     b, g, r, a = arr[:, :, 0], arr[:, :, 1], arr[:, :, 2], arr[:, :, 3]
     mask = a > 0
     b[mask] = np.clip((b[mask].astype(np.uint16) * 255) // a[mask], 0, 255).astype(np.uint8)
     g[mask] = np.clip((g[mask].astype(np.uint16) * 255) // a[mask], 0, 255).astype(np.uint8)
     r[mask] = np.clip((r[mask].astype(np.uint16) * 255) // a[mask], 0, 255).astype(np.uint8)
-    # Reorder to RGBA
     rgba = np.dstack([r, g, b, a])
     return rgba
 

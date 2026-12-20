@@ -90,6 +90,7 @@ NAVIGATION_ITEMS = [
 
 # Advanced Optional Tools (Hidden by default under collapsible menu)
 ADVANCED_ITEMS = [
+    {"id": "dump_truck_organizer", "title": "Dump Truck Studio", "icon": "🚚", "badge": "Phase 1-6"},
     {"id": "spritesheet", "title": "Sprite Sheet Editor", "icon": "🎞️", "badge": "Tool"},
     {"id": "sprite_prep", "title": "Excavator Studio", "icon": "🚜", "badge": "Tool"},
     {"id": "optimization", "title": "Image Optimization", "icon": "⚡", "badge": "Tool"},
