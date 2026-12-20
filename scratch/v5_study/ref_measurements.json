@@ -1,0 +1,129 @@
+{
+  "ref_size": [
+    2688,
+    1512
+  ],
+  "overall_bbox": [
+    160,
+    80,
+    2546,
+    1436
+  ],
+  "connected_components_count": 2,
+  "stray_components": [
+    {
+      "label": 2,
+      "bbox": [
+        2528,
+        1352,
+        2624,
+        1448
+      ],
+      "w": 96,
+      "h": 96,
+      "area": 3384
+    }
+  ],
+  "white_edge_halo_pct": 1.373,
+  "br_corner_max_alpha": 128,
+  "ground_y": 1435,
+  "bottom_blobs": [
+    {
+      "x0": 540,
+      "x1": 675,
+      "w": 135,
+      "y_max_rel": 20,
+      "area": 1869
+    },
+    {
+      "x0": 808,
+      "x1": 942,
+      "w": 134,
+      "y_max_rel": 20,
+      "area": 1858
+    },
+    {
+      "x0": 1282,
+      "x1": 1415,
+      "w": 133,
+      "y_max_rel": 20,
+      "area": 1851
+    },
+    {
+      "x0": 1550,
+      "x1": 1683,
+      "w": 133,
+      "y_max_rel": 20,
+      "area": 1848
+    },
+    {
+      "x0": 1979,
+      "x1": 2113,
+      "w": 134,
+      "y_max_rel": 20,
+      "area": 1860
+    }
+  ],
+  "wheels_measured": [
+    {
+      "blob_x": [
+        540,
+        675
+      ],
+      "hough_cx_cy_r": [
+        609.4,
+        1309.0,
+        122.72
+      ],
+      "tyre_bottom_y": 1435
+    },
+    {
+      "blob_x": [
+        808,
+        942
+      ],
+      "hough_cx_cy_r": [
+        873.8,
+        1310.2,
+        104.96
+      ],
+      "tyre_bottom_y": 1435
+    },
+    {
+      "blob_x": [
+        1282,
+        1415
+      ],
+      "hough_cx_cy_r": [
+        1348.0,
+        1313.8,
+        121.4
+      ],
+      "tyre_bottom_y": 1435
+    },
+    {
+      "blob_x": [
+        1550,
+        1683
+      ],
+      "hough_cx_cy_r": [
+        1614.8,
+        1310.2,
+        104.6
+      ],
+      "tyre_bottom_y": 1435
+    },
+    {
+      "blob_x": [
+        1979,
+        2113
+      ],
+      "hough_cx_cy_r": [
+        2046.0,
+        1310.2,
+        104.24
+      ],
+      "tyre_bottom_y": 1435
+    }
+  ]
+}
