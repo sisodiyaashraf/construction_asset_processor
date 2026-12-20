@@ -1,0 +1,657 @@
+{
+  "component_count": 38,
+  "duplicate_sha256_groups": {},
+  "records": [
+    {
+      "filename": "v5_boom_base.png",
+      "exists": true,
+      "mode": "RGBA",
+      "width": 1582,
+      "height": 277,
+      "bytes": 428328,
+      "sha256": "c66be53dd72d1c7cbd97d51b5fd86d456e1ae52809f9800afa19356c9b143a71",
+      "alpha_0_pct": 40.46,
+      "alpha_255_pct": 58.16,
+      "border_clipped": false,
+      "white_halo_pct": 0.0,
+      "cc_count": 1,
+      "cc_top5_areas": [
+        260514
+      ]
+    },
+    {
+      "filename": "v5_boom_bottom_pulley.png",
+      "exists": true,
+      "mode": "RGBA",
+      "width": 74,
+      "height": 74,
+      "bytes": 2075,
+      "sha256": "3b123a274c5a4f20cdfe22ad9e904b0bec0f9ae373593b56aa5eaa5caf40daa7",
+      "alpha_0_pct": 35.26,
+      "alpha_255_pct": 59.33,
+      "border_clipped": false,
+      "white_halo_pct": 0.0,
+      "cc_count": 1,
+      "cc_top5_areas": [
+        3521
+      ]
+    },
+    {
+      "filename": "v5_boom_head.png",
+      "exists": true,
+      "mode": "RGBA",
+      "width": 115,
+      "height": 293,
+      "bytes": 50491,
+      "sha256": "2f75b9b48608ed7ad49902704dda7651213cf84f055a54fb5f7380ed452ca8fc",
+      "alpha_0_pct": 33.0,
+      "alpha_255_pct": 63.04,
+      "border_clipped": false,
+      "white_halo_pct": 0.0,
+      "cc_count": 1,
+      "cc_top5_areas": [
+        22574
+      ]
+    },
+    {
+      "filename": "v5_boom_section_1.png",
+      "exists": true,
+      "mode": "RGBA",
+      "width": 316,
+      "height": 246,
+      "bytes": 70819,
+      "sha256": "7f6f37b2e0bf1a8e4d7eb0d79548628215809141642c0b4303892bd05f7d85f4",
+      "alpha_0_pct": 26.88,
+      "alpha_255_pct": 70.31,
+      "border_clipped": false,
+      "white_halo_pct": 0.0,
+      "cc_count": 1,
+      "cc_top5_areas": [
+        56706
+      ]
+    },
+    {
+      "filename": "v5_boom_section_2.png",
+      "exists": true,
+      "mode": "RGBA",
+      "width": 256,
+      "height": 233,
+      "bytes": 47968,
+      "sha256": "415720c957851d7e330cab621ace8341dfcf7285cf206de9e418259f4d6d2faf",
+      "alpha_0_pct": 32.27,
+      "alpha_255_pct": 63.98,
+      "border_clipped": false,
+      "white_halo_pct": 0.0,
+      "cc_count": 1,
+      "cc_top5_areas": [
+        40345
+      ]
+    },
+    {
+      "filename": "v5_boom_section_3.png",
+      "exists": true,
+      "mode": "RGBA",
+      "width": 214,
+      "height": 222,
+      "bytes": 45474,
+      "sha256": "7aba1746f4da6a6183e013b9921801b5b2ca99de3efdbbd530cc3219ae8655a6",
+      "alpha_0_pct": 33.62,
+      "alpha_255_pct": 59.7,
+      "border_clipped": false,
+      "white_halo_pct": 0.0,
+      "cc_count": 1,
+      "cc_top5_areas": [
+        31461
+      ]
+    },
+    {
+      "filename": "v5_boom_top_pulley.png",
+      "exists": true,
+      "mode": "RGBA",
+      "width": 66,
+      "height": 66,
+      "bytes": 1846,
+      "sha256": "695004a065c47e2eb09f9f998437a6d5dea90689a8e950b1221ed7bf11949f26",
+      "alpha_0_pct": 36.89,
+      "alpha_255_pct": 57.42,
+      "border_clipped": false,
+      "white_halo_pct": 0.0,
+      "cc_count": 1,
+      "cc_top5_areas": [
+        2733
+      ]
+    },
+    {
+      "filename": "v5_cable_attachment.png",
+      "exists": true,
+      "mode": "RGBA",
+      "width": 82,
+      "height": 38,
+      "bytes": 4018,
+      "sha256": "735764d27c2d5fe4d0098839d39d71cb0d025d5f54d83957ec988032de4bdfb4",
+      "alpha_0_pct": 49.68,
+      "alpha_255_pct": 35.4,
+      "border_clipped": false,
+      "white_halo_pct": 0.0,
+      "cc_count": 1,
+      "cc_top5_areas": [
+        1538
+      ]
+    },
+    {
+      "filename": "v5_carrier_chassis.png",
+      "exists": true,
+      "mode": "RGBA",
+      "width": 2082,
+      "height": 319,
+      "bytes": 550297,
+      "sha256": "f3f31ebff0989d99f331b3e0312dededc4487c99e97f4f2dd953376ed16f0b8b",
+      "alpha_0_pct": 17.46,
+      "alpha_255_pct": 81.63,
+      "border_clipped": false,
+      "white_halo_pct": 0.0,
+      "cc_count": 1,
+      "cc_top5_areas": [
+        547906
+      ]
+    },
+    {
+      "filename": "v5_carrier_engine_hood.png",
+      "exists": true,
+      "mode": "RGBA",
+      "width": 499,
+      "height": 175,
+      "bytes": 66498,
+      "sha256": "c93331f23b4a2eea7721dd50c2766cc53e9f4d4bd791c7ade0a9dcc99f7561ba",
+      "alpha_0_pct": 39.76,
+      "alpha_255_pct": 58.99,
+      "border_clipped": false,
+      "white_halo_pct": 0.0,
+      "cc_count": 1,
+      "cc_top5_areas": [
+        52555
+      ]
+    },
+    {
+      "filename": "v5_carrier_exhaust.png",
+      "exists": true,
+      "mode": "RGBA",
+      "width": 176,
+      "height": 101,
+      "bytes": 11124,
+      "sha256": "f4425047ae3c1ec2a8254e0e28f987b270723107191f67d277c91a1c598ac243",
+      "alpha_0_pct": 69.39,
+      "alpha_255_pct": 26.88,
+      "border_clipped": false,
+      "white_halo_pct": 0.0,
+      "cc_count": 2,
+      "cc_top5_areas": [
+        3063,
+        2340
+      ]
+    },
+    {
+      "filename": "v5_carrier_fuel_tank.png",
+      "exists": true,
+      "mode": "RGBA",
+      "width": 172,
+      "height": 146,
+      "bytes": 28306,
+      "sha256": "7c4c13ef45820643e6f5a34f8d05e700058dfee356e83718b4f709c94a1d88e6",
+      "alpha_0_pct": 15.86,
+      "alpha_255_pct": 82.35,
+      "border_clipped": false,
+      "white_halo_pct": 0.0,
+      "cc_count": 1,
+      "cc_top5_areas": [
+        21043
+      ]
+    },
+    {
+      "filename": "v5_carrier_ladder.png",
+      "exists": true,
+      "mode": "RGBA",
+      "width": 92,
+      "height": 266,
+      "bytes": 30700,
+      "sha256": "30f3b61fdd2bab088e0f5b050f944f2dba317aeb456b3dd6bcd59ccbf8cf9416",
+      "alpha_0_pct": 17.82,
+      "alpha_255_pct": 78.94,
+      "border_clipped": false,
+      "white_halo_pct": 0.0,
+      "cc_count": 1,
+      "cc_top5_areas": [
+        20066
+      ]
+    },
+    {
+      "filename": "v5_carrier_mudguards.png",
+      "exists": true,
+      "mode": "RGBA",
+      "width": 1474,
+      "height": 123,
+      "bytes": 24434,
+      "sha256": "773dd9c1ddebb4d85938960fd80f30d4cef7020853d6c6ad61c3bb8474b37e0d",
+      "alpha_0_pct": 93.5,
+      "alpha_255_pct": 6.05,
+      "border_clipped": false,
+      "white_halo_pct": 0.0,
+      "cc_count": 5,
+      "cc_top5_areas": [
+        2952,
+        2722,
+        2345,
+        1987,
+        1753
+      ]
+    },
+    {
+      "filename": "v5_carrier_storage_panels.png",
+      "exists": true,
+      "mode": "RGBA",
+      "width": 77,
+      "height": 117,
+      "bytes": 9588,
+      "sha256": "f7ada4d0ed6542cc3160ea518f30a0dacb1f032e611408231ae68582bc7d42e7",
+      "alpha_0_pct": 22.32,
+      "alpha_255_pct": 76.41,
+      "border_clipped": false,
+      "white_halo_pct": 0.0,
+      "cc_count": 1,
+      "cc_top5_areas": [
+        6977
+      ]
+    },
+    {
+      "filename": "v5_counterweight.png",
+      "exists": true,
+      "mode": "RGBA",
+      "width": 277,
+      "height": 201,
+      "bytes": 57694,
+      "sha256": "83a632e0096bfb3ef1946c7a3581b5814d90ccebf22df59affe71cdb4503ccf3",
+      "alpha_0_pct": 21.7,
+      "alpha_255_pct": 76.34,
+      "border_clipped": false,
+      "white_halo_pct": 0.0,
+      "cc_count": 1,
+      "cc_top5_areas": [
+        43493
+      ]
+    },
+    {
+      "filename": "v5_counterweight_tray.png",
+      "exists": true,
+      "mode": "RGBA",
+      "width": 347,
+      "height": 85,
+      "bytes": 24524,
+      "sha256": "f79138ec55e7394e6bc302a76e7f8708a87773fb66c2ea6593c31fae2123c4a6",
+      "alpha_0_pct": 43.9,
+      "alpha_255_pct": 54.17,
+      "border_clipped": false,
+      "white_halo_pct": 0.0,
+      "cc_count": 1,
+      "cc_top5_areas": [
+        16515
+      ]
+    },
+    {
+      "filename": "v5_driver_cabin.png",
+      "exists": true,
+      "mode": "RGBA",
+      "width": 361,
+      "height": 466,
+      "bytes": 166920,
+      "sha256": "2bc49b971c615a67495c0b7d621192f86334414cdf01bbe63fa083c8df1a79c1",
+      "alpha_0_pct": 40.1,
+      "alpha_255_pct": 58.11,
+      "border_clipped": false,
+      "white_halo_pct": 0.0,
+      "cc_count": 1,
+      "cc_top5_areas": [
+        100516
+      ]
+    },
+    {
+      "filename": "v5_hook_block.png",
+      "exists": true,
+      "mode": "RGBA",
+      "width": 125,
+      "height": 171,
+      "bytes": 30250,
+      "sha256": "414925c7f9a69fee23c9837a135c0deb2d321a3d1fd4bc93e3a5cf26383038ce",
+      "alpha_0_pct": 34.67,
+      "alpha_255_pct": 61.24,
+      "border_clipped": false,
+      "white_halo_pct": 0.0,
+      "cc_count": 1,
+      "cc_top5_areas": [
+        13863
+      ]
+    },
+    {
+      "filename": "v5_hydraulic_clevis_pin.png",
+      "exists": true,
+      "mode": "RGBA",
+      "width": 67,
+      "height": 69,
+      "bytes": 8042,
+      "sha256": "9c98cef86de0cc5c144d5f9e4753c41c162f133400e64240b5dad7c385ac872e",
+      "alpha_0_pct": 36.28,
+      "alpha_255_pct": 58.01,
+      "border_clipped": false,
+      "white_halo_pct": 0.0,
+      "cc_count": 1,
+      "cc_top5_areas": [
+        2925
+      ]
+    },
+    {
+      "filename": "v5_lifting_hook.png",
+      "exists": true,
+      "mode": "RGBA",
+      "width": 74,
+      "height": 118,
+      "bytes": 11201,
+      "sha256": "d54e471c0244a3d6f0ca49cbbb5583dece267a88063837bfce8ce58d4bb62cd7",
+      "alpha_0_pct": 49.46,
+      "alpha_255_pct": 44.15,
+      "border_clipped": false,
+      "white_halo_pct": 0.0,
+      "cc_count": 1,
+      "cc_top5_areas": [
+        4343
+      ]
+    },
+    {
+      "filename": "v5_luffing_cylinder_barrel.png",
+      "exists": true,
+      "mode": "RGBA",
+      "width": 274,
+      "height": 85,
+      "bytes": 16502,
+      "sha256": "baf27b75fd38bc4f48fb4d12f024e9e523ba57b608f2d35d8789b48f935498ba",
+      "alpha_0_pct": 28.55,
+      "alpha_255_pct": 61.72,
+      "border_clipped": false,
+      "white_halo_pct": 0.0,
+      "cc_count": 1,
+      "cc_top5_areas": [
+        16574
+      ]
+    },
+    {
+      "filename": "v5_luffing_piston_rod.png",
+      "exists": true,
+      "mode": "RGBA",
+      "width": 236,
+      "height": 48,
+      "bytes": 8046,
+      "sha256": "89ddd3ccb4860257991474dc188245e4698924ab71c870730506375b689d5944",
+      "alpha_0_pct": 31.07,
+      "alpha_255_pct": 63.96,
+      "border_clipped": false,
+      "white_halo_pct": 0.0,
+      "cc_count": 1,
+      "cc_top5_areas": [
+        7792
+      ]
+    },
+    {
+      "filename": "v5_outrigger_beam.png",
+      "exists": true,
+      "mode": "RGBA",
+      "width": 249,
+      "height": 92,
+      "bytes": 17418,
+      "sha256": "ecffc07c5380ce680598c3a14955b0f6c6b517ac9616b78fff9a9b3b4ff03338",
+      "alpha_0_pct": 41.55,
+      "alpha_255_pct": 51.66,
+      "border_clipped": false,
+      "white_halo_pct": 0.0,
+      "cc_count": 1,
+      "cc_top5_areas": [
+        13374
+      ]
+    },
+    {
+      "filename": "v5_outrigger_footpad.png",
+      "exists": true,
+      "mode": "RGBA",
+      "width": 102,
+      "height": 42,
+      "bytes": 4848,
+      "sha256": "1de793355dfcf6178b034283d527e43536315f67e49bba81bc439ac7b0c723cc",
+      "alpha_0_pct": 47.92,
+      "alpha_255_pct": 38.94,
+      "border_clipped": false,
+      "white_halo_pct": 0.0,
+      "cc_count": 1,
+      "cc_top5_areas": [
+        2124
+      ]
+    },
+    {
+      "filename": "v5_outrigger_housing.png",
+      "exists": true,
+      "mode": "RGBA",
+      "width": 96,
+      "height": 192,
+      "bytes": 15494,
+      "sha256": "c01559cea60f402cc960c16a46fe97d00acef2c1e22ada8282b5627a4915cf73",
+      "alpha_0_pct": 15.08,
+      "alpha_255_pct": 84.92,
+      "border_clipped": false,
+      "white_halo_pct": 0.0,
+      "cc_count": 1,
+      "cc_top5_areas": [
+        15652
+      ]
+    },
+    {
+      "filename": "v5_outrigger_leg.png",
+      "exists": true,
+      "mode": "RGBA",
+      "width": 71,
+      "height": 232,
+      "bytes": 17694,
+      "sha256": "a44807e6acd946c9ef1ef86056653772fe89c6a411d3205e482748f9810c3806",
+      "alpha_0_pct": 28.4,
+      "alpha_255_pct": 66.32,
+      "border_clipped": false,
+      "white_halo_pct": 0.0,
+      "cc_count": 1,
+      "cc_top5_areas": [
+        11784
+      ]
+    },
+    {
+      "filename": "v5_rotating_superstructure.png",
+      "exists": true,
+      "mode": "RGBA",
+      "width": 730,
+      "height": 385,
+      "bytes": 194743,
+      "sha256": "c46612a35546bf1c680b848fa1f3955a0b7065a0d2867b87ab49606dcfbb4fc8",
+      "alpha_0_pct": 54.02,
+      "alpha_255_pct": 45.49,
+      "border_clipped": false,
+      "white_halo_pct": 0.0,
+      "cc_count": 1,
+      "cc_top5_areas": [
+        129170
+      ]
+    },
+    {
+      "filename": "v5_slewing_platform.png",
+      "exists": true,
+      "mode": "RGBA",
+      "width": 400,
+      "height": 50,
+      "bytes": 19172,
+      "sha256": "3c80a26c2ae097a193ae97a4f998971e3b15896c761beaf25262fea42c9ec504",
+      "alpha_0_pct": 25.24,
+      "alpha_255_pct": 73.59,
+      "border_clipped": false,
+      "white_halo_pct": 0.0,
+      "cc_count": 1,
+      "cc_top5_areas": [
+        14931
+      ]
+    },
+    {
+      "filename": "v5_superstructure_handrail.png",
+      "exists": true,
+      "mode": "RGBA",
+      "width": 395,
+      "height": 141,
+      "bytes": 12688,
+      "sha256": "655571ff52c76aaa83f4e9ec6c92fcadee7210ff3216c1046c25d520c91f6270",
+      "alpha_0_pct": 89.24,
+      "alpha_255_pct": 10.68,
+      "border_clipped": false,
+      "white_halo_pct": 0.0,
+      "cc_count": 1,
+      "cc_top5_areas": [
+        5991
+      ]
+    },
+    {
+      "filename": "v5_upper_operator_cabin.png",
+      "exists": true,
+      "mode": "RGBA",
+      "width": 378,
+      "height": 329,
+      "bytes": 162760,
+      "sha256": "75e54222e020d92df9f1e8f018d38a29798431d43119e1090e6b34b8a34d8fd9",
+      "alpha_0_pct": 24.33,
+      "alpha_255_pct": 73.27,
+      "border_clipped": false,
+      "white_halo_pct": 0.0,
+      "cc_count": 1,
+      "cc_top5_areas": [
+        93892
+      ]
+    },
+    {
+      "filename": "v5_wheel_axle_1.png",
+      "exists": true,
+      "mode": "RGBA",
+      "width": 266,
+      "height": 266,
+      "bytes": 100305,
+      "sha256": "ecaaf6012c292bffede9689ea778238bc185bcce42fd9d6ad68e7d3f378348aa",
+      "alpha_0_pct": 26.07,
+      "alpha_255_pct": 71.61,
+      "border_clipped": false,
+      "white_halo_pct": 0.0,
+      "cc_count": 1,
+      "cc_top5_areas": [
+        52230
+      ]
+    },
+    {
+      "filename": "v5_wheel_axle_2.png",
+      "exists": true,
+      "mode": "RGBA",
+      "width": 266,
+      "height": 266,
+      "bytes": 99404,
+      "sha256": "ec06df083bd5991008c20c14459c2220f10135a81cb11698c534cfe54161039d",
+      "alpha_0_pct": 26.21,
+      "alpha_255_pct": 71.81,
+      "border_clipped": false,
+      "white_halo_pct": 0.0,
+      "cc_count": 1,
+      "cc_top5_areas": [
+        52130
+      ]
+    },
+    {
+      "filename": "v5_wheel_axle_3.png",
+      "exists": true,
+      "mode": "RGBA",
+      "width": 266,
+      "height": 266,
+      "bytes": 99985,
+      "sha256": "c81df67cefc9cbd61b69da1a1450ec6dd3284ab46c376d790a1cae67877f97c4",
+      "alpha_0_pct": 26.28,
+      "alpha_255_pct": 71.74,
+      "border_clipped": false,
+      "white_halo_pct": 0.0,
+      "cc_count": 1,
+      "cc_top5_areas": [
+        52077
+      ]
+    },
+    {
+      "filename": "v5_wheel_axle_4.png",
+      "exists": true,
+      "mode": "RGBA",
+      "width": 266,
+      "height": 266,
+      "bytes": 100263,
+      "sha256": "d2c2b6b903a562d3602b95cd3a7e8290e5ef56fee2dcf45008a5e59eda90ae57",
+      "alpha_0_pct": 26.34,
+      "alpha_255_pct": 71.42,
+      "border_clipped": false,
+      "white_halo_pct": 0.0,
+      "cc_count": 1,
+      "cc_top5_areas": [
+        52058
+      ]
+    },
+    {
+      "filename": "v5_wheel_axle_5.png",
+      "exists": true,
+      "mode": "RGBA",
+      "width": 266,
+      "height": 266,
+      "bytes": 99623,
+      "sha256": "3fb28e1711adacf31a7059decde5c731135ec817f09e2a0dd4fadb918b0e3343",
+      "alpha_0_pct": 26.24,
+      "alpha_255_pct": 71.46,
+      "border_clipped": false,
+      "white_halo_pct": 0.0,
+      "cc_count": 1,
+      "cc_top5_areas": [
+        52080
+      ]
+    },
+    {
+      "filename": "v5_winch_drum.png",
+      "exists": true,
+      "mode": "RGBA",
+      "width": 165,
+      "height": 56,
+      "bytes": 13703,
+      "sha256": "835ab6c19b62270383acc48fb88af85ea5fc234964a1c480c4a6e2cf803e8c03",
+      "alpha_0_pct": 31.76,
+      "alpha_255_pct": 68.15,
+      "border_clipped": false,
+      "white_halo_pct": 0.0,
+      "cc_count": 1,
+      "cc_top5_areas": [
+        6305
+      ]
+    },
+    {
+      "filename": "v5_winch_platform.png",
+      "exists": true,
+      "mode": "RGBA",
+      "width": 204,
+      "height": 22,
+      "bytes": 4616,
+      "sha256": "f66ec348dc26b6ba84e568207f46e50a13e203572b72c03912c8bb71d725daf5",
+      "alpha_0_pct": 48.13,
+      "alpha_255_pct": 51.85,
+      "border_clipped": false,
+      "white_halo_pct": 0.0,
+      "cc_count": 1,
+      "cc_top5_areas": [
+        2328
+      ]
+    }
+  ]
+}

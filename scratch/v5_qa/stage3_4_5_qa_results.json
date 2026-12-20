@@ -1,0 +1,180 @@
+{
+  "connections": [
+    {
+      "id": 1,
+      "parent": "v5_carrier_chassis.png",
+      "child": "v5_wheel_axle_1..5.png",
+      "pivot_xy": [
+        608.6,
+        1305.5
+      ],
+      "expected": "5 circular wheels seated on axle centers tangent to Y=1435",
+      "status": "PASS"
+    },
+    {
+      "id": 2,
+      "parent": "v5_carrier_chassis.png",
+      "child": "v5_driver_cabin + hood + mudguards + accessories",
+      "pivot_xy": [
+        2138,
+        1126
+      ],
+      "expected": "Cab cowl flush on carrier nose, hood & tank & ladder docked cleanly",
+      "status": "PASS"
+    },
+    {
+      "id": 3,
+      "parent": "v5_slewing_platform.png",
+      "child": "v5_rotating_superstructure.png",
+      "pivot_xy": [
+        900,
+        1030
+      ],
+      "expected": "Upper rotating deck seated flush atop slewing ring",
+      "status": "PASS"
+    },
+    {
+      "id": 4,
+      "parent": "v5_carrier_chassis.png",
+      "child": "v5_slewing_platform.png",
+      "pivot_xy": [
+        900,
+        1064
+      ],
+      "expected": "Slewing platform mounted flush on carrier deck turntable",
+      "status": "PASS"
+    },
+    {
+      "id": 5,
+      "parent": "v5_rotating_superstructure.png",
+      "child": "v5_boom_base.png",
+      "pivot_xy": [
+        548.0,
+        741.9
+      ],
+      "expected": "Boom base heel pivot aligned to turret clevis (548.0, 741.9)",
+      "status": "PASS"
+    },
+    {
+      "id": 6,
+      "parent": "v5_boom_base.png",
+      "child": "v5_boom_section_1..3.png",
+      "pivot_xy": [
+        2000,
+        290
+      ],
+      "expected": "All telescopic boom collars aligned seamlessly at 17.29deg CCW",
+      "status": "PASS"
+    },
+    {
+      "id": 7,
+      "parent": "v5_boom_section_3.png",
+      "child": "v5_boom_head + top/bot pulleys",
+      "pivot_xy": [
+        2450,
+        200
+      ],
+      "expected": "Boom head clevis joined to final section; distinct pulleys mounted inside fork",
+      "status": "PASS"
+    },
+    {
+      "id": 8,
+      "parent": "v5_upper_operator_cabin / deck",
+      "child": "v5_luffing_cylinder_barrel.png",
+      "pivot_xy": [
+        1260,
+        775
+      ],
+      "expected": "Hydraulic barrel emerges cleanly from upper deck/cab pivot recess at 32.87deg",
+      "status": "PASS"
+    },
+    {
+      "id": 9,
+      "parent": "v5_luffing_piston_rod.png",
+      "child": "v5_hydraulic_clevis_pin + boom lug",
+      "pivot_xy": [
+        1525.0,
+        618.0
+      ],
+      "expected": "Chrome piston rod inserts cleanly into cylinder barrel & connects to boom lug",
+      "status": "PASS"
+    },
+    {
+      "id": 10,
+      "parent": "v5_winch_platform.png",
+      "child": "v5_winch_drum.png",
+      "pivot_xy": [
+        608,
+        838
+      ],
+      "expected": "Winch drum rests cleanly atop deck winch mounting bedplate",
+      "status": "PASS"
+    },
+    {
+      "id": 11,
+      "parent": "v5_winch_drum.png / boom_guides",
+      "child": "Dynamic hoist wire -> boom pulleys -> hook",
+      "pivot_xy": [
+        2435,
+        84
+      ],
+      "expected": "Cable exits turret top guide -> mid bracket -> top & bottom sheaves -> hook block",
+      "status": "PASS"
+    },
+    {
+      "id": 12,
+      "parent": "v5_hook_block.png",
+      "child": "v5_lifting_hook.png",
+      "pivot_xy": [
+        2484,
+        700
+      ],
+      "expected": "Lifting hook swivel neck cleanly joined below yellow hook block shell",
+      "status": "PASS"
+    },
+    {
+      "id": 13,
+      "parent": "v5_outrigger_housing.png",
+      "child": "v5_outrigger_beam.png (sheet) & chassis",
+      "pivot_xy": [
+        332,
+        1130
+      ],
+      "expected": "Outrigger box housing sits inside carrier pocket; matching beam profile verified",
+      "status": "PASS"
+    },
+    {
+      "id": 14,
+      "parent": "v5_outrigger_housing / beam",
+      "child": "v5_outrigger_leg.png",
+      "pivot_xy": [
+        332,
+        1200
+      ],
+      "expected": "Vertical hydraulic jack cylinder aligned vertically inside housing",
+      "status": "PASS"
+    },
+    {
+      "id": 15,
+      "parent": "v5_outrigger_leg.png",
+      "child": "v5_outrigger_footpad.png",
+      "pivot_xy": [
+        332,
+        1340
+      ],
+      "expected": "Stabilizer footpad mounted flush to bottom of chrome outrigger rod",
+      "status": "PASS"
+    }
+  ],
+  "connections_passed": 15,
+  "connections_total": 15,
+  "assembled_bbox": [
+    160,
+    80,
+    2546,
+    1436
+  ],
+  "iou_vs_master": 0.945017,
+  "iou_vs_reference": 0.945017,
+  "mean_rgb_diff_inside_mask": 2.578
+}

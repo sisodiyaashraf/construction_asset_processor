@@ -1,0 +1,105 @@
+{
+  "overall_clean_bbox": [
+    160,
+    80,
+    2546,
+    1436
+  ],
+  "wheels": [
+    {
+      "axle": 1,
+      "cx": 608.6,
+      "cy": 1305.7,
+      "radius": 126.76,
+      "diameter": 253.52,
+      "y_bot_alpha": 1435,
+      "y_top_center": 1175
+    },
+    {
+      "axle": 2,
+      "cx": 872.91,
+      "cy": 1305.61,
+      "radius": 126.68,
+      "diameter": 253.35,
+      "y_bot_alpha": 1435,
+      "y_top_center": 1175
+    },
+    {
+      "axle": 3,
+      "cx": 1349.71,
+      "cy": 1306.29,
+      "radius": 126.07,
+      "diameter": 252.13,
+      "y_bot_alpha": 1435,
+      "y_top_center": 1175
+    },
+    {
+      "axle": 4,
+      "cx": 1613.99,
+      "cy": 1305.54,
+      "radius": 126.45,
+      "diameter": 252.91,
+      "y_bot_alpha": 1435,
+      "y_top_center": 1175
+    },
+    {
+      "axle": 5,
+      "cx": 2045.69,
+      "cy": 1308.65,
+      "radius": 124.38,
+      "diameter": 248.76,
+      "y_bot_alpha": 1435,
+      "y_top_center": 1175
+    }
+  ],
+  "axle_spacings_px": [
+    264.31,
+    476.8,
+    264.28,
+    431.7
+  ],
+  "chassis_lower_bbox": [
+    190,
+    1025,
+    2489,
+    1436
+  ],
+  "driver_cabin_bbox": [
+    2130,
+    898,
+    2489,
+    1380
+  ],
+  "slewing_ring_bbox": [
+    745,
+    1025,
+    1135,
+    1072
+  ],
+  "upper_deck_counterweight_bbox": [
+    160,
+    650,
+    1340,
+    1035
+  ],
+  "upper_operator_cab_bbox": [
+    975,
+    695,
+    1335,
+    1010
+  ],
+  "hook_block_bbox": [
+    2432,
+    505,
+    2546,
+    800
+  ],
+  "boom_head_bbox": [
+    2350,
+    80,
+    2546,
+    380
+  ],
+  "boom_angle_top_ccw_deg": 17.138,
+  "boom_angle_bot_ccw_deg": 10.879
+}
