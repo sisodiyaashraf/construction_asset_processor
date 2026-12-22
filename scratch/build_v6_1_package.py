@@ -217,18 +217,20 @@ def build_translucent_cab_from_ref(ref_rgba: np.ndarray, master_rgba: np.ndarray
     Extracts upper operator cabin strictly from clean full crane new.png [932..1265, 720..1046]
     masked by cleaned transparent master_rgba alpha so zero opaque studio sky box remains!
     """
-    x0, y0, x1, y1 = 932, 720, 1265, 1046
+    x0, y0, x1, y1 = 928, 720, 1265, 1054
     sub = ref_rgba[y0:y1, x0:x1].copy()
     sub[:, :, 3] = np.minimum(sub[:, :, 3], master_rgba[y0:y1, x0:x1, 3])
     hh, ww = sub.shape[:2]
     yy, xx = np.mgrid[y0:y1, x0:x1]
+    in_beacon = (xx >= 1152) & (xx <= 1192) & (yy >= 740) & (yy <= 789)
+    beacon_dist = np.linalg.norm(ref_rgba[y0:y1, x0:x1, :3].astype(np.float32) - np.array([19.5, 22.0, 27.0], dtype=np.float32), axis=2)
+    sub[in_beacon, :3] = ref_rgba[y0:y1, x0:x1, :3][in_beacon]
+    sub[in_beacon, 3] = np.where(beacon_dist[in_beacon] > 14.0, 255, 0).astype(np.uint8)
 
-    # Strip roof boom/wire/handrail above orange roof & outside right cab shoulder while preserving FULL cab roof beacon [1148..1180, 735..788]!
-    sub[(yy < 787) & (xx < 1148)] = 0
-    sub[(yy < 787) & (xx > 1180)] = 0
+    # Strip roof boom/wire/handrail outside the cab roof beacon [1152..1192, 740..788]!
+    sub[(yy < 787) & (xx < 1152)] = 0
+    sub[(yy < 788) & (xx > 1192)] = 0
     r_sub_hsv = cv2.cvtColor(sub[:, :, :3], cv2.COLOR_RGB2HSV)
-    # Keep beacon orange/dark outline intact inside [1148..1180, 735..787], strip stray dark cable pixels only outside it
-    sub[(yy < 786) & (r_sub_hsv[:, :, 2] < 90) & (r_sub_hsv[:, :, 1] < 60) & (xx > 1179)] = 0
     for r_y in range(788, 865):
         ry_loc = r_y - y0
         row_hsv = cv2.cvtColor(sub[ry_loc : ry_loc + 1, :, :3], cv2.COLOR_RGB2HSV)[0]
@@ -236,7 +238,7 @@ def build_translucent_cab_from_ref(ref_rgba: np.ndarray, master_rgba: np.ndarray
         if len(or_xs):
             max_o = int(or_xs.max())
             sub[ry_loc, min(ww, max_o + 22) :] = 0
-    # Strip enclosed dark background pixels above mirror arm at [920..960, 845..885] using HSV dark check
+    # Strip enclosed dark background pixels above mirror arm at [920..960, 845..885]
     sub[(xx < 955) & (yy < 885) & (r_sub_hsv[:, :, 2] < 55) & (sub[:, :, 3] > 0)] = 0
 
     # Strip beacon dark outline studio noise & tiny left cowl cable fragments (<30px repaired later)
@@ -987,6 +989,10 @@ def main():
     # 7. STAGE 7 — COMPLETE CONNECTION & TRANSFORMATION METADATA JSONS
     # =========================================================================
     v6_kin = json.loads((V6_ROOT / "metadata" / "v6_kinematics_and_connections.json").read_text(encoding="utf-8"))
+    # Rebuild v6_1 section entries cleanly for kinematics metadata
+    tele_v6_1 = json.loads(json.dumps(v6_kin["telescopic_extension"]))
+    for s_entry in tele_v6_1["sections"]:
+        s_entry["file"] = s_entry["file"].replace("v6_", "v6_1_")
     kin_6_1 = {
         "package_version": "mobile_crane_v6_1",
         "reference_image": str(REF_NEW),
@@ -1023,7 +1029,7 @@ def main():
             "baseline_angle_ccw_deg": BOOM_BASE_ANG,
             "min_angle_deg": 9.5,
             "max_angle_deg": 50.0,
-            "telescopic_extension": v6_kin["telescopic_extension"],
+            "telescopic_extension": tele_v6_1,
         },
         "hydraulic_linkage": {
             "barrel_file": "v6_1_luffing_cylinder_barrel.png",
