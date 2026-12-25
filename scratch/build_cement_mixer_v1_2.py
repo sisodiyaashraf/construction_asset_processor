@@ -188,7 +188,7 @@ def repair_defect_b_hydraulic_piston(pis_in: np.ndarray) -> np.ndarray:
 
 
 def repair_defect_c_chute_extension(ext_in: np.ndarray, main_sp: np.ndarray, main_wx: int, main_wy: int, ext_wx: int, ext_wy: int, hx_w: float, hy_w: float) -> np.ndarray:
-    """Trim/tuck ONLY the protruding ~2 px yellow hinge strap edge so 0, 90, and 180 deg poses stay flush without gaps."""
+    """Trim/tuck ONLY the protruding ~2-3 px outer yellow hinge wing beyond the upper-at-180 sleeve lip, keeping sleeve border & 0-deg hinge strap intact."""
     out = ext_in.copy()
     h, w = out.shape[:2]
     hsv = cv2.cvtColor(out[:, :, :3], cv2.COLOR_RGB2HSV)
@@ -198,27 +198,24 @@ def repair_defect_c_chute_extension(ext_in: np.ndarray, main_sp: np.ndarray, mai
     hx_l = hx_w - ext_wx  # 41.0
     hy_l = hy_w - ext_wy  # 100.0
 
-    # Sleeve lower-right wall line (becomes UPPER sleeve lip at 180 deg): y = -0.8348 * x + 141.45
-    # Distance outside (down-right of) that sleeve line:
+    # Fitted bottom-right sleeve lip line (becomes UPPER sleeve lip at 180 deg): y = -0.8348 * x + 141.45
     slope = -0.8348
     intercept = 141.45
     norm = math.hypot(slope, 1.0)
     dist_beyond_lip = (yy.astype(np.float64) - (slope * xx.astype(np.float64) + intercept)) / norm
 
-    # Check every pixel in the yellow hinge region (xx >= 35, yy >= 86) against 0, 90, 180 deg exposure vs main chute
-    hinge_zone = (xx >= 35) & (yy >= 88) & (out[:, :, 3] > 5)
-    for ey in range(88, h):
-        for ex in range(35, w):
+    # Protect the entire grey sleeve body + its straight 3px dark outline border inside the sleeve boundary!
+    is_grey_sleeve = (hsv[:, :, 1] < 65) & (np.max(out[:, :, :3], axis=2) >= 75) & (out[:, :, 3] > 20)
+    sleeve_body_safe = cv2.dilate(is_grey_sleeve.astype(np.uint8), np.ones((7, 7), np.uint8), iterations=1) > 0
+
+    # 1. Trim only the protruding yellow+border wing beyond the sleeve lip line (d_lip > 0) or exposed far-right wing (ex >= 48)
+    for ey in range(90, h):
+        for ex in range(44, w):
             if out[ey, ex, 3] <= 5:
                 continue
             dx = ex - hx_l
             dy = ey - hy_l
-            # Needed at 0 deg? (i.e. main_sp is NOT opaque beneath it at 0 deg)
-            mx0 = int(round(hx_w + dx - main_wx))
-            my0 = int(round(hy_w + dy - main_wy))
-            main_ok_0 = (0 <= my0 < main_sp.shape[0] and 0 <= mx0 < main_sp.shape[1] and main_sp[my0, mx0, 3] > 200)
 
-            # Exposed at 90 deg CCW (+dy, -dx) or 180 deg (-dx, -dy)?
             mx90 = int(round(hx_w + dy - main_wx))
             my90 = int(round(hy_w - dx - main_wy))
             main_ok_90 = (0 <= my90 < main_sp.shape[0] and 0 <= mx90 < main_sp.shape[1] and main_sp[my90, mx90, 3] > 200)
@@ -227,38 +224,42 @@ def repair_defect_c_chute_extension(ext_in: np.ndarray, main_sp: np.ndarray, mai
             my180 = int(round(hy_w - dy - main_wy))
             main_ok_180 = (0 <= my180 < main_sp.shape[0] and 0 <= mx180 < main_sp.shape[1] and main_sp[my180, mx180, 3] > 200)
 
-            # Keep grey sleeve completely untouched where ex < 37 or above ey < 90 or main_ok_0==False!
-            # Only remove yellow strap / border overhang that:
-            #  (a) is NOT needed at 0 deg (main already covers it smoothly), AND
-            #  (b) protrudes beyond the upper-at-180 sleeve lip OR is exposed at 90/180 deg!
-            # Note: keep the pivot pin center core within r <= 4.0 px of (41, 100) intact unless it crosses outside lip line
-            is_yellow_or_rim = (hsv[ey, ex, 1] > 55) or (np.max(out[ey, ex, :3]) < 75)
             d_lip = dist_beyond_lip[ey, ex]
-            if main_ok_0 and is_yellow_or_rim:
-                if (not main_ok_180) or (not main_ok_90) or (d_lip > -0.2 and ex >= 46):
-                    # Also keep clean ~2px dark border where the tucked edge meets remaining strap/sleeve!
+            if (d_lip > 0.0 and ex >= 45) or (ex >= 48 and ((not main_ok_180) or (not main_ok_90))):
+                if not (sleeve_body_safe[ey, ex] and d_lip <= 0.15):
                     out[ey, ex] = 0
 
-    # Ensure clean dark ~2px outline remains along the tucked edge of the yellow strap around (41,100)
-    # Specifically, where remaining yellow strap (sat>60 & xx>=36 & yy>=90) touches erased pixels, add crisp 2px dark border!
-    rem_yel = (out[:, :, 3] > 20) & (hsv[:, :, 1] > 60) & (xx >= 36) & (yy >= 90)
-    need_rim = (cv2.dilate(rem_yel.astype(np.uint8), np.ones((5, 5), np.uint8), iterations=1) > 0) & (~rem_yel) & (out[:, :, 3] == 0) & (dist_beyond_lip <= 0.3)
-    # Restrict dark rim to stay strictly covered at 90/180 or flush within sleeve lip!
-    for ey, ex in zip(*np.where(need_rim)):
-        dx = ex - hx_l
-        dy = ey - hy_l
-        mx90 = int(round(hx_w + dy - main_wx))
-        my90 = int(round(hy_w - dx - main_wy))
-        mx180 = int(round(hx_w - dx - main_wx))
-        my180 = int(round(hy_w - dy - main_wy))
-        ok90 = (0 <= my90 < main_sp.shape[0] and 0 <= mx90 < main_sp.shape[1] and main_sp[my90, mx90, 3] > 200)
-        ok180 = (0 <= my180 < main_sp.shape[0] and 0 <= mx180 < main_sp.shape[1] and main_sp[my180, mx180, 3] > 200)
-        if ok90 and ok180:
-            out[ey, ex, :3] = (28, 30, 34)
-            out[ey, ex, 3] = 255
+    # 2. Clean geometric cap around hinge pin (hx_l=41, hy_l=100) with zero dent, zero pinhole, and flush sleeve edge:
+    r_pin = np.hypot(xx.astype(np.float64) - hx_l, yy.astype(np.float64) - hy_l)
+    # First clear any leftover bright yellow pixels too close to or beyond the outer lip (dist_beyond_lip > -2.1 & ex >= 45)
+    hsv_now = cv2.cvtColor(out[:, :, :3], cv2.COLOR_RGB2HSV)
+    stray_yel_rim = (out[:, :, 3] > 20) & (hsv_now[:, :, 1] > 55) & (xx >= 45) & (yy >= 92) & (dist_beyond_lip > -2.1)
+    out[stray_yel_rim] = 0
 
-    # Check outer diagonal sleeve border along ey=90..102 where right corner of strap met sleeve border (ex=46..56):
-    # Ensure zero hollow gap in the black sleeve border above dist_beyond_lip = 0
+    # Fill smooth orange hinge interior inside pin radius <= 5.2 and well inside dark sleeve border (dist_beyond_lip <= -2.1)
+    pin_yellow_cap = (r_pin <= 5.2) & (dist_beyond_lip <= -2.1) & (xx >= 40) & (yy >= 95) & (out[:, :, 3] < 200)
+    out[pin_yellow_cap, :3] = (242, 174, 48)
+    out[pin_yellow_cap, 3] = 255
+
+    # Rebuild continuous smooth dark outline along sleeve line (ex=40..60, d_lip in [-2.6..0.05])
+    # and fill ALL recessed/enclosed gap pixels between yellow lug and sleeve border with dark collar charcoal
+    # while keeping strictly dist_beyond_lip <= 0.05 (so 180/90 deg never protrude above upper sleeve lip!)
+    hsv_now2 = cv2.cvtColor(out[:, :, :3], cv2.COLOR_RGB2HSV)
+    rem_yel2 = (out[:, :, 3] > 20) & (hsv_now2[:, :, 1] > 55) & (xx >= 37) & (yy >= 90)
+    sleeve_line_band = (xx >= 40) & (xx <= 60) & (dist_beyond_lip >= -2.8) & (dist_beyond_lip <= 0.05)
+    collar_bridge = (xx >= 42) & (xx <= 55) & (yy >= 92) & (yy <= 107) & (dist_beyond_lip <= 0.05) & (r_pin <= 12.0)
+    fill_dark = (sleeve_line_band | collar_bridge) & (out[:, :, 3] < 220) & (~rem_yel2)
+    out[fill_dark, :3] = (24, 27, 31)
+    out[fill_dark, 3] = 255
+
+    # Ensure zero stray yellow pixel remains on outer dark collar perimeter (keep clean 2px outer dark ring)
+    hsv_now3 = cv2.cvtColor(out[:, :, :3], cv2.COLOR_RGB2HSV)
+    rem_yel3 = (out[:, :, 3] > 20) & (hsv_now3[:, :, 1] > 55) & (xx >= 37) & (yy >= 90)
+    eroded_alpha = cv2.erode((out[:, :, 3] > 180).astype(np.uint8), np.ones((3, 3), np.uint8), iterations=1) > 0
+    yel_on_outer_edge = rem_yel3 & (~eroded_alpha) & (xx >= 42) & (yy >= 92)
+    out[yel_on_outer_edge, :3] = (24, 27, 31)
+    out[yel_on_outer_edge, 3] = 255
+
     out = filter_clean_mask(out, min_cc_area=40, keep_main_only=True)
     return out
 
