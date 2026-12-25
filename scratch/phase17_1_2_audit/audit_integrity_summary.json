@@ -1,0 +1,51 @@
+{
+  "v1_components_verified": "39/39",
+  "v1_1_components_verified": "39/39",
+  "master_sha256_match": true,
+  "master_sha256": "382f439a832acc7b525b43652164b3234622769f6394fd11da60b364395e4aee",
+  "v1_pkg_manifest": {
+    "package": "cement_mixer_truck_v1",
+    "components": 39,
+    "connections_passed": 8,
+    "reassembly_iou": 0.988398,
+    "mean_rgb_diff": 0.0605,
+    "wheel_count": 4,
+    "all_rgba": true,
+    "any_clipped": false,
+    "max_white_halo_pct": 0.0
+  },
+  "v1_1_pkg_manifest": {
+    "package": "cement_mixer_truck_v1_1",
+    "based_on": "cement_mixer_truck_v1",
+    "components": 39,
+    "repaired_components": [
+      "cmx_access_ladder",
+      "cmx_chute_hydraulic_barrel",
+      "cmx_chute_hydraulic_piston",
+      "cmx_chute_pivot_assembly",
+      "cmx_chute_support_arm",
+      "cmx_discharge_chute_extension",
+      "cmx_discharge_chute_main",
+      "cmx_drum_rear_support",
+      "cmx_loading_hopper",
+      "cmx_mixing_drum",
+      "cmx_rear_frame_and_railings"
+    ],
+    "preserved_bit_exact_components": 28,
+    "connections_passed": 8,
+    "reassembly_iou": 0.98423,
+    "mean_rgb_diff": 0.0549,
+    "wheel_count": 4,
+    "all_rgba": true,
+    "any_clipped": false,
+    "max_white_halo_pct": 0.0,
+    "total_tiny_stray_cc": 0,
+    "max_tiny_stray_cc": 0
+  },
+  "flutter_git_status": "",
+  "audit_files": [
+    "C:\\Users\\sk\\Desktop\\construction_asset_processor\\scratch\\phase17_1_2_audit\\audit_39_components_v1_1.png",
+    "C:\\Users\\sk\\Desktop\\construction_asset_processor\\scratch\\phase17_1_2_audit\\audit_v1_vs_v1_1_side_by_side.png",
+    "C:\\Users\\sk\\Desktop\\construction_asset_processor\\scratch\\phase17_1_2_audit\\audit_chute_3_poses_zoom.png"
+  ]
+}
